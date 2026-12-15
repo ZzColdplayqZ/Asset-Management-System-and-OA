@@ -840,7 +840,7 @@
           <div>
             <p class="eyebrow">Asset Management System &amp; OA · Development Blueprint</p>
             <h1 id="hero-title">资产管理系统与 OA<br><em>系统流程图 · 开发路线图</em></h1>
-            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档。OA 流程支持高度自定义，用户统一通过飞书登录并以飞书用户 UID 作为唯一标识，并给出 14 周、8 个阶段的迭代路线。</p>
+            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档。OA 流程支持高度自定义，用户统一通过飞书登录并以飞书用户 UID 作为唯一标识；管理员身份采用首次登录引导创建超级管理员 + 本地 RBAC 授权，并给出 14 周、8 个阶段的迭代路线。</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#flow">查看业务流程</a>
               <a class="btn" href="#roadmap">查看开发路线图</a>
@@ -855,6 +855,7 @@
               <li><span class="fact-k">终端</span><span class="fact-v">Web 门户 + 移动端 H5 / 小程序 / APP</span></li>
               <li><span class="fact-k">登录方式</span><span class="fact-v">飞书 OAuth 登录（唯一入口）</span></li>
               <li><span class="fact-k">用户标识</span><span class="fact-v">飞书用户 UID（唯一区分用户）</span></li>
+              <li><span class="fact-k">管理员判定</span><span class="fact-v">首次登录引导创建超级管理员 + 本地 RBAC 角色授权</span></li>
               <li><span class="fact-k">流程定制</span><span class="fact-v">OA 高度自定义：表单设计器 + 流程设计器</span></li>
               <li><span class="fact-k">迭代周期</span><span class="fact-v">14 周 · 8 个阶段（P0–P7，部分并行）</span></li>
               <li><span class="fact-k">仓库</span><span class="fact-v"><a href="https://github.com/ZzColdplayqZ/Asset-Management-System-and-OA" target="_blank" rel="noopener noreferrer">Asset-Management-System-and-OA ↗</a></span></li>
@@ -1343,6 +1344,7 @@
                   <h4>主要任务</h4>
                   <ul class="task-list">
                     <li>飞书 OAuth 2.0 登录、会话与登出；用户表以飞书用户 UID 为唯一标识</li>
+                    <li>首次登录引导：系统检测到尚无超级管理员时，引导首位飞书登录用户创建超级管理员（二次确认），完成后关闭入口</li>
                     <li>飞书通讯录同步（部门树、人员、岗位、离职状态，定时 + 事件回调）</li>
                     <li>菜单、数据字典与系统角色维护</li>
                     <li>RBAC 角色菜单接口权限 + 数据范围权限</li>
@@ -1351,7 +1353,7 @@
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">可通过飞书登录，用户以飞书 UID 唯一标识并在各处引用一致；不同角色看到不同菜单，数据范围正确隔离。</p>
+                  <p class="phase-outcome">可通过飞书登录，用户以飞书 UID 唯一标识；首次登录可引导创建超级管理员；不同角色看到不同菜单，数据范围正确隔离。</p>
                   <p class="phase-risk">风险：飞书回调域名 / 网络与权限配置阻塞登录联调；角色边界不清。对策：优先打通测试环境飞书登录联调；先落地角色-权限矩阵再开发菜单与接口鉴权。</p>
                 </div>
               </div>
@@ -1570,10 +1572,15 @@
             <h3>敏感查询全程留痕</h3>
             <p>数据查询工单必须包含查询范围、用途、有效期与审批级别；结果脱敏交付，导出与查看全程审计，遵循最小授权与到期回收。</p>
           </article>
+          <article class="note-card note-sm">
+            <span class="note-tag">Admin bootstrap</span>
+            <h3>首次登录引导创建超级管理员</h3>
+            <p>系统检测到尚无超级管理员时，第一位通过飞书登录的用户被引导设为超级管理员（需二次确认），初始化完成后入口关闭且不再自动授予；后续管理员角色只能由超级管理员在本地 RBAC 中授予或回收。</p>
+          </article>
           <article class="note-card note-md">
             <span class="note-tag">Permission</span>
-            <h3>RBAC 与审计</h3>
-            <p>角色与数据范围双重控制，角色在系统内维护并绑定飞书 UID；操作审计日志只追加、不可篡改；离职或调岗时自动回收账号与权限，并保留审批与执行回执。</p>
+            <h3>本地 RBAC 角色授权与审计</h3>
+            <p>管理员判定以本地 RBAC 为唯一依据：以飞书 UID 关联用户与角色（超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工），支持多角色与数据范围。鉴权分两层：服务端按 UID 查角色生成会话，后端接口每次调用都校验；操作审计日志只追加、不可篡改。</p>
           </article>
           <article class="note-card note-md">
             <span class="note-tag">Repository</span>
@@ -1725,12 +1732,12 @@
       org: {
         layer: 'L5 系统管理', phase: 'P1', title: '飞书通讯录与用户',
         desc: '以飞书用户 UID 为主键维护系统用户，定时与事件回调同步飞书通讯录的组织架构、部门与岗位关系。',
-        features: ['用户主键：飞书用户 UID（open_id / user_id），不依赖本地账号', '通讯录同步：部门树、人员、岗位、在职 / 离职状态', '系统角色与数据范围在本地扩展，不改动飞书组织数据', '离职 / 调岗事件触发权限回收与待办转交']
+        features: ['用户主键：飞书用户 UID（open_id / user_id），不依赖本地账号', '通讯录同步：部门树、人员、岗位、在职 / 离职状态', '系统角色与数据范围在本地扩展，不改动飞书组织数据', '离职 / 调岗事件触发权限回收与待办转交', '首次登录引导：尚无超级管理员时，首位飞书登录用户被引导设为超级管理员，初始化完成后入口关闭']
       },
       rbac: {
         layer: 'L5 系统管理', phase: 'P1', title: 'RBAC + 数据权限',
-        desc: '角色、菜单、接口权限与数据范围控制。',
-        features: ['普通员工 / 审批人 / 资产管理员 / 系统管理员 / 审计员', '角色-菜单-接口权限矩阵', '按部门与本人的数据权限范围']
+        desc: '管理员判定的唯一依据：本地 RBAC 以飞书 UID 关联用户与角色，角色授予、数据范围与二次确认由服务端校验。',
+        features: ['角色体系：超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工（一人可多角色）', '角色-菜单-接口权限矩阵；后端每次接口调用按 UID 查角色校验，不依赖前端隐藏', '按部门与本人的数据权限范围', '超级管理员可授予 / 回收管理员角色，敏感操作需二次确认并写入审计']
       },
       dict: {
         layer: 'L5 系统管理', phase: 'P1', title: '数据字典',
