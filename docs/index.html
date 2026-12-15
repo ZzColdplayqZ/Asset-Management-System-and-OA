@@ -840,7 +840,7 @@
           <div>
             <p class="eyebrow">Asset Management System &amp; OA · Development Blueprint</p>
             <h1 id="hero-title">资产管理系统与 OA<br><em>系统流程图 · 开发路线图</em></h1>
-            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档，并给出 14 周、8 个阶段的迭代路线。</p>
+            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档。OA 流程支持高度自定义，用户统一通过飞书登录并以飞书用户 UID 作为唯一标识，并给出 14 周、8 个阶段的迭代路线。</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#flow">查看业务流程</a>
               <a class="btn" href="#roadmap">查看开发路线图</a>
@@ -853,6 +853,9 @@
               <li><span class="fact-k">业务域</span><span class="fact-v">工作台 · 流程与审批 OA · 资产域 AMS</span></li>
               <li><span class="fact-k">角色</span><span class="fact-v">员工 · 负责人 · 资产管理员 · 系统管理员 · 审计员</span></li>
               <li><span class="fact-k">终端</span><span class="fact-v">Web 门户 + 移动端 H5 / 小程序 / APP</span></li>
+              <li><span class="fact-k">登录方式</span><span class="fact-v">飞书 OAuth 登录（唯一入口）</span></li>
+              <li><span class="fact-k">用户标识</span><span class="fact-v">飞书用户 UID（唯一区分用户）</span></li>
+              <li><span class="fact-k">流程定制</span><span class="fact-v">OA 高度自定义：表单设计器 + 流程设计器</span></li>
               <li><span class="fact-k">迭代周期</span><span class="fact-v">14 周 · 8 个阶段（P0–P7，部分并行）</span></li>
               <li><span class="fact-k">仓库</span><span class="fact-v"><a href="https://github.com/ZzColdplayqZ/Asset-Management-System-and-OA" target="_blank" rel="noopener noreferrer">Asset-Management-System-and-OA ↗</a></span></li>
             </ul>
@@ -865,7 +868,7 @@
         <div class="section-head">
           <p class="eyebrow">01 · Architecture</p>
           <h2 id="arch-title">完整系统视图：五层架构与功能域</h2>
-          <p class="section-lede">终端与角色解耦，所有角色均可通过 Web 与移动端进入工作台；流程域负责审批闭环，资产域负责台账与实物流转，执行层负责对接外部系统或人工回填。点击任意模块查看职责与所属阶段。</p>
+          <p class="section-lede">所有角色统一通过飞书登录，以飞书用户 UID 区分用户，经 Web 与移动端进入工作台；流程域高度自定义，负责审批闭环；资产域负责台账与实物流转；执行层负责对接外部系统或人工回填。点击任意模块查看职责与所属阶段。</p>
         </div>
 
         <div class="stack" aria-label="系统分层架构">
@@ -875,9 +878,10 @@
             <div class="layer-index">L1</div>
             <div class="layer-meta">
               <h3>接入层</h3>
-              <p>Web 门户 + 移动端，全角色可用</p>
+              <p>飞书登录 + Web 门户 + 移动端</p>
             </div>
             <div class="layer-modules">
+              <button class="chip" type="button" data-module="feishu" aria-pressed="false">飞书登录 <span class="chip-sub">UID 唯一标识</span></button>
               <button class="chip" type="button" data-module="web" aria-pressed="true">Web 门户 <span class="chip-sub">桌面优先</span></button>
               <button class="chip" type="button" data-module="mobile" aria-pressed="false">移动端 <span class="chip-sub">H5 / 小程序 / APP</span></button>
             </div>
@@ -891,7 +895,7 @@
             </div>
             <div class="layer-modules">
               <button class="chip" type="button" data-module="workbench" aria-pressed="false">工作台</button>
-              <button class="chip" type="button" data-module="oa" aria-pressed="false">流程与审批 OA</button>
+              <button class="chip" type="button" data-module="oa" aria-pressed="false">流程与审批 OA <span class="chip-sub">高度自定义</span></button>
               <button class="chip" type="button" data-module="ams" aria-pressed="false">资产域 AMS</button>
             </div>
           </div>
@@ -931,7 +935,7 @@
               <p>身份、权限、配置与容灾</p>
             </div>
             <div class="layer-modules">
-              <button class="chip" type="button" data-module="org" aria-pressed="false">组织与用户</button>
+              <button class="chip" type="button" data-module="org" aria-pressed="false">飞书通讯录与用户</button>
               <button class="chip" type="button" data-module="rbac" aria-pressed="false">RBAC + 数据权限</button>
               <button class="chip" type="button" data-module="dict" aria-pressed="false">数据字典</button>
               <button class="chip" type="button" data-module="backup" aria-pressed="false">备份恢复</button>
@@ -946,14 +950,15 @@
               <span class="pill pill-accent" id="module-phase">P1 · P3</span>
             </div>
             <h3 id="module-title">Web 门户</h3>
-            <p class="module-desc" id="module-desc">统一入口，面向员工、审批人、资产管理员和系统管理员；桌面端优先，兼顾响应式布局。</p>
+            <p class="module-desc" id="module-desc">统一入口，经飞书登录后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局。</p>
           </div>
           <div>
             <ul class="feature-list" id="module-features">
+              <li>飞书登录：扫码或飞书客户端内授权，自动创建 / 关联系统用户</li>
               <li>员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产</li>
               <li>审批人：待办 / 已办、驳回重提、转交、加签、催办</li>
               <li>资产管理员：台账、入库出库、盘点、报表导出</li>
-              <li>系统管理员：组织、角色权限、审计日志、数据字典</li>
+              <li>系统管理员：流程与表单设计、飞书通讯录、角色权限、审计日志</li>
             </ul>
           </div>
         </div>
@@ -1315,13 +1320,15 @@
                   <ul class="task-list">
                     <li>仓库初始化：README、docs/、分支策略、Issue / PR 模板与 CI</li>
                     <li>确认需求范围、角色权限矩阵与 MVP 边界</li>
-                    <li>输出原型线框与关键交互；完成技术选型 ADR 与数据库 ER 设计</li>
+                    <li>创建飞书开放平台自建应用：申请 OAuth 登录、通讯录、消息相关权限并配置回调地址</li>
+                    <li>梳理 OA 高度自定义边界：表单字段与控件能力、流程节点类型与审批规则</li>
+                    <li>输出原型线框与关键交互；完成技术选型 ADR 与数据库 ER 设计（用户表以飞书 UID 为业务主键）</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">架构文档、ER 图与原型评审通过，需求范围冻结。</p>
-                  <p class="phase-risk">风险：需求变更频繁。对策：锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
+                  <p class="phase-outcome">架构文档、ER 图与原型评审通过，需求范围冻结；飞书应用已创建并具备所需权限。</p>
+                  <p class="phase-risk">风险：飞书应用权限审批周期长、需求变更频繁。对策：P0 即提交应用权限申请；锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p0" id="done-p0"> 标记 P0 已完成</label>
@@ -1335,15 +1342,17 @@
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>登录 / 会话、组织与人员管理、菜单与数据字典</li>
+                    <li>飞书 OAuth 2.0 登录、会话与登出；用户表以飞书用户 UID 为唯一标识</li>
+                    <li>飞书通讯录同步（部门树、人员、岗位、离职状态，定时 + 事件回调）</li>
+                    <li>菜单、数据字典与系统角色维护</li>
                     <li>RBAC 角色菜单接口权限 + 数据范围权限</li>
                     <li>统一响应与异常处理、操作审计日志、前端工程骨架</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">可登录；不同角色看到不同菜单，数据范围正确隔离。</p>
-                  <p class="phase-risk">风险：角色边界不清。对策：先落地角色-权限矩阵，再开发菜单与接口鉴权。</p>
+                  <p class="phase-outcome">可通过飞书登录，用户以飞书 UID 唯一标识并在各处引用一致；不同角色看到不同菜单，数据范围正确隔离。</p>
+                  <p class="phase-risk">风险：飞书回调域名 / 网络与权限配置阻塞登录联调；角色边界不清。对策：优先打通测试环境飞书登录联调；先落地角色-权限矩阵再开发菜单与接口鉴权。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p1" id="done-p1"> 标记 P1 已完成</label>
@@ -1379,15 +1388,17 @@
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>表单模板、流程定义（多级 / 会签 / 或签 / 条件分支）</li>
+                    <li>可视化表单设计器：自定义字段、控件、校验规则、布局与条件显隐</li>
+                    <li>可视化流程设计器：节点、条件分支、会签 / 或签 / 依次审批、动态审批人（角色 / 部门负责人 / 指定飞书用户）</li>
+                    <li>流程模板与 schema 版本化管理：发布 / 停用，旧单据按发起时版本流转</li>
                     <li>审批办理、撤回 / 催办 / 转交 / 加签、驳回后修改重提</li>
-                    <li>待办 / 已办 / 我发起的 / 抄送我的；站内信与邮件通知</li>
+                    <li>待办 / 已办 / 我发起的 / 抄送我的；飞书消息（机器人 / 消息卡片）与站内信通知</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">借用 / 归还 / 权限工单完成审批闭环，驳回可重提，单据状态可追踪。</p>
-                  <p class="phase-risk">风险：审批流引擎配置复杂。对策：先原型验证会签与驳回重提，再固化流程模板。</p>
+                  <p class="phase-outcome">管理员可零代码新增或调整审批类型（表单 + 流程）；借用 / 归还 / 权限工单完成审批闭环，驳回可重提，单据状态可追踪。</p>
+                  <p class="phase-risk">风险：高度自定义带来复杂度（字段与节点联动、旧单据兼容、配置错误）。对策：先原型验证会签、条件分支与驳回重提；表单 schema 与流程定义必须版本化并支持校验预览。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p3" id="done-p3"> 标记 P3 已完成</label>
@@ -1423,7 +1434,7 @@
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>响应式 H5 或小程序 / APP 壳工程，复用后端接口</li>
+                    <li>响应式 H5 或小程序 / APP 壳工程，飞书工作台内免登并复用后端接口</li>
                     <li>移动审批：待办、同意 / 驳回、查看单据与附件</li>
                     <li>扫码查资产 / 盘点、拍照报修、消息推送</li>
                   </ul>
@@ -1546,10 +1557,15 @@
           </article>
           <article class="note-card note-md">
             <span class="note-tag">Workflow engine</span>
-            <h3>审批流引擎先验证再定型</h3>
-            <p>Flowable / Camunda 需先做会签、或签、驳回重提的原型验证；若团队偏 Node / Python，需评估 Camunda 8 或自研状态机，工作量会上升。单据状态机要单独建模，不依赖页面流转。</p>
+            <h3>高度自定义流程的设计约束</h3>
+            <p>OA 流程需高度自定义：表单 schema 与流程定义必须版本化，旧单据永远按发起时的版本流转；字段与节点联动、动态审批人（按角色 / 部门负责人 / 指定飞书 UID）需有校验与预览。Flowable / Camunda 需先做会签、或签、驳回重提的原型验证，若团队偏 Node / Python，需评估 Camunda 8 或自研状态机。</p>
           </article>
           <article class="note-card note-sm">
+            <span class="note-tag">Feishu UID</span>
+            <h3>飞书登录与 UID 标识</h3>
+            <p>登录只走飞书 OAuth 2.0，不维护本地密码；用户主键与全链路引用统一用飞书用户 UID（明确统一使用 open_id 还是 user_id，建议同时保存 union_id 以便跨应用）。删除 / 离职用户仅做禁用，保留审批与审计关联；通讯录同步失败时要有兜底。</p>
+          </article>
+          <article class="note-card note-md">
             <span class="note-tag">Sensitive data</span>
             <h3>敏感查询全程留痕</h3>
             <p>数据查询工单必须包含查询范围、用途、有效期与审批级别；结果脱敏交付，导出与查看全程审计，遵循最小授权与到期回收。</p>
@@ -1557,16 +1573,16 @@
           <article class="note-card note-md">
             <span class="note-tag">Permission</span>
             <h3>RBAC 与审计</h3>
-            <p>角色与数据范围双重控制；操作审计日志只追加、不可篡改；离职或调岗时自动回收账号与权限，并保留审批与执行回执。</p>
+            <p>角色与数据范围双重控制，角色在系统内维护并绑定飞书 UID；操作审计日志只追加、不可篡改；离职或调岗时自动回收账号与权限，并保留审批与执行回执。</p>
           </article>
-          <article class="note-card note-lg">
+          <article class="note-card note-md">
             <span class="note-tag">Repository</span>
             <h3>仓库文档与协作约定</h3>
             <p>README 写清架构与启动方式；<code>docs/architecture.md</code>、<code>docs/er-diagram.md</code>、<code>docs/roles-permission.md</code>、<code>docs/workflow.md</code>、<code>docs/adr/</code>、<code>docs/注意事项.md</code> 随迭代维护；使用 Issue / PR 模板与 CI 检查。</p>
           </article>
         </div>
 
-        <p class="tech-strip"><strong>建议技术选型（待 ADR 确认）：</strong>Spring Boot 3 + MyBatis-Plus + Flowable + MySQL / PostgreSQL + Redis；Vue 3 + Vite + Element Plus；移动端 uni-app；部署 Docker Compose。如团队偏 Node / Python，需同步调整审批流引擎方案。</p>
+        <p class="tech-strip"><strong>建议技术选型（待 ADR 确认）：</strong>Spring Boot 3 + MyBatis-Plus + Flowable + MySQL / PostgreSQL + Redis；Vue 3 + Vite + Element Plus；飞书开放平台（OAuth 2.0 登录、通讯录同步、消息卡片）；OA 高度自定义采用自研可视化表单 / 流程设计器 + 流程引擎；移动端 uni-app；部署 Docker Compose。如团队偏 Node / Python，需同步调整审批流引擎方案。</p>
       </section>
     </div>
   </main>
@@ -1636,25 +1652,30 @@
 
     /* ---------- Architecture layer modules ---------- */
     const MODULES = {
+      feishu: {
+        layer: 'L1 接入层', phase: 'P1', title: '飞书登录',
+        desc: '唯一登录入口：通过飞书开放平台 OAuth 2.0 完成授权，以飞书用户 UID 作为系统内用户的唯一标识，并同步通讯录与发送消息。',
+        features: ['飞书 OAuth 登录：扫码 / 飞书客户端内授权，自动建号与会话管理', '用户唯一标识：以飞书用户 UID 关联申请人、审批人、执行人及全部审批记录', '飞书通讯录同步：姓名、部门、岗位、在职状态（定时 + 事件回调）', '飞书消息通知：审批待办、审批结果、到期提醒通过飞书机器人 / 消息卡片触达']
+      },
       web: {
         layer: 'L1 接入层', phase: 'P1 · P3', title: 'Web 门户',
-        desc: '统一入口，面向员工、审批人、资产管理员和系统管理员；桌面端优先，兼顾响应式布局。',
-        features: ['员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产', '审批人：待办 / 已办、驳回重提、转交、加签、催办', '资产管理员：台账、入库出库、盘点、报表导出', '系统管理员：组织、角色权限、审计日志、数据字典']
+        desc: '统一入口，经飞书登录后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局。',
+        features: ['飞书登录：扫码或飞书客户端内授权，自动创建 / 关联系统用户', '员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产', '审批人：待办 / 已办、驳回重提、转交、加签、催办', '资产管理员：台账、入库出库、盘点、报表导出', '系统管理员：流程与表单设计、飞书通讯录、角色权限、审计日志']
       },
       mobile: {
         layer: 'L1 接入层', phase: 'P5', title: '移动端',
-        desc: '全角色移动端（H5 / 小程序 / APP），补齐移动审批、扫码、报修与推送；入库出库仍以 PC + 扫码枪为主。',
-        features: ['移动审批：待办提醒、同意 / 驳回、查看单据附件', '扫码：扫资产二维码查看台账、发起盘点', '现场：拍照报修、上传故障描述', '消息：站内信 / 推送通知审批结果与到期提醒']
+        desc: '全角色移动端（飞书工作台 H5 / 小程序 / APP），在飞书内免登并复用后端接口，补齐移动审批、扫码、报修与推送；入库出库仍以 PC + 扫码枪为主。',
+        features: ['飞书工作台 H5 免登：基于飞书 UID 识别身份与会话', '移动审批：待办提醒、同意 / 驳回、查看单据附件', '扫码：扫资产二维码查看台账、发起盘点', '现场：拍照报修、上传故障描述', '消息：飞书消息卡片 / 推送通知审批结果与到期提醒']
       },
       workbench: {
         layer: 'L2 核心业务域', phase: 'P1 · P3', title: '工作台',
-        desc: '每个角色登录后的统一工作入口，聚合待办、消息与个人资产。',
-        features: ['待办 / 已办 / 我发起的 / 抄送我的', '我的资产：在借资产、归属与到期提醒', '消息通知中心', '全局资产检索入口']
+        desc: '每个角色经飞书登录后的统一工作入口，以飞书 UID 识别当前用户，聚合待办、消息与个人资产。',
+        features: ['待办 / 已办 / 我发起的 / 抄送我的', '我的资产：在借资产、归属与到期提醒', '飞书消息与站内通知中心', '全局资产检索入口']
       },
       oa: {
         layer: 'L2 核心业务域', phase: 'P3', title: '流程与审批 OA',
-        desc: '流程与审批域：可配置表单模板与多级审批流，承载借用、归还、权限、数据查询全部工单。',
-        features: ['表单模板与流程配置：多级、会签、或签、条件分支', '审批办理：同意、驳回、转交、加签、撤回、催办', '驳回后回到申请人修改重提，单据状态机可追踪', '审批通过后直达资产 / 权限 / 数据对应执行环节']
+        desc: '高度自定义的流程与审批域：管理员可通过可视化设计器搭建表单、流程节点与审批规则，无需改代码即可新增或调整审批类型；承载借用、归还、权限、数据查询全部工单。',
+        features: ['可视化表单设计器：自定义字段、控件、校验、布局与条件显隐', '可视化流程设计器：节点、条件分支、会签 / 或签 / 依次审批、动态审批人（角色 / 部门负责人 / 指定飞书用户）', '流程模板与 schema 版本化：发布 / 停用，旧单据按发起时版本流转', '审批办理：同意、驳回、转交、加签、撤回、催办；驳回后回到申请人修改重提', '单据状态机可追踪，审批通过后直达资产 / 权限 / 数据对应执行环节']
       },
       ams: {
         layer: 'L2 核心业务域', phase: 'P2 · P6', title: '资产域 AMS',
@@ -1683,8 +1704,8 @@
       },
       messaging: {
         layer: 'L3 执行与集成', phase: 'P3 · P5', title: '消息通道',
-        desc: '统一消息发送通道，替代原流程中单一的“抄送”动作。',
-        features: ['站内信、邮件、企业微信 / 钉钉、APP 推送', '模板可配置，按事件触发', '通知申请人、审批人与执行人']
+        desc: '统一消息发送通道，以飞书消息为主，替代原流程中单一的“抄送”动作。',
+        features: ['飞书机器人 / 消息卡片、站内信、邮件、APP 推送', '模板可配置，按事件触发；接收人按飞书 UID 精确定向', '通知申请人、审批人与执行人']
       },
       data: {
         layer: 'L4 数据与审计', phase: 'P1–P6', title: '业务库与附件',
@@ -1702,9 +1723,9 @@
         features: ['资产分布、状态与盘点差异报表', '逾期未还、即将到期权限预警', '导出 Excel / PDF']
       },
       org: {
-        layer: 'L5 系统管理', phase: 'P1', title: '组织与用户',
-        desc: '组织架构、人员账号与岗位关系，支持与既有目录同步。',
-        features: ['部门 / 岗位 / 人员维护', '账号状态与离职 / 调岗联动', '统一登录与会话管理']
+        layer: 'L5 系统管理', phase: 'P1', title: '飞书通讯录与用户',
+        desc: '以飞书用户 UID 为主键维护系统用户，定时与事件回调同步飞书通讯录的组织架构、部门与岗位关系。',
+        features: ['用户主键：飞书用户 UID（open_id / user_id），不依赖本地账号', '通讯录同步：部门树、人员、岗位、在职 / 离职状态', '系统角色与数据范围在本地扩展，不改动飞书组织数据', '离职 / 调岗事件触发权限回收与待办转交']
       },
       rbac: {
         layer: 'L5 系统管理', phase: 'P1', title: 'RBAC + 数据权限',
@@ -1713,8 +1734,8 @@
       },
       dict: {
         layer: 'L5 系统管理', phase: 'P1', title: '数据字典',
-        desc: '数据字典、表单字段与通知模板等配置项集中管理。',
-        features: ['资产分类、状态码、审批类型等字典', '通知模板与变量占位', '配置变更写入审计']
+        desc: '数据字典、自定义表单字段、流程模板与通知模板等配置项集中管理。',
+        features: ['资产分类、状态码等数据字典', '流程模板、表单 schema 与通知模板统一管理', '配置变更写入审计']
       },
       backup: {
         layer: 'L5 系统管理', phase: 'P6', title: '备份恢复',
@@ -1749,13 +1770,13 @@
 
     /* ---------- Business flow stepper + playback ---------- */
     const FLOW_STEPS = [
-      { n: 1, title: '提交申请', role: '角色：申请人（员工）', desc: '员工在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），填写用途、期限与范围后提交；系统生成单据并进入负责人待办。' },
-      { n: 2, title: '负责人审批', role: '角色：部门负责人', desc: '负责人可同意、驳回，或转交、加签、催办；驳回时单据回到申请人处修改后重新提交，审批过程与意见全程留痕。' },
+      { n: 1, title: '提交申请', role: '角色：申请人（员工，飞书登录）', desc: '员工经飞书登录后在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），按可自定义的表单填写字段后提交；系统以飞书用户 UID 关联申请人，生成单据并进入负责人待办。' },
+      { n: 2, title: '负责人审批', role: '角色：部门负责人（按流程配置）', desc: '负责人可同意、驳回，或转交、加签、催办；审批节点与规则由流程设计器自定义配置；驳回时单据回到申请人处修改后重新提交，审批过程与意见全程留痕。' },
       { n: 3, title: '按类型分派', role: '角色：系统（流程引擎）', desc: '审批通过后按申请单类型自动分派到对应执行队列：资产类交资产管理员，权限类交系统管理员，数据类交数据负责人。' },
       { n: 4, title: '资产类执行', role: '角色：资产管理员', desc: '根据单据执行出库并登记借用人、预计归还日；到期自动提醒；归还时验收并回写资产台账状态。' },
       { n: 5, title: '权限类执行', role: '角色：系统管理员 / 集成接口', desc: '对接门禁、AD / 域控、软件权限系统自动开通；无接口时人工执行并回填结果，记录授权期限并在到期时回收。' },
       { n: 6, title: '数据类执行', role: '角色：数据负责人 / 执行人', desc: '按审批通过的范围、用途与有效期交付脱敏结果，全程记录查看与导出审计日志，到期自动失效。' },
-      { n: 7, title: '通知与归档', role: '角色：系统', desc: '通过站内信、邮件或 APP 推送通知申请人、审批人与执行人；单据、回执与审计记录归档，可检索追溯。' }
+      { n: 7, title: '通知与归档', role: '角色：系统', desc: '通过飞书消息（机器人 / 消息卡片）、站内信或 APP 推送通知申请人、审批人与执行人；单据、回执与审计记录归档，可检索追溯。' }
     ];
 
     const flowCard = document.getElementById('flow-card');
