@@ -1,0 +1,1937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') || 'light dark';
+    } catch (e) {}
+  </script>
+  <title>资产管理系统 · 系统流程图与开发路线图</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+      --paper: light-dark(#f5f5f5, #20242f);
+      --paper-2: light-dark(#ececec, #2a2f3d);
+      --surface: light-dark(#ffffff, #2d3142);
+      --surface-2: light-dark(#fafafa, #353b4f);
+      --ink: light-dark(#2d3142, #f5f5f5);
+      --muted: light-dark(#4f5d75, #bfc0c0);
+      --soft: light-dark(#5a6580, #949eb2);
+      --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
+      --rule-solid: light-dark(#bfc0c0, rgba(191, 192, 192, 0.32));
+      --accent: light-dark(#bf4520, #f08a59);
+      --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.14));
+      --link: light-dark(#2e5aa8, #739fdf);
+      --on-accent: light-dark(#ffffff, #20242f);
+    }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.65;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: var(--accent); }
+    button { font: inherit; color: inherit; }
+
+    :where(a, button, input, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 6px;
+      font-size: 14px;
+      text-decoration: none;
+      transform: translateY(-200%);
+    }
+    .skip-link:focus { transform: none; }
+
+    /* ---------- Header ---------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      line-height: 1;
+    }
+    .brand span { color: var(--accent); margin: 0 2px; }
+    .site-nav { margin-left: auto; min-width: 0; }
+    .site-nav ul {
+      list-style: none;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .site-nav ul::-webkit-scrollbar { display: none; }
+    .site-nav a {
+      position: relative;
+      display: inline-block;
+      padding: 18px 12px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .site-nav a:hover { color: var(--ink); }
+    .site-nav a[aria-current="true"] { color: var(--ink); }
+    .site-nav a[aria-current="true"]::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .theme-toggle {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .theme-toggle:hover { border-color: var(--ink); background: var(--surface); }
+
+    .theme-icon.moon { display: none; }
+    .theme-label-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.sun { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.moon { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.sun { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.moon { display: inline; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-light { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-dark { display: inline; }
+    }
+
+    /* ---------- Layout ---------- */
+    .wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+    main { display: block; }
+    section { scroll-margin-top: 84px; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    h1, h2, h3 { font-weight: 400; }
+    h2 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 2.3vw + 0.8rem, 2.5rem);
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    h3 { font-size: 17px; font-weight: 600; line-height: 1.4; }
+    .section-head { max-width: 780px; margin-bottom: 32px; }
+    .section-head p.section-lede { color: var(--muted); margin-top: 12px; font-size: 15px; }
+
+    /* ---------- Hero ---------- */
+    .hero { padding: 64px 0 48px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+      gap: 56px;
+      align-items: end;
+    }
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(2.4rem, 4.4vw + 0.8rem, 4.4rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 20px;
+    }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero .lede { color: var(--muted); font-size: 16px; max-width: 620px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+    .btn-primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn-primary:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+    .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+    .fact-panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 20px 22px;
+    }
+    .fact-panel .eyebrow { margin-bottom: 12px; }
+    .fact-list { list-style: none; }
+    .fact-list li {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+      padding: 9px 0;
+      border-top: 1px solid var(--rule);
+      font-size: 13px;
+    }
+    .fact-list li:first-child { border-top: 0; padding-top: 0; }
+    .fact-list dt, .fact-list .fact-k { color: var(--soft); }
+    .fact-list .fact-v { color: var(--ink); }
+    .fact-list .fact-v a { word-break: break-all; }
+
+    /* ---------- Sections ---------- */
+    .block { padding: 48px 0; border-top: 1px solid var(--rule); }
+    .block:first-of-type { border-top: 0; }
+
+    /* ---------- Layers ---------- */
+    .stack {
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .stack-note {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .layer {
+      display: grid;
+      grid-template-columns: 64px 190px minmax(0, 1fr);
+      gap: 0;
+      border-top: 1px solid var(--rule);
+    }
+    .layer:first-of-type { border-top: 0; }
+    .layer-index {
+      padding: 20px 0 20px 18px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--soft);
+    }
+    .layer-meta { padding: 18px 12px 18px 0; }
+    .layer-meta h3 { font-size: 15px; }
+    .layer-meta p { font-size: 12px; color: var(--soft); margin-top: 2px; line-height: 1.5; }
+    .layer-modules {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-content: center;
+      padding: 16px 18px 16px 0;
+    }
+    .layer.is-focal {
+      background: var(--accent-tint);
+      border-left: 3px solid var(--accent);
+    }
+    .layer.is-focal .layer-index { padding-left: 15px; color: var(--accent); }
+    .layer.is-focal .layer-meta h3 { color: var(--ink); }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 11px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 6px;
+      background: var(--surface);
+      font-size: 13px;
+      line-height: 1.35;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .chip:hover { border-color: var(--ink); }
+    .chip[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+      color: var(--ink);
+      box-decoration-break: clone;
+    }
+    .chip[aria-pressed="true"]::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+    .chip .chip-sub { font-size: 11px; color: var(--soft); }
+
+    .module-detail {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
+      gap: 28px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 22px 24px;
+    }
+    .module-detail .detail-layer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .pill-accent { border-color: var(--accent); color: var(--accent); }
+    .module-detail h3 { font-size: 20px; margin-bottom: 6px; }
+    .module-detail .module-desc { font-size: 13px; color: var(--muted); }
+    .feature-list { list-style: none; font-size: 13px; }
+    .feature-list li { position: relative; padding: 5px 0 5px 16px; border-top: 1px solid var(--rule); }
+    .feature-list li:first-child { border-top: 0; }
+    .feature-list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 14px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--rule-solid);
+    }
+
+    /* ---------- Diagram figure shell ---------- */
+    .figure-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .figure-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .figure-toolbar .toolbar-spacer { flex: 1 1 auto; }
+
+    .diagram-plate {
+      background: #f5f5f5;
+      color-scheme: light;
+      color: #2d3142;
+      padding: 8px 0;
+    }
+    .svg-scroller { width: 100%; overflow-x: auto; }
+    .svg-scroller svg { display: block; width: 100%; height: auto; }
+    .svg-scroller .svg-biz { min-width: 1280px; }
+    .svg-scroller .svg-life { min-width: 1000px; }
+
+    .flow-node { transition: opacity .25s ease; }
+    .figure-card[data-mode="focus"] .flow-node { opacity: 0.2; }
+    .figure-card[data-mode="focus"] .flow-node.is-active { opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+      .flow-node { transition: none; }
+      .chip, .btn, .theme-toggle, .step-btn, .phase-btn { transition: none; }
+    }
+
+    .step-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scroll-padding-inline: 18px;
+      scrollbar-width: thin;
+      flex: 1 1 560px;
+      min-width: 0;
+    }
+    .step-btn {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 4px 10px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .step-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .step-btn[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+      color: var(--ink);
+    }
+    .step-btn .step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--soft);
+    }
+    .step-btn[aria-pressed="true"] .step-num { color: var(--accent); }
+
+    .flow-detail {
+      display: grid;
+      grid-template-columns: 120px minmax(0, 1fr);
+      gap: 18px;
+      padding: 20px 22px;
+      border-top: 1px solid var(--rule);
+      background: var(--surface);
+    }
+    .flow-detail .step-counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      padding-top: 4px;
+    }
+    .flow-detail h3 { font-size: 18px; margin-bottom: 4px; }
+    .flow-detail .flow-role { font-size: 12px; color: var(--soft); margin-bottom: 8px; }
+    .flow-detail .flow-desc { font-size: 13px; color: var(--muted); max-width: 780px; }
+
+    /* ---------- Lifecycle notes ---------- */
+    .life-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .note-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .note-card h3 { font-size: 15px; margin-bottom: 6px; }
+    .note-card p { font-size: 13px; color: var(--muted); }
+    .note-card .note-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+
+    /* ---------- Roadmap ---------- */
+    .progress-card {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      margin-bottom: 22px;
+    }
+    .progress-card .eyebrow { margin-bottom: 2px; }
+    .progress-copy { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .progress-copy strong { font-family: var(--font-mono); font-size: 20px; font-weight: 500; color: var(--ink); }
+    .progress-copy .progress-pct { font-family: var(--font-mono); color: var(--accent); margin-left: 6px; }
+    progress {
+      flex: 1 1 200px;
+      min-width: 160px;
+      height: 10px;
+      accent-color: var(--accent);
+    }
+
+    .roadmap-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.25fr);
+      gap: 22px;
+      align-items: start;
+    }
+    .roadmap-layout > * { min-width: 0; }
+
+    .phase-list { list-style: none; display: grid; gap: 6px; }
+    .phase-btn {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      grid-template-areas: "code name weeks" "code name check";
+      column-gap: 12px;
+      row-gap: 2px;
+      align-items: center;
+      text-align: left;
+      padding: 10px 14px;
+      border: 1px solid var(--rule);
+      border-left: 3px solid transparent;
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .phase-btn:hover { border-color: var(--rule-solid); }
+    .phase-btn[aria-expanded="true"] {
+      border-color: var(--accent);
+      border-left-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .phase-code {
+      grid-area: code;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .phase-btn[aria-expanded="true"] .phase-code { color: var(--accent); }
+    .phase-name { grid-area: name; font-size: 14px; font-weight: 500; color: var(--ink); }
+    .phase-weeks { grid-area: weeks; font-size: 12px; color: var(--soft); text-align: right; white-space: nowrap; }
+    .phase-check {
+      grid-area: check;
+      display: none;
+      justify-self: end;
+      font-size: 11px;
+      color: var(--accent);
+    }
+    .phase-btn[data-done="true"] .phase-check { display: inline; }
+    .phase-btn[data-done="true"] .phase-code { color: var(--accent); }
+
+    .phase-detail {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 22px 24px;
+    }
+    .phase-detail[hidden] { display: none; }
+    .phase-detail h3 { font-size: 21px; margin-bottom: 2px; }
+    .phase-window {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .detail-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 20px;
+    }
+    .detail-cols h4 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 6px;
+    }
+    .task-list { list-style: none; font-size: 13px; color: var(--muted); }
+    .task-list li { position: relative; padding: 4px 0 4px 16px; }
+    .task-list li::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 13px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .phase-outcome {
+      font-size: 13px;
+      color: var(--ink);
+      padding: 10px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--surface-2);
+      margin-bottom: 12px;
+    }
+    .phase-risk { font-size: 12px; color: var(--soft); line-height: 1.6; }
+    .done-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
+      padding: 8px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .done-toggle:hover { border-color: var(--rule-solid); }
+    .done-toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Gantt */
+    .gantt-figure { margin-top: 22px; }
+    .gantt-figure { min-width: 0; }
+    .gantt-caption {
+      font-size: 12px;
+      color: var(--soft);
+      margin-bottom: 8px;
+    }
+    .gantt-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .gantt { min-width: 760px; padding: 14px 18px 16px; }
+    .gantt-header, .gantt-row {
+      display: grid;
+      grid-template-columns: 160px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+    }
+    .gantt-header { padding-bottom: 8px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+    .gantt-label-cell {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .gantt-weeks, .gantt-track {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 2px;
+    }
+    .gantt-weeks span {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--soft);
+      text-align: center;
+    }
+    .gantt-row { padding: 4px 0; }
+    .gantt-row-label { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gantt-track { min-height: 24px; }
+    .gantt-bar {
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--ink) 10%, transparent);
+      border: 1px solid var(--rule-solid);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      grid-row: 1;
+    }
+    .gantt-bar[data-active="true"] {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .gantt-bar[data-done="true"] {
+      background: color-mix(in srgb, var(--ink) 82%, transparent);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ---------- Notes & stack ---------- */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .note-lg { grid-column: span 5; }
+    .note-md { grid-column: span 4; }
+    .note-sm { grid-column: span 3; }
+    .notes-grid .note-card { padding: 20px 22px; }
+    .notes-grid .note-card h3 { font-size: 16px; margin-bottom: 8px; }
+    .notes-grid .note-card p + p { margin-top: 8px; }
+    .tech-strip {
+      margin-top: 20px;
+      padding: 16px 20px;
+      border: 1px dashed var(--rule-solid);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .tech-strip strong { color: var(--ink); font-weight: 500; }
+
+    /* ---------- Footer ---------- */
+    .site-footer {
+      border-top: 1px solid var(--rule);
+      margin-top: 24px;
+      padding: 28px 0 44px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1040px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+      .fact-panel { max-width: 640px; }
+      .roadmap-layout { grid-template-columns: 1fr; }
+      .note-lg, .note-md { grid-column: span 6; }
+      .note-sm { grid-column: span 6; }
+    }
+    @media (max-width: 760px) {
+      .header-inner { padding: 0 16px; gap: 10px; }
+      .wrap { padding: 0 16px; }
+      .brand { font-size: 21px; }
+      .site-nav a { padding: 18px 9px; font-size: 12px; }
+      .hero { padding: 44px 0 36px; }
+      .hero h1 { font-size: clamp(2rem, 9vw, 2.6rem); }
+      .block { padding: 36px 0; }
+      .layer { grid-template-columns: 48px minmax(0, 1fr); }
+      .layer-index { padding-left: 14px; }
+      .layer.is-focal .layer-index { padding-left: 11px; }
+      .layer-meta { grid-column: 2; padding: 16px 16px 0 0; }
+      .layer-modules { grid-column: 2; padding: 10px 16px 16px 0; }
+      .module-detail { grid-template-columns: 1fr; gap: 16px; padding: 18px; }
+      .life-grid { grid-template-columns: 1fr; }
+      .flow-detail { grid-template-columns: 1fr; gap: 8px; padding: 16px 18px; }
+      .detail-cols { grid-template-columns: 1fr; gap: 14px; }
+      .note-lg, .note-md, .note-sm { grid-column: span 12; }
+      .phase-btn { grid-template-columns: 38px minmax(0, 1fr) auto; }
+    }
+
+    /* ---------- Print ---------- */
+    @media print {
+      .site-header, .skip-link, .hero-actions, .figure-toolbar, .theme-toggle, .step-row, .done-toggle, #reset-progress { display: none !important; }
+      body { background: #ffffff; color: #111111; font-size: 12px; }
+      .wrap { max-width: none; padding: 0; }
+      .block { padding: 20px 0; break-inside: avoid; }
+      .figure-card, .stack, .note-card, .phase-detail, .fact-panel { border-color: #cccccc; }
+      .phase-detail[hidden] { display: block !important; margin-top: 12px; }
+      .svg-scroller { overflow: visible; }
+      .svg-scroller svg { min-width: 0; }
+      .gantt-scroll { overflow: visible; }
+      .gantt { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="AMS·OA，回到页面顶部">AMS<span>·</span>OA</a>
+      <nav class="site-nav" aria-label="页面章节">
+        <ul>
+          <li><a href="#architecture">架构分层</a></li>
+          <li><a href="#flow">业务闭环</a></li>
+          <li><a href="#lifecycle">资产生命周期</a></li>
+          <li><a href="#roadmap">开发路线图</a></li>
+          <li><a href="#notes">注意事项</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" id="theme-toggle" type="button">
+        <span class="theme-icon sun" aria-hidden="true">☀</span>
+        <span class="theme-icon moon" aria-hidden="true">☾</span>
+        <span class="visually-hidden theme-label-light">切换到暗色主题</span>
+        <span class="visually-hidden theme-label-dark">切换到亮色主题</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap">
+      <section class="hero" id="top" aria-labelledby="hero-title">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">Asset Management System &amp; OA · Development Blueprint</p>
+            <h1 id="hero-title">资产管理系统与 OA<br><em>系统流程图 · 开发路线图</em></h1>
+            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档，并给出 14 周、8 个阶段的迭代路线。</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#flow">查看业务流程</a>
+              <a class="btn" href="#roadmap">查看开发路线图</a>
+            </div>
+          </div>
+          <aside class="fact-panel" aria-label="项目速览">
+            <p class="eyebrow">项目速览</p>
+            <ul class="fact-list">
+              <li><span class="fact-k">核心闭环</span><span class="fact-v">申请 → 审批 → 分类执行 → 通知归档</span></li>
+              <li><span class="fact-k">业务域</span><span class="fact-v">工作台 · 流程与审批 OA · 资产域 AMS</span></li>
+              <li><span class="fact-k">角色</span><span class="fact-v">员工 · 负责人 · 资产管理员 · 系统管理员 · 审计员</span></li>
+              <li><span class="fact-k">终端</span><span class="fact-v">Web 门户 + 移动端 H5 / 小程序 / APP</span></li>
+              <li><span class="fact-k">迭代周期</span><span class="fact-v">14 周 · 8 个阶段（P0–P7，部分并行）</span></li>
+              <li><span class="fact-k">仓库</span><span class="fact-v"><a href="https://github.com/ZzColdplayqZ/Asset-Management-System-and-OA" target="_blank" rel="noopener noreferrer">Asset-Management-System-and-OA ↗</a></span></li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= 架构分层 ================= -->
+      <section class="block" id="architecture" aria-labelledby="arch-title">
+        <div class="section-head">
+          <p class="eyebrow">01 · Architecture</p>
+          <h2 id="arch-title">完整系统视图：五层架构与功能域</h2>
+          <p class="section-lede">终端与角色解耦，所有角色均可通过 Web 与移动端进入工作台；流程域负责审批闭环，资产域负责台账与实物流转，执行层负责对接外部系统或人工回填。点击任意模块查看职责与所属阶段。</p>
+        </div>
+
+        <div class="stack" aria-label="系统分层架构">
+          <div class="stack-note"><span>抽象层级 ↓ 自上而下</span><span>点击模块查看详情</span></div>
+
+          <div class="layer">
+            <div class="layer-index">L1</div>
+            <div class="layer-meta">
+              <h3>接入层</h3>
+              <p>Web 门户 + 移动端，全角色可用</p>
+            </div>
+            <div class="layer-modules">
+              <button class="chip" type="button" data-module="web" aria-pressed="true">Web 门户 <span class="chip-sub">桌面优先</span></button>
+              <button class="chip" type="button" data-module="mobile" aria-pressed="false">移动端 <span class="chip-sub">H5 / 小程序 / APP</span></button>
+            </div>
+          </div>
+
+          <div class="layer is-focal">
+            <div class="layer-index">L2</div>
+            <div class="layer-meta">
+              <h3>核心业务域</h3>
+              <p>工作台 · 流程域 · 资产域</p>
+            </div>
+            <div class="layer-modules">
+              <button class="chip" type="button" data-module="workbench" aria-pressed="false">工作台</button>
+              <button class="chip" type="button" data-module="oa" aria-pressed="false">流程与审批 OA</button>
+              <button class="chip" type="button" data-module="ams" aria-pressed="false">资产域 AMS</button>
+            </div>
+          </div>
+
+          <div class="layer">
+            <div class="layer-index">L3</div>
+            <div class="layer-meta">
+              <h3>执行与集成</h3>
+              <p>接口优先，人工回填降级</p>
+            </div>
+            <div class="layer-modules">
+              <button class="chip" type="button" data-module="access" aria-pressed="false">门禁系统</button>
+              <button class="chip" type="button" data-module="ad" aria-pressed="false">AD / 域控</button>
+              <button class="chip" type="button" data-module="software" aria-pressed="false">软件权限</button>
+              <button class="chip" type="button" data-module="monitoring" aria-pressed="false">监控平台</button>
+              <button class="chip" type="button" data-module="messaging" aria-pressed="false">消息通道</button>
+            </div>
+          </div>
+
+          <div class="layer">
+            <div class="layer-index">L4</div>
+            <div class="layer-meta">
+              <h3>数据与审计</h3>
+              <p>业务数据、附件、审计与报表</p>
+            </div>
+            <div class="layer-modules">
+              <button class="chip" type="button" data-module="data" aria-pressed="false">业务库与附件</button>
+              <button class="chip" type="button" data-module="audit" aria-pressed="false">操作审计</button>
+              <button class="chip" type="button" data-module="report" aria-pressed="false">报表导出</button>
+            </div>
+          </div>
+
+          <div class="layer">
+            <div class="layer-index">L5</div>
+            <div class="layer-meta">
+              <h3>系统管理</h3>
+              <p>身份、权限、配置与容灾</p>
+            </div>
+            <div class="layer-modules">
+              <button class="chip" type="button" data-module="org" aria-pressed="false">组织与用户</button>
+              <button class="chip" type="button" data-module="rbac" aria-pressed="false">RBAC + 数据权限</button>
+              <button class="chip" type="button" data-module="dict" aria-pressed="false">数据字典</button>
+              <button class="chip" type="button" data-module="backup" aria-pressed="false">备份恢复</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="module-detail" id="module-detail" aria-live="polite">
+          <div>
+            <div class="detail-layer">
+              <span class="pill" id="module-layer">L1 接入层</span>
+              <span class="pill pill-accent" id="module-phase">P1 · P3</span>
+            </div>
+            <h3 id="module-title">Web 门户</h3>
+            <p class="module-desc" id="module-desc">统一入口，面向员工、审批人、资产管理员和系统管理员；桌面端优先，兼顾响应式布局。</p>
+          </div>
+          <div>
+            <ul class="feature-list" id="module-features">
+              <li>员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产</li>
+              <li>审批人：待办 / 已办、驳回重提、转交、加签、催办</li>
+              <li>资产管理员：台账、入库出库、盘点、报表导出</li>
+              <li>系统管理员：组织、角色权限、审计日志、数据字典</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 业务闭环 ================= -->
+      <section class="block" id="flow" aria-labelledby="flow-title">
+        <div class="section-head">
+          <p class="eyebrow">02 · Core business flow</p>
+          <h2 id="flow-title">核心业务闭环：申请 → 审批 → 分类执行 → 归档</h2>
+          <p class="section-lede">相比原图，补上了三处关键缺口：驳回后可修改重提；审批通过后按资产、权限、数据三类进入真实执行环节；最终通知相关人并归档留痕。点击步骤或播放流程查看每一步说明。</p>
+        </div>
+
+        <div class="figure-card" id="flow-card" data-mode="idle">
+          <div class="figure-toolbar">
+            <div class="step-row" role="group" aria-label="流程步骤">
+              <button class="step-btn" type="button" data-step="1" aria-pressed="true"><span class="step-num">01</span>提交申请</button>
+              <button class="step-btn" type="button" data-step="2" aria-pressed="false"><span class="step-num">02</span>负责人审批</button>
+              <button class="step-btn" type="button" data-step="3" aria-pressed="false"><span class="step-num">03</span>按类型分派</button>
+              <button class="step-btn" type="button" data-step="4" aria-pressed="false"><span class="step-num">04</span>资产类执行</button>
+              <button class="step-btn" type="button" data-step="5" aria-pressed="false"><span class="step-num">05</span>权限类执行</button>
+              <button class="step-btn" type="button" data-step="6" aria-pressed="false"><span class="step-num">06</span>数据类执行</button>
+              <button class="step-btn" type="button" data-step="7" aria-pressed="false"><span class="step-num">07</span>通知与归档</button>
+            </div>
+            <span class="toolbar-spacer"></span>
+            <button class="btn" type="button" id="flow-overview">查看全景</button>
+            <button class="btn btn-primary" type="button" id="flow-play">▶ 播放流程</button>
+          </div>
+
+          <div class="diagram-plate">
+            <div class="svg-scroller">
+              <svg class="svg-biz" viewBox="0 0 1280 840" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="biz-flow-title biz-flow-desc">
+                <title id="biz-flow-title">核心业务闭环流程图</title>
+                <desc id="biz-flow-desc">申请人提交申请后由负责人审批，驳回可修改重提；通过后按资产、权限、数据三类分派执行，最终通知相关人并归档。</desc>
+                <defs>
+                  <marker id="biz-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#4f5d75"/></marker>
+                  <marker id="biz-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#bf4520"/></marker>
+                  <marker id="biz-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#2e5aa8"/></marker>
+                </defs>
+
+                <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+                <!-- Arrows (drawn first, behind nodes) -->
+                <line x1="640" y1="136" x2="640" y2="168" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <path d="M520,228 L368,228 Q360,228 360,220 L360,108 Q360,100 368,100 L512,100" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <line x1="640" y1="288" x2="640" y2="348" stroke="#bf4520" stroke-width="1.4" marker-end="url(#biz-arrow-accent)"/>
+                <path d="M520,408 L392,408 Q384,408 384,416 L384,540" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <line x1="640" y1="468" x2="640" y2="540" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <path d="M760,408 L888,408 Q896,408 896,416 L896,540" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <line x1="640" y1="612" x2="640" y2="664" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <path d="M384,612 L384,692 Q384,700 392,700 L460,700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <path d="M896,612 L896,692 Q896,700 888,700 L820,700" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+
+                <!-- Arrow labels (opaque masks, 8px gap from stroke) -->
+                <rect x="256" y="156" width="96" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="304" y="168" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">驳回 · 修改重提</text>
+
+                <rect x="648" y="310" width="32" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="664" y="322" fill="#bf4520" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">通过</text>
+
+                <rect x="328" y="470" width="48" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="352" y="482" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">资产类</text>
+
+                <rect x="648" y="496" width="48" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="672" y="508" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">权限类</text>
+
+                <rect x="904" y="470" width="48" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="928" y="482" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">数据类</text>
+
+                <!-- N1: start / submit -->
+                <g class="flow-node" data-step="1">
+                  <rect x="512" y="64" width="256" height="72" rx="20" fill="#f5f5f5"/>
+                  <rect x="512" y="64" width="256" height="72" rx="20" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+                  <rect x="520" y="70" width="48" height="16" rx="2" fill="none" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+                  <text x="544" y="82" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">申请人</text>
+                  <text x="640" y="104" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">提交申请</text>
+                  <text x="640" y="122" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">借用 / 归还 / 权限 / 数据查询</text>
+                </g>
+
+                <!-- N2: approval decision -->
+                <g class="flow-node" data-step="2">
+                  <polygon points="520,228 640,168 760,228 640,288" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                  <text x="640" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">负责人审批</text>
+                  <text x="640" y="242" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">转交 / 加签 / 催办</text>
+                </g>
+
+                <!-- N3: dispatch decision -->
+                <g class="flow-node" data-step="3">
+                  <polygon points="520,408 640,348 760,408 640,468" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                  <text x="640" y="404" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">按类型分派</text>
+                  <text x="640" y="422" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">资产 / 权限 / 数据</text>
+                </g>
+
+                <!-- N4: asset execution -->
+                <g class="flow-node" data-step="4">
+                  <rect x="268" y="540" width="232" height="72" rx="6" fill="#f5f5f5"/>
+                  <rect x="268" y="540" width="232" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                  <rect x="276" y="546" width="48" height="16" rx="2" fill="none" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+                  <text x="300" y="558" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">执行人</text>
+                  <text x="384" y="580" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">资产出库与归还</text>
+                  <text x="384" y="598" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">出库登记 · 到期提醒 · 归还验收</text>
+                </g>
+
+                <!-- N5: permission execution -->
+                <g class="flow-node" data-step="5">
+                  <rect x="524" y="540" width="232" height="72" rx="6" fill="#f5f5f5"/>
+                  <rect x="524" y="540" width="232" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                  <rect x="532" y="546" width="48" height="16" rx="2" fill="none" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+                  <text x="556" y="558" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">执行人</text>
+                  <text x="640" y="580" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">权限开通与回收</text>
+                  <text x="640" y="598" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">接口开通或人工回填 · 记录期限</text>
+                </g>
+
+                <!-- N6: data execution -->
+                <g class="flow-node" data-step="6">
+                  <rect x="780" y="540" width="232" height="72" rx="6" fill="#f5f5f5"/>
+                  <rect x="780" y="540" width="232" height="72" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                  <rect x="788" y="546" width="48" height="16" rx="2" fill="none" stroke="rgba(45,49,66,0.30)" stroke-width="0.8"/>
+                  <text x="812" y="558" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">执行人</text>
+                  <text x="896" y="580" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">数据脱敏交付</text>
+                  <text x="896" y="598" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">按范围交付 · 全程审计留痕</text>
+                </g>
+
+                <!-- N7: end / notify and archive -->
+                <g class="flow-node" data-step="7">
+                  <rect x="460" y="664" width="360" height="72" rx="20" fill="#f5f5f5"/>
+                  <rect x="460" y="664" width="360" height="72" rx="20" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+                  <rect x="468" y="670" width="36" height="16" rx="2" fill="none" stroke="rgba(191,69,32,0.45)" stroke-width="0.8"/>
+                  <text x="486" y="682" fill="#bf4520" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">系统</text>
+                  <text x="640" y="704" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">通知相关人 · 归档完成</text>
+                  <text x="640" y="722" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">站内信 / 邮件 / APP 推送 · 单据与回执留存</text>
+                </g>
+
+                <!-- Legend -->
+                <line x1="40" y1="772" x2="1240" y2="772" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+                <text x="40" y="792" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">图例 · 形状表示类型</text>
+
+                <rect x="40" y="804" width="24" height="14" rx="7" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+                <text x="72" y="816" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">开始 / 结束</text>
+
+                <rect x="196" y="804" width="24" height="14" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="228" y="816" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">处理步骤</text>
+
+                <polygon points="356,811 370,804 384,811 370,818" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="392" y="816" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">判断分支</text>
+
+                <line x1="508" y1="811" x2="540" y2="811" stroke="#bf4520" stroke-width="1.4" marker-end="url(#biz-arrow-accent)"/>
+                <text x="550" y="816" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">主路径 / 关键结果</text>
+
+                <line x1="716" y1="811" x2="748" y2="811" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#biz-arrow)"/>
+                <text x="758" y="816" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">驳回 / 流转</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="flow-detail" aria-live="polite">
+            <div class="step-counter" id="flow-counter">STEP 01 / 07</div>
+            <div>
+              <h3 id="flow-step-title">提交申请</h3>
+              <p class="flow-role" id="flow-step-role">角色：申请人（员工）</p>
+              <p class="flow-desc" id="flow-step-desc">员工在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），填写用途、期限与范围后提交；系统生成单据并进入负责人待办。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 资产生命周期 ================= -->
+      <section class="block" id="lifecycle" aria-labelledby="life-title-section">
+        <div class="section-head">
+          <p class="eyebrow">03 · Asset lifecycle</p>
+          <h2 id="life-title-section">资产全生命周期状态流转</h2>
+          <p class="section-lede">资产一物一码，从入库登记进入“在库”，经领用 / 借出进入“使用中”；归还必须验收后重新入库，故障可报修，无法修复则走报废审批。盘点任务可对在库、使用中、维修中的资产发起，结果回写台账。</p>
+        </div>
+
+        <div class="figure-card">
+          <div class="diagram-plate">
+            <div class="svg-scroller">
+              <svg class="svg-life" viewBox="0 0 1000 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="life-title life-desc">
+                <title id="life-title">资产全生命周期状态流转</title>
+                <desc id="life-desc">资产从入库登记进入在库状态，经领用或借出进入使用中；归还后验收重新入库，可报修进入维修中，修复返回使用中，无法修复则报废处置。</desc>
+                <defs>
+                  <marker id="life-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#4f5d75"/></marker>
+                  <marker id="life-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#bf4520"/></marker>
+                  <marker id="life-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0 8 3 0 6" fill="#2e5aa8"/></marker>
+                </defs>
+
+                <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+                <!-- Transitions (drawn first, behind nodes) -->
+                <line x1="36" y1="176" x2="56" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="216" y1="176" x2="304" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="464" y1="176" x2="552" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="712" y1="176" x2="800" y2="176" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <path d="M880,144 V112 Q880,104 872,104 H392 Q384,104 384,112 V144" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="632" y1="208" x2="632" y2="360" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="600" y1="360" x2="600" y2="208" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <line x1="712" y1="392" x2="800" y2="392" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+
+                <!-- Transition labels (opaque masks, 8px gap from stroke) -->
+                <rect x="232" y="152" width="56" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="260" y="164" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">建码入账</text>
+
+                <rect x="480" y="152" width="56" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="508" y="164" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">领用借出</text>
+
+                <rect x="728" y="152" width="56" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="756" y="164" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">提交归还</text>
+
+                <rect x="604" y="80" width="56" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="632" y="92" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">验收通过</text>
+
+                <rect x="640" y="268" width="36" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="658" y="280" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">报修</text>
+
+                <rect x="556" y="302" width="36" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="574" y="314" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">修复</text>
+
+                <rect x="728" y="368" width="56" height="16" rx="2" fill="#f5f5f5"/>
+                <text x="756" y="380" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">无法修复</text>
+
+                <!-- Start dot -->
+                <circle cx="28" cy="176" r="6" fill="#2d3142"/>
+
+                <!-- States -->
+                <rect x="56" y="144" width="160" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="136" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">入库登记</text>
+                <text x="136" y="190" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">贴标建档</text>
+
+                <rect x="304" y="144" width="160" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="384" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">在库</text>
+                <text x="384" y="190" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">库存可用</text>
+
+                <rect x="552" y="144" width="160" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="632" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">使用中</text>
+                <text x="632" y="190" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">领用 / 借用</text>
+
+                <rect x="800" y="144" width="160" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="880" y="172" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">归还验收</text>
+                <text x="880" y="190" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">验收回写台账</text>
+
+                <rect x="552" y="360" width="160" height="64" rx="8" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="632" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">维修中</text>
+                <text x="632" y="406" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">报修与维修记录</text>
+
+                <rect x="800" y="360" width="160" height="64" rx="8" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+                <text x="880" y="388" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">报废处置</text>
+                <text x="880" y="406" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif" text-anchor="middle">审批后处置</text>
+
+                <!-- Legend -->
+                <line x1="40" y1="520" x2="960" y2="520" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+                <text x="40" y="540" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">图例 · 状态与流转</text>
+
+                <circle cx="48" cy="570" r="5" fill="#2d3142"/>
+                <text x="64" y="574" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">起点</text>
+
+                <rect x="148" y="562" width="24" height="16" rx="4" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+                <text x="180" y="574" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">状态</text>
+
+                <rect x="268" y="562" width="24" height="16" rx="4" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+                <text x="300" y="574" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">终止状态（关注）</text>
+
+                <line x1="460" y1="570" x2="492" y2="570" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#life-arrow)"/>
+                <text x="500" y="574" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif">状态流转</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="life-grid">
+          <div class="note-card">
+            <span class="note-tag">P2</span>
+            <h3>台账是一切的锚点</h3>
+            <p>一物一码（二维码 / 条码），记录分类、规格、库房、位置、责任人与状态；借出、归还、维修、报废全部写回同一资产档案。</p>
+          </div>
+          <div class="note-card">
+            <span class="note-tag">P2 · P3</span>
+            <h3>申请单必须引用资产</h3>
+            <p>借用 / 归还申请选择具体资产编号，审批通过后自动生成出库或入库验收记录；逾期未还自动提醒申请人与其负责人。</p>
+          </div>
+          <div class="note-card">
+            <span class="note-tag">P6</span>
+            <h3>盘点与预警</h3>
+            <p>盘点任务对在库、使用中、维修中的资产发起扫码核对，差异生成盘盈 / 盘亏记录；库存低于阈值、权限即将到期时触发预警。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 开发路线图 ================= -->
+      <section class="block" id="roadmap" aria-labelledby="roadmap-title">
+        <div class="section-head">
+          <p class="eyebrow">04 · Roadmap</p>
+          <h2 id="roadmap-title">开发路线图：14 周、8 个阶段</h2>
+          <p class="section-lede">P0–P7 按依赖顺序推进，P5–P7 与前一阶段有并行重叠。点击阶段查看任务、交付物与风险；勾选“已完成”可在本地跟踪进度（数据仅保存在当前浏览器）。</p>
+        </div>
+
+        <div class="progress-card">
+          <div>
+            <p class="eyebrow">Delivery progress</p>
+            <p class="progress-copy"><strong id="done-count">0</strong> / 8 阶段已完成<span class="progress-pct" id="done-pct">0%</span></p>
+          </div>
+          <progress id="roadmap-progress" max="8" value="0" aria-label="路线图完成进度">0%</progress>
+          <button class="btn" type="button" id="reset-progress" disabled>重置进度</button>
+        </div>
+
+        <div class="roadmap-layout">
+          <div>
+            <ol class="phase-list" aria-label="开发阶段">
+              <li>
+                <button class="phase-btn" type="button" data-phase="p0" aria-expanded="true" aria-controls="panel-p0">
+                  <span class="phase-code">P0</span><span class="phase-name">立项与设计</span><span class="phase-weeks">第 1 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p1" aria-expanded="false" aria-controls="panel-p1">
+                  <span class="phase-code">P1</span><span class="phase-name">基础平台</span><span class="phase-weeks">第 2–3 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p2" aria-expanded="false" aria-controls="panel-p2">
+                  <span class="phase-code">P2</span><span class="phase-name">资产台账与流转</span><span class="phase-weeks">第 4–6 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p3" aria-expanded="false" aria-controls="panel-p3">
+                  <span class="phase-code">P3</span><span class="phase-name">工作流与 OA 审批</span><span class="phase-weeks">第 7–9 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p4" aria-expanded="false" aria-controls="panel-p4">
+                  <span class="phase-code">P4</span><span class="phase-name">权限与数据申请集成</span><span class="phase-weeks">第 10–11 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p5" aria-expanded="false" aria-controls="panel-p5">
+                  <span class="phase-code">P5</span><span class="phase-name">移动端</span><span class="phase-weeks">第 11–12 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p6" aria-expanded="false" aria-controls="panel-p6">
+                  <span class="phase-code">P6</span><span class="phase-name">盘点、报表与加固</span><span class="phase-weeks">第 12–13 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+              <li>
+                <button class="phase-btn" type="button" data-phase="p7" aria-expanded="false" aria-controls="panel-p7">
+                  <span class="phase-code">P7</span><span class="phase-name">测试与上线</span><span class="phase-weeks">第 13–14 周</span><span class="phase-check">✓ 已完成</span>
+                </button>
+              </li>
+            </ol>
+          </div>
+
+          <div>
+            <div class="phase-detail" id="panel-p0" data-phase-panel="p0">
+              <p class="eyebrow">P0 · Phase detail</p>
+              <h3>立项与设计</h3>
+              <p class="phase-window">第 1 周 · 约 1 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>仓库初始化：README、docs/、分支策略、Issue / PR 模板与 CI</li>
+                    <li>确认需求范围、角色权限矩阵与 MVP 边界</li>
+                    <li>输出原型线框与关键交互；完成技术选型 ADR 与数据库 ER 设计</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">架构文档、ER 图与原型评审通过，需求范围冻结。</p>
+                  <p class="phase-risk">风险：需求变更频繁。对策：锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p0" id="done-p0"> 标记 P0 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p1" data-phase-panel="p1" hidden>
+              <p class="eyebrow">P1 · Phase detail</p>
+              <h3>基础平台</h3>
+              <p class="phase-window">第 2–3 周 · 约 2 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>登录 / 会话、组织与人员管理、菜单与数据字典</li>
+                    <li>RBAC 角色菜单接口权限 + 数据范围权限</li>
+                    <li>统一响应与异常处理、操作审计日志、前端工程骨架</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">可登录；不同角色看到不同菜单，数据范围正确隔离。</p>
+                  <p class="phase-risk">风险：角色边界不清。对策：先落地角色-权限矩阵，再开发菜单与接口鉴权。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p1" id="done-p1"> 标记 P1 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p2" data-phase-panel="p2" hidden>
+              <p class="eyebrow">P2 · Phase detail</p>
+              <h3>资产台账与流转</h3>
+              <p class="phase-window">第 4–6 周 · 约 3 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>资产分类、台账档案（一物一码 / 二维码）、库房与位置</li>
+                    <li>入库、领用、借用、归还验收、调拨、维修、报废</li>
+                    <li>资产检索、扫码查看、基础报表与导出</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">资产全流程可走通，状态与经办人全程可追溯，归还必须验收。</p>
+                  <p class="phase-risk">风险：状态机被旁路。对策：所有状态变更只能通过业务服务与审批工单触发。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p2" id="done-p2"> 标记 P2 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p3" data-phase-panel="p3" hidden>
+              <p class="eyebrow">P3 · Phase detail</p>
+              <h3>工作流与 OA 审批</h3>
+              <p class="phase-window">第 7–9 周 · 约 3 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>表单模板、流程定义（多级 / 会签 / 或签 / 条件分支）</li>
+                    <li>审批办理、撤回 / 催办 / 转交 / 加签、驳回后修改重提</li>
+                    <li>待办 / 已办 / 我发起的 / 抄送我的；站内信与邮件通知</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">借用 / 归还 / 权限工单完成审批闭环，驳回可重提，单据状态可追踪。</p>
+                  <p class="phase-risk">风险：审批流引擎配置复杂。对策：先原型验证会签与驳回重提，再固化流程模板。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p3" id="done-p3"> 标记 P3 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p4" data-phase-panel="p4" hidden>
+              <p class="eyebrow">P4 · Phase detail</p>
+              <h3>权限与数据申请集成</h3>
+              <p class="phase-window">第 10–11 周 · 约 2 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>软件权限、Windows / 域权限、门禁权限、数据查询申请单</li>
+                    <li>对接或“人工执行 + 系统回填”降级；记录授权期限与执行回执</li>
+                    <li>敏感数据脱敏交付、有效期控制、全程审计留痕</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">审批通过后产生可追踪的执行记录 / 回执，敏感查询全程可审计。</p>
+                  <p class="phase-risk">风险：外部系统无接口。对策：P4 开始前确认各系统接口能力，无接口按人工回填 + 审计降级。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p4" id="done-p4"> 标记 P4 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p5" data-phase-panel="p5" hidden>
+              <p class="eyebrow">P5 · Phase detail</p>
+              <h3>移动端</h3>
+              <p class="phase-window">第 11–12 周 · 约 2 周（与 P4 / P6 并行）</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>响应式 H5 或小程序 / APP 壳工程，复用后端接口</li>
+                    <li>移动审批：待办、同意 / 驳回、查看单据与附件</li>
+                    <li>扫码查资产 / 盘点、拍照报修、消息推送</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">审批人可在手机完成审批与查看，扫码可定位资产并发起盘点或报修。</p>
+                  <p class="phase-risk">风险：范围膨胀。对策：移动端只做审批、扫码、报修、消息四类高频场景。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p5" id="done-p5"> 标记 P5 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p6" data-phase-panel="p6" hidden>
+              <p class="eyebrow">P6 · Phase detail</p>
+              <h3>盘点、报表与加固</h3>
+              <p class="phase-window">第 12–13 周 · 约 2 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>盘点任务、盘盈盘亏差异记录、库存与到期预警</li>
+                    <li>统计报表：资产分布、借用逾期、权限到期、审批时效</li>
+                    <li>性能优化、越权与敏感数据安全测试、备份恢复演练</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">盘点报告与报表可导出，安全检查通过，备份可恢复。</p>
+                  <p class="phase-risk">风险：报表口径不一致。对策：在 P0 即确认统计口径与字段定义。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p6" id="done-p6"> 标记 P6 已完成</label>
+            </div>
+
+            <div class="phase-detail" id="panel-p7" data-phase-panel="p7" hidden>
+              <p class="eyebrow">P7 · Phase detail</p>
+              <h3>测试与上线</h3>
+              <p class="phase-window">第 13–14 周 · 约 1–2 周</p>
+              <div class="detail-cols">
+                <div>
+                  <h4>主要任务</h4>
+                  <ul class="task-list">
+                    <li>集成测试与 UAT、缺陷收敛</li>
+                    <li>存量资产与人员数据初始化导入、用户培训文档</li>
+                    <li>Docker Compose 部署、运维手册与监控告警</li>
+                  </ul>
+                </div>
+                <div>
+                  <h4>交付与验收</h4>
+                  <p class="phase-outcome">试运行上线，关键流程通过 UAT，缺陷收敛到可接受范围。</p>
+                  <p class="phase-risk">风险：存量数据质量差。对策：提前一轮试导入并输出清洗清单。</p>
+                </div>
+              </div>
+              <label class="done-toggle"><input type="checkbox" data-done-phase="p7" id="done-p7"> 标记 P7 已完成</label>
+            </div>
+          </div>
+        </div>
+
+        <figure class="gantt-figure">
+          <figcaption class="gantt-caption">各阶段周次分布（共 14 周，后段并行推进）</figcaption>
+          <div class="gantt-scroll">
+            <div class="gantt" role="list" aria-label="开发阶段周次甘特图">
+              <div class="gantt-header" aria-hidden="true">
+                <span class="gantt-label-cell">阶段</span>
+                <div class="gantt-weeks">
+                  <span>W1</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span><span>W8</span><span>W9</span><span>W10</span><span>W11</span><span>W12</span><span>W13</span><span>W14</span>
+                </div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P0 立项与设计</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p0" style="grid-column: 1 / span 1">P0</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P1 基础平台</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p1" style="grid-column: 2 / span 2">P1 基础平台</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P2 资产台账与流转</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p2" style="grid-column: 4 / span 3">P2 台账与流转</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P3 工作流与 OA 审批</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p3" style="grid-column: 7 / span 3">P3 审批流</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P4 权限与数据申请集成</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p4" style="grid-column: 10 / span 2">P4 执行集成</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P5 移动端</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p5" style="grid-column: 11 / span 2">P5 移动端</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P6 盘点、报表与加固</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p6" style="grid-column: 12 / span 2">P6 盘点加固</span></div>
+              </div>
+              <div class="gantt-row" role="listitem">
+                <span class="gantt-row-label">P7 测试与上线</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p7" style="grid-column: 13 / span 2">P7 上线</span></div>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </section>
+
+      <!-- ================= 注意事项 ================= -->
+      <section class="block" id="notes" aria-labelledby="notes-title">
+        <div class="section-head">
+          <p class="eyebrow">05 · Guardrails</p>
+          <h2 id="notes-title">关键注意事项与风险</h2>
+          <p class="section-lede">这些约束建议写入仓库 <code>docs/注意事项.md</code>，在对应阶段评审时逐条检查。</p>
+        </div>
+
+        <div class="notes-grid">
+          <article class="note-card note-lg">
+            <span class="note-tag">Integration</span>
+            <h3>外部系统对接前置确认</h3>
+            <p>门禁、AD / 域控、软件权限、监控平台是最大不确定项。进入 P4 前先与各系统负责人确认接口能力；若无法提供接口，统一降级为“人工执行 + 系统回填 + 审计留痕”，避免阻塞审批主流程。</p>
+          </article>
+          <article class="note-card note-md">
+            <span class="note-tag">Workflow engine</span>
+            <h3>审批流引擎先验证再定型</h3>
+            <p>Flowable / Camunda 需先做会签、或签、驳回重提的原型验证；若团队偏 Node / Python，需评估 Camunda 8 或自研状态机，工作量会上升。单据状态机要单独建模，不依赖页面流转。</p>
+          </article>
+          <article class="note-card note-sm">
+            <span class="note-tag">Sensitive data</span>
+            <h3>敏感查询全程留痕</h3>
+            <p>数据查询工单必须包含查询范围、用途、有效期与审批级别；结果脱敏交付，导出与查看全程审计，遵循最小授权与到期回收。</p>
+          </article>
+          <article class="note-card note-md">
+            <span class="note-tag">Permission</span>
+            <h3>RBAC 与审计</h3>
+            <p>角色与数据范围双重控制；操作审计日志只追加、不可篡改；离职或调岗时自动回收账号与权限，并保留审批与执行回执。</p>
+          </article>
+          <article class="note-card note-lg">
+            <span class="note-tag">Repository</span>
+            <h3>仓库文档与协作约定</h3>
+            <p>README 写清架构与启动方式；<code>docs/architecture.md</code>、<code>docs/er-diagram.md</code>、<code>docs/roles-permission.md</code>、<code>docs/workflow.md</code>、<code>docs/adr/</code>、<code>docs/注意事项.md</code> 随迭代维护；使用 Issue / PR 模板与 CI 检查。</p>
+          </article>
+        </div>
+
+        <p class="tech-strip"><strong>建议技术选型（待 ADR 确认）：</strong>Spring Boot 3 + MyBatis-Plus + Flowable + MySQL / PostgreSQL + Redis；Vue 3 + Vite + Element Plus；移动端 uni-app；部署 Docker Compose。如团队偏 Node / Python，需同步调整审批流引擎方案。</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p>资产管理系统与 OA · 系统流程图与开发路线图 · 文档随项目迭代更新</p>
+      <p><a href="https://github.com/ZzColdplayqZ/Asset-Management-System-and-OA" target="_blank" rel="noopener noreferrer">GitHub 仓库 ↗</a></p>
+    </div>
+  </footer>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ---------- Theme toggle (system default, two-state override) ---------- */
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    const themeToggle = document.getElementById('theme-toggle');
+    const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const readStoredScheme = () => {
+      try {
+        const v = localStorage.getItem('color-scheme');
+        return v === 'light' || v === 'dark' ? v : null;
+      } catch (e) { return null; }
+    };
+    const writeStoredScheme = (value) => {
+      try {
+        if (value) localStorage.setItem('color-scheme', value);
+        else localStorage.removeItem('color-scheme');
+      } catch (e) {}
+    };
+    const systemScheme = () => (mqDark.matches ? 'dark' : 'light');
+    const renderedScheme = () => readStoredScheme() || systemScheme();
+    const syncMeta = () => { metaScheme.content = readStoredScheme() || 'light dark'; };
+
+    themeToggle.addEventListener('click', () => {
+      const target = renderedScheme() === 'dark' ? 'light' : 'dark';
+      if (target === systemScheme()) writeStoredScheme(null);
+      else writeStoredScheme(target);
+      syncMeta();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'color-scheme') syncMeta();
+    });
+    window.addEventListener('pageshow', syncMeta);
+
+    /* ---------- Scroll spy for in-page navigation ---------- */
+    const navLinks = Array.from(document.querySelectorAll('.site-nav a'));
+    const navSections = navLinks
+      .map((link) => document.querySelector(link.getAttribute('href')))
+      .filter(Boolean);
+    const setCurrentNav = (id) => {
+      navLinks.forEach((link) => {
+        if (link.getAttribute('href') === '#' + id) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    if ('IntersectionObserver' in window && navSections.length) {
+      const spy = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setCurrentNav(entry.target.id);
+        }
+      }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+      navSections.forEach((section) => spy.observe(section));
+    }
+
+    /* ---------- Architecture layer modules ---------- */
+    const MODULES = {
+      web: {
+        layer: 'L1 接入层', phase: 'P1 · P3', title: 'Web 门户',
+        desc: '统一入口，面向员工、审批人、资产管理员和系统管理员；桌面端优先，兼顾响应式布局。',
+        features: ['员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产', '审批人：待办 / 已办、驳回重提、转交、加签、催办', '资产管理员：台账、入库出库、盘点、报表导出', '系统管理员：组织、角色权限、审计日志、数据字典']
+      },
+      mobile: {
+        layer: 'L1 接入层', phase: 'P5', title: '移动端',
+        desc: '全角色移动端（H5 / 小程序 / APP），补齐移动审批、扫码、报修与推送；入库出库仍以 PC + 扫码枪为主。',
+        features: ['移动审批：待办提醒、同意 / 驳回、查看单据附件', '扫码：扫资产二维码查看台账、发起盘点', '现场：拍照报修、上传故障描述', '消息：站内信 / 推送通知审批结果与到期提醒']
+      },
+      workbench: {
+        layer: 'L2 核心业务域', phase: 'P1 · P3', title: '工作台',
+        desc: '每个角色登录后的统一工作入口，聚合待办、消息与个人资产。',
+        features: ['待办 / 已办 / 我发起的 / 抄送我的', '我的资产：在借资产、归属与到期提醒', '消息通知中心', '全局资产检索入口']
+      },
+      oa: {
+        layer: 'L2 核心业务域', phase: 'P3', title: '流程与审批 OA',
+        desc: '流程与审批域：可配置表单模板与多级审批流，承载借用、归还、权限、数据查询全部工单。',
+        features: ['表单模板与流程配置：多级、会签、或签、条件分支', '审批办理：同意、驳回、转交、加签、撤回、催办', '驳回后回到申请人修改重提，单据状态机可追踪', '审批通过后直达资产 / 权限 / 数据对应执行环节']
+      },
+      ams: {
+        layer: 'L2 核心业务域', phase: 'P2 · P6', title: '资产域 AMS',
+        desc: '资产域：管台账与实物流转，一物一码，全生命周期可追溯。',
+        features: ['台账档案：分类、规格、库房、位置、责任人', '流转：入库、领用、借用、归还验收、调拨、维修、报废', '盘点任务、库存 / 到期预警、标签打印与扫码', '资产检索、报表统计与导出']
+      },
+      access: {
+        layer: 'L3 执行与集成', phase: 'P4', title: '门禁系统',
+        desc: '门禁权限申请的执行端：有接口则自动开通 / 回收，无接口则人工执行并回填结果。',
+        features: ['门禁权限开通与到期回收', '执行回执写入工单与审计日志', '接口不可用时降级为人工回填']
+      },
+      ad: {
+        layer: 'L3 执行与集成', phase: 'P4', title: 'AD / 域控',
+        desc: 'Windows 账号与 AD 域权限申请的执行端。',
+        features: ['域账号 / 权限开通与回收', '关联申请人、期限与权限范围', '人工回填兜底并留痕']
+      },
+      software: {
+        layer: 'L3 执行与集成', phase: 'P4', title: '软件权限',
+        desc: '软件许可与 Windows 系统权限的执行端。',
+        features: ['软件授权、Windows 系统权限开通', '记录授权期限，到期提醒回收', '执行结果回执写入工单']
+      },
+      monitoring: {
+        layer: 'L3 执行与集成', phase: 'P4', title: '监控平台',
+        desc: '门禁数据、验证码、监控等敏感数据查询申请的交付端。',
+        features: ['按审批范围交付脱敏结果', '校验查询用途、有效期与审批级别', '查看与导出全程审计']
+      },
+      messaging: {
+        layer: 'L3 执行与集成', phase: 'P3 · P5', title: '消息通道',
+        desc: '统一消息发送通道，替代原流程中单一的“抄送”动作。',
+        features: ['站内信、邮件、企业微信 / 钉钉、APP 推送', '模板可配置，按事件触发', '通知申请人、审批人与执行人']
+      },
+      data: {
+        layer: 'L4 数据与审计', phase: 'P1–P6', title: '业务库与附件',
+        desc: '业务数据库、附件与凭证（发票、照片、签字单）等持久化存储。',
+        features: ['关系型主库 + Redis 缓存', '对象存储保存附件与凭证', '定时备份与恢复演练']
+      },
+      audit: {
+        layer: 'L4 数据与审计', phase: 'P1 · P4', title: '操作审计',
+        desc: '关键操作与敏感数据访问的审计日志，只追加、不可篡改。',
+        features: ['登录、审批、执行、导出全链路留痕', '敏感查询与数据交付专项审计', '审计日志查询与导出（限审计员 / 管理员）']
+      },
+      report: {
+        layer: 'L4 数据与审计', phase: 'P6', title: '报表导出',
+        desc: '资产统计、借用逾期、权限到期、审批时效等报表。',
+        features: ['资产分布、状态与盘点差异报表', '逾期未还、即将到期权限预警', '导出 Excel / PDF']
+      },
+      org: {
+        layer: 'L5 系统管理', phase: 'P1', title: '组织与用户',
+        desc: '组织架构、人员账号与岗位关系，支持与既有目录同步。',
+        features: ['部门 / 岗位 / 人员维护', '账号状态与离职 / 调岗联动', '统一登录与会话管理']
+      },
+      rbac: {
+        layer: 'L5 系统管理', phase: 'P1', title: 'RBAC + 数据权限',
+        desc: '角色、菜单、接口权限与数据范围控制。',
+        features: ['普通员工 / 审批人 / 资产管理员 / 系统管理员 / 审计员', '角色-菜单-接口权限矩阵', '按部门与本人的数据权限范围']
+      },
+      dict: {
+        layer: 'L5 系统管理', phase: 'P1', title: '数据字典',
+        desc: '数据字典、表单字段与通知模板等配置项集中管理。',
+        features: ['资产分类、状态码、审批类型等字典', '通知模板与变量占位', '配置变更写入审计']
+      },
+      backup: {
+        layer: 'L5 系统管理', phase: 'P6', title: '备份恢复',
+        desc: '数据库与附件备份、恢复演练与运维手册。',
+        features: ['定时全量 + 增量备份', '恢复演练与记录', 'Docker Compose 一键部署']
+      }
+    };
+
+    const moduleButtons = Array.from(document.querySelectorAll('.chip[data-module]'));
+    const moduleLayer = document.getElementById('module-layer');
+    const modulePhase = document.getElementById('module-phase');
+    const moduleTitle = document.getElementById('module-title');
+    const moduleDesc = document.getElementById('module-desc');
+    const moduleFeatures = document.getElementById('module-features');
+
+    moduleButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const data = MODULES[button.dataset.module];
+        if (!data) return;
+        moduleButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        moduleLayer.textContent = data.layer;
+        modulePhase.textContent = data.phase;
+        moduleTitle.textContent = data.title;
+        moduleDesc.textContent = data.desc;
+        moduleFeatures.replaceChildren(...data.features.map((text) => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          return li;
+        }));
+      });
+    });
+
+    /* ---------- Business flow stepper + playback ---------- */
+    const FLOW_STEPS = [
+      { n: 1, title: '提交申请', role: '角色：申请人（员工）', desc: '员工在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），填写用途、期限与范围后提交；系统生成单据并进入负责人待办。' },
+      { n: 2, title: '负责人审批', role: '角色：部门负责人', desc: '负责人可同意、驳回，或转交、加签、催办；驳回时单据回到申请人处修改后重新提交，审批过程与意见全程留痕。' },
+      { n: 3, title: '按类型分派', role: '角色：系统（流程引擎）', desc: '审批通过后按申请单类型自动分派到对应执行队列：资产类交资产管理员，权限类交系统管理员，数据类交数据负责人。' },
+      { n: 4, title: '资产类执行', role: '角色：资产管理员', desc: '根据单据执行出库并登记借用人、预计归还日；到期自动提醒；归还时验收并回写资产台账状态。' },
+      { n: 5, title: '权限类执行', role: '角色：系统管理员 / 集成接口', desc: '对接门禁、AD / 域控、软件权限系统自动开通；无接口时人工执行并回填结果，记录授权期限并在到期时回收。' },
+      { n: 6, title: '数据类执行', role: '角色：数据负责人 / 执行人', desc: '按审批通过的范围、用途与有效期交付脱敏结果，全程记录查看与导出审计日志，到期自动失效。' },
+      { n: 7, title: '通知与归档', role: '角色：系统', desc: '通过站内信、邮件或 APP 推送通知申请人、审批人与执行人；单据、回执与审计记录归档，可检索追溯。' }
+    ];
+
+    const flowCard = document.getElementById('flow-card');
+    const flowNodes = Array.from(flowCard.querySelectorAll('.flow-node'));
+    const stepButtons = Array.from(flowCard.querySelectorAll('.step-btn'));
+    const flowCounter = document.getElementById('flow-counter');
+    const flowStepTitle = document.getElementById('flow-step-title');
+    const flowStepRole = document.getElementById('flow-step-role');
+    const flowStepDesc = document.getElementById('flow-step-desc');
+    const flowPlay = document.getElementById('flow-play');
+    const flowOverview = document.getElementById('flow-overview');
+    const STEP_INTERVAL = 1800;
+    let currentStep = 1;
+    let playTimer = null;
+    let isPlaying = false;
+    let atEnd = false;
+
+    const pad2 = (n) => String(n).padStart(2, '0');
+
+    const renderStep = (n) => {
+      currentStep = n;
+      const info = FLOW_STEPS[n - 1];
+      flowCounter.textContent = 'STEP ' + pad2(n) + ' / 07';
+      flowStepTitle.textContent = info.title;
+      flowStepRole.textContent = info.role;
+      flowStepDesc.textContent = info.desc;
+      stepButtons.forEach((btn) => btn.setAttribute('aria-pressed', String(Number(btn.dataset.step) === n)));
+      flowNodes.forEach((node) => node.classList.toggle('is-active', Number(node.dataset.step) === n));
+      flowCard.dataset.mode = 'focus';
+    };
+
+    const stopPlayback = (label) => {
+      if (playTimer !== null) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      isPlaying = false;
+      if (label) flowPlay.textContent = label;
+    };
+
+    const startPlayback = () => {
+      if (flowCard.dataset.mode !== 'focus') renderStep(1);
+      if (atEnd) { atEnd = false; renderStep(1); }
+      isPlaying = true;
+      flowPlay.textContent = '⏸ 暂停';
+      playTimer = setInterval(() => {
+        if (currentStep >= FLOW_STEPS.length) {
+          atEnd = true;
+          stopPlayback('↻ 重播流程');
+          return;
+        }
+        renderStep(currentStep + 1);
+      }, STEP_INTERVAL);
+    };
+
+    stepButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        stopPlayback('▶ 播放流程');
+        atEnd = false;
+        renderStep(Number(button.dataset.step));
+      });
+    });
+
+    flowPlay.addEventListener('click', () => {
+      if (isPlaying) {
+        stopPlayback('▶ 继续播放');
+        return;
+      }
+      startPlayback();
+    });
+
+    flowOverview.addEventListener('click', () => {
+      stopPlayback('▶ 播放流程');
+      atEnd = false;
+      flowCard.dataset.mode = 'idle';
+      flowNodes.forEach((node) => node.classList.remove('is-active'));
+    });
+
+    /* ---------- Roadmap: phase detail disclosure + progress ---------- */
+    const phaseButtons = Array.from(document.querySelectorAll('.phase-btn[data-phase]'));
+    const phasePanels = Array.from(document.querySelectorAll('.phase-detail[data-phase-panel]'));
+    const doneCheckboxes = Array.from(document.querySelectorAll('input[data-done-phase]'));
+    const progressBar = document.getElementById('roadmap-progress');
+    const doneCount = document.getElementById('done-count');
+    const donePct = document.getElementById('done-pct');
+    const resetProgress = document.getElementById('reset-progress');
+    const ganttBars = Array.from(document.querySelectorAll('.gantt-bar[data-phase]'));
+    const DONE_KEY = 'ams-oa-roadmap-done-v1';
+    const PHASE_IDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
+
+    phaseButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.phase;
+        phaseButtons.forEach((b) => {
+          const active = b === button;
+          b.setAttribute('aria-expanded', String(active));
+          if (active) b.setAttribute('aria-current', 'true');
+          else b.removeAttribute('aria-current');
+        });
+        phasePanels.forEach((panel) => {
+          panel.hidden = panel.dataset.phasePanel !== id;
+        });
+        ganttBars.forEach((bar) => {
+          if (bar.dataset.phase === id) bar.setAttribute('data-active', 'true');
+          else bar.removeAttribute('data-active');
+        });
+      });
+    });
+
+    const loadDone = () => {
+      try {
+        const raw = JSON.parse(localStorage.getItem(DONE_KEY) || '{}');
+        const clean = {};
+        if (raw && typeof raw === 'object') {
+          PHASE_IDS.forEach((id) => { if (raw[id] === true) clean[id] = true; });
+        }
+        return clean;
+      } catch (e) { return {}; }
+    };
+    const saveDone = (done) => {
+      try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {}
+    };
+    let doneMap = loadDone();
+
+    const syncRoadmapUI = () => {
+      let count = 0;
+      PHASE_IDS.forEach((id) => {
+        const isDone = doneMap[id] === true;
+        if (isDone) count += 1;
+        const checkbox = doneCheckboxes.find((c) => c.dataset.donePhase === id);
+        if (checkbox) checkbox.checked = isDone;
+        const button = phaseButtons.find((b) => b.dataset.phase === id);
+        if (button) {
+          if (isDone) button.setAttribute('data-done', 'true');
+          else button.removeAttribute('data-done');
+        }
+        const bar = ganttBars.find((b) => b.dataset.phase === id);
+        if (bar) {
+          if (isDone) bar.setAttribute('data-done', 'true');
+          else bar.removeAttribute('data-done');
+        }
+      });
+      const pct = Math.round((count / PHASE_IDS.length) * 100);
+      progressBar.value = count;
+      progressBar.textContent = pct + '%';
+      progressBar.setAttribute('aria-valuetext', count + ' / 8 阶段，' + pct + '%');
+      doneCount.textContent = String(count);
+      donePct.textContent = pct + '%';
+      resetProgress.disabled = count === 0;
+    };
+
+    doneCheckboxes.forEach((checkbox) => {
+      checkbox.addEventListener('change', () => {
+        const id = checkbox.dataset.donePhase;
+        if (checkbox.checked) doneMap[id] = true;
+        else delete doneMap[id];
+        saveDone(doneMap);
+        syncRoadmapUI();
+      });
+    });
+
+    resetProgress.addEventListener('click', () => {
+      doneMap = {};
+      try { localStorage.removeItem(DONE_KEY); } catch (e) {}
+      syncRoadmapUI();
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === DONE_KEY) {
+        doneMap = loadDone();
+        syncRoadmapUI();
+      }
+    });
+
+    syncRoadmapUI();
+  })();
+  </script>
+</body>
+</html>
