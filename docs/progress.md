@@ -17,6 +17,12 @@
 - 本地预览：在 `prototype/` 目录运行 `python -m http.server 8765`，访问 `http://127.0.0.1:8765/{index,assets,admin}.html`
 - 环境：Git Bash 下 Python 用 `/c/Users/周子健/AppData/Local/Programs/Python/Python311/python.exe`；Chrome 用 `C:/Program Files/Google/Chrome/Application/chrome.exe`（Playwright `executablePath`）
 
+## 1.1 部署约定
+
+- 服务器：`121.40.174.152` · Ubuntu 24 · Nginx 1.25.3；站点根目录 `/www/wwwroot/asset-oa`
+- 更新方式：方式 A（VS Code SFTP 保存即上传），配置见 `.vscode/sftp.json`、`docs/deploy.md`、`deploy/`（`server-setup.sh` 初始化 Nginx、`nginx/asset-oa.conf` 站点配置、`windows-ssh-key.ps1` 配置免密登录）
+- 访问：`http://121.40.174.152/prototype/{index,assets,admin}.html`、`http://121.40.174.152/docs/`
+
 ## 2. 已确认的产品决策（务必遵守，后续同步进真实系统）
 
 - **登录与身份**：飞书 OAuth 2.0 登录（唯一入口，无本地密码）；用户唯一标识 = **飞书用户 UID**（`open_id / user_id`，建议同时存 `union_id`）；UID 统一口径待定，全系统需一致。
