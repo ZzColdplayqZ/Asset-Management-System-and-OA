@@ -985,6 +985,29 @@
     .ctx-item.is-danger { color: var(--accent); }
     .ctx-item.is-danger:hover { background: var(--accent-tint); }
     .ctx-sep { height: 1px; margin: 5px 4px; background: var(--rule); }
+    .ctx-count-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 10px 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .ctx-count {
+      width: 64px;
+      height: 28px;
+      padding: 0 6px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      text-align: right;
+    }
+    .ctx-count:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .ctx-head {
       padding: 5px 10px 6px;
       font-family: var(--font-mono);
@@ -1034,6 +1057,179 @@
     .grid-status { font-size: 12px; color: var(--soft); white-space: nowrap; }
     .grid-status strong { color: var(--ink); font-weight: 600; }
     .ledger-actions .btn-icon { padding: 0 9px; min-height: 32px; }
+    /* Feishu Bitable-like custom fields */
+    .col-type {
+      font-family: var(--font-mono);
+      font-size: 8px;
+      line-height: 1;
+      color: var(--soft);
+      margin-left: 1px;
+      flex: none;
+      opacity: 0.85;
+    }
+    .person-pill::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--soft);
+      display: inline-block;
+      flex: none;
+    }
+    .dialog .textarea {
+      width: 100%;
+      min-height: 84px;
+      padding: 9px 11px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      font: inherit;
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      color: var(--ink);
+    }
+    .dialog .textarea:hover { border-color: var(--muted); }
+    .dialog .field { margin-bottom: 14px; }
+    .multi-editor {
+      position: fixed;
+      z-index: 85;
+      width: 236px;
+      padding: 12px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(20, 23, 32, 0.18);
+    }
+    .multi-editor[hidden] { display: none; }
+    .multi-editor .adm-filter-values { max-height: 200px; }
+    .person-editor { width: 280px; }
+    .person-search {
+      width: 100%;
+      height: 30px;
+      padding: 0 9px;
+      margin-bottom: 6px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12.5px;
+    }
+    .person-search::placeholder { color: var(--soft); }
+    .person-list { max-height: 230px; overflow: auto; padding: 2px 0; scrollbar-width: thin; }
+    .person-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .person-item:hover { background: var(--surface-2); }
+    .person-item.is-current { background: var(--accent-tint); }
+    .person-item.is-left { opacity: 0.5; cursor: not-allowed; }
+    .person-avatar {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .person-item.is-left .person-avatar { background: var(--soft); }
+    .person-info { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+    .person-name { font-size: 13px; font-weight: 600; }
+    .person-meta { font-size: 11px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .person-uid { margin-left: auto; flex: none; font-family: var(--font-mono); font-size: 10px; color: var(--soft); }
+    .person-empty { padding: 14px 6px; text-align: center; font-size: 12px; color: var(--soft); }
+    .person-empty[hidden] { display: none; }
+    .person-pill.is-unlinked { border-style: dashed; }
+
+
+    /* Inline add-column / add-row controls inside the sheet */
+    .sheet th[data-adm-col="__addcol"] {
+      padding: 0;
+      background: var(--surface-2);
+    }
+    .sheet th[data-adm-col="__addcol"] .th-inner {
+      padding: 2px;
+      justify-content: center;
+    }
+    .add-col-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px dashed var(--rule-solid);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+    }
+    .add-col-btn:hover, .add-col-btn:focus-visible {
+      border-color: var(--accent);
+      border-style: solid;
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .add-row-row td.add-row-cell {
+      padding: 0 !important;
+      border-bottom: 0;
+      border-right: 0;
+      background: var(--surface);
+      white-space: normal;
+    }
+    .add-row-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      min-height: 38px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .add-row-btn:hover, .add-row-btn:focus-visible {
+      background: var(--accent-tint);
+      color: var(--accent);
+    }
+    .add-row-btn .plus { font-size: 15px; line-height: 1; }
+
+    .th-name-empty { color: var(--soft); font-weight: 400; font-style: italic; }
+    .th-name-input {
+      height: 28px;
+      min-width: 80px;
+      max-width: 180px;
+      padding: 2px 6px;
+      border: 1px solid var(--accent);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      outline: none;
+      box-shadow: 0 0 0 2px var(--accent-tint);
+    }
+    .sheet th.is-editing-name { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
     /* Ledger full-window layout */
     .card.is-ledger {
       display: flex;
@@ -1911,12 +2107,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                     导出 Excel
                   </button>
-                  <button class="btn btn-sm" type="button" id="undo-btn" title="撤销 (Ctrl+Z)" disabled>撤销</button>
-                  <button class="btn btn-sm" type="button" id="redo-btn" title="重做 (Ctrl+Y)" disabled>重做</button>
-                  <button class="btn btn-sm btn-primary" type="button" id="add-asset">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    新增资产
-                  </button>
                 </div>
               </div>
 
@@ -1937,7 +2127,7 @@
 
               <div class="sheet-foot">
                 <span class="name-box" id="admin-name-box" aria-live="polite">A1</span>
-                <span class="grid-status" id="admin-sel-status">点击 / 拖动选择单元格 · 双击或直接输入编辑 · Ctrl+C 复制、Ctrl+V 直接粘贴剪贴板 · Ctrl+Z 撤销</span>
+                <span class="grid-status" id="admin-sel-status">点击单元格编辑 · 点击底部「＋ 新增行」或表头「＋」新增 · 右键列名可编辑列名与字段类型，或按数量插入空白列 · 右键行可上下插行 · Ctrl+C / Ctrl+V</span>
                 <span id="admin-sheet-info">共 10 条 · 显示 13 列</span>
               </div>
             </div>
@@ -1995,7 +2185,7 @@
         <legend class="visually-hidden">选择员工可见的资产字段</legend>
         <ul class="check-grid" id="admin-field-options"></ul>
       </fieldset>
-      <p class="dialog-count">已选择 <strong id="admin-field-count">10</strong> / 13 项可见字段</p>
+      <p class="dialog-count">已选择 <strong id="admin-field-count">10</strong> / <span id="admin-field-total">13</span> 项可见字段</p>
       <div class="dialog-foot">
         <button class="btn btn-sm left" type="button" id="admin-reset-fields">恢复默认</button>
         <button class="btn btn-sm" type="button" data-close-field>取消</button>
@@ -2081,6 +2271,88 @@
       </div>
     </div>
   </dialog>
+
+  <!-- 新增/编辑列对话框 -->
+  <dialog class="dialog" id="col-dialog" aria-labelledby="col-dialog-title" closedby="any">
+    <form class="dialog-body" id="col-form">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Column settings</p>
+          <h2 id="col-dialog-title">新增列</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-col aria-label="关闭列设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">为资产台账添加自定义列并选择字段类型（类似多维表格）。新列会立即出现在台账中，可直接编辑单元格，并出现在「配置可见字段」里。</p>
+      <div class="field">
+        <label class="field-label" for="col-name">字段名称</label>
+        <input class="input" id="col-name" type="text" placeholder="如：采购日期、责任人、领用情况" autocomplete="off">
+      </div>
+      <div class="field">
+        <label class="field-label" for="col-type">字段类型</label>
+        <select class="select" id="col-type">
+          <option value="text">文本</option>
+          <option value="longText">长文本</option>
+          <option value="number">数字</option>
+          <option value="single">单选</option>
+          <option value="multi">多选</option>
+          <option value="person">人员</option>
+          <option value="date">日期</option>
+          <option value="currency">金额</option>
+        </select>
+      </div>
+      <div class="field" id="col-options-field" hidden>
+        <label class="field-label" for="col-options">选项（每行一个，或用逗号分隔）</label>
+        <textarea class="textarea" id="col-options" rows="3" placeholder="在库&#10;使用中&#10;借出"></textarea>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-col>取消</button>
+        <button class="btn btn-sm btn-primary" type="submit" id="col-save">保存列</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 多选单元格编辑面板 -->
+  <div class="multi-editor" id="multi-editor-panel" role="dialog" aria-modal="false" aria-labelledby="multi-editor-title" hidden>
+    <div class="adm-filter-head">
+      <span class="adm-filter-title" id="multi-editor-title">多选</span>
+      <button class="adm-filter-close" id="multi-editor-close" type="button" aria-label="关闭多选面板">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul class="adm-filter-values" id="multi-editor-list"></ul>
+    <div class="adm-filter-foot">
+      <button class="link-btn" id="multi-editor-add" type="button">+ 新选项</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="multi-editor-cancel" type="button">取消</button>
+      <button class="btn btn-sm btn-primary" id="multi-editor-ok" type="button">确定</button>
+    </div>
+  </div>
+
+  <!-- 人员选择面板（使用人 / 人员类型字段 → 链接组织管理成员） -->
+  <div class="multi-editor person-editor" id="person-editor-panel" role="dialog" aria-modal="false" aria-labelledby="person-editor-title" hidden>
+    <div class="adm-filter-head">
+      <span class="adm-filter-title" id="person-editor-title">选择人员</span>
+      <button class="adm-filter-close" id="person-editor-close" type="button" aria-label="关闭人员选择">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="visually-hidden" for="person-editor-search">搜索成员</label>
+    <input class="person-search" id="person-editor-search" type="search" placeholder="搜索姓名、部门、岗位或飞书 UID…" autocomplete="off">
+    <ul class="person-list" id="person-editor-list"></ul>
+    <p class="person-empty" id="person-editor-empty" hidden>没有匹配的成员</p>
+    <div class="adm-filter-foot">
+      <button class="link-btn" id="person-editor-clear" type="button">清空使用人</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="person-editor-cancel" type="button">取消</button>
+    </div>
+  </div>
+
+  <!-- 列操作右键菜单 -->
+  <div class="ctx-menu" id="admin-col-menu" role="menu" aria-label="列操作" hidden></div>
+
+  <datalist id="admin-person-list"></datalist>
 
   <!-- 资产台账右键菜单 -->
   <div class="ctx-menu" id="admin-ctx-menu" role="menu" aria-label="资产操作" hidden></div>
@@ -2965,21 +3237,99 @@
     /* =====================================================
        4. 资产管理
        ===================================================== */
-    const ASSET_FIELDS = [
-      { key: 'id', label: '资产编号', locked: true },
-      { key: 'status', label: '使用状态' },
-      { key: 'type', label: '设备类型' },
-      { key: 'team', label: '归属团队' },
-      { key: 'user', label: '使用人' },
-      { key: 'supplier', label: '供应商' },
-      { key: 'cost', label: '设备成本' },
-      { key: 'serial', label: '序列号' },
-      { key: 'brand', label: '品牌' },
-      { key: 'model', label: '设备型号或配置' },
-      { key: 'inbound', label: '入库时间' },
-      { key: 'mac', label: 'MAC地址' },
-      { key: 'note', label: '备注' }
+    const BUILTIN_FIELDS = [
+      { key: 'id', label: '资产编号', locked: true, type: 'text', builtin: true },
+      { key: 'status', label: '使用状态', type: 'single', builtin: true, options: ['在库', '使用中', '借出', '维修中', '已报废'] },
+      { key: 'type', label: '设备类型', type: 'single', builtin: true, options: ['笔记本', '显示器', '测试机', '门禁卡', '工作站', '投影仪', '网络设备'] },
+      { key: 'team', label: '归属团队', type: 'text', builtin: true },
+      { key: 'user', label: '使用人', type: 'person', builtin: true, linkedOrg: true },
+      { key: 'supplier', label: '供应商', type: 'text', builtin: true },
+      { key: 'cost', label: '设备成本', type: 'currency', builtin: true },
+      { key: 'serial', label: '序列号', type: 'text', builtin: true },
+      { key: 'brand', label: '品牌', type: 'text', builtin: true },
+      { key: 'model', label: '设备型号或配置', type: 'longText', builtin: true },
+      { key: 'inbound', label: '入库时间', type: 'date', builtin: true },
+      { key: 'mac', label: 'MAC地址', type: 'text', builtin: true },
+      { key: 'note', label: '备注', type: 'longText', builtin: true }
     ];
+    const FIELD_TYPE_LABELS = { text: '文本', longText: '长文本', number: '数字', currency: '金额', single: '单选', multi: '多选', person: '人员', date: '日期' };
+    const FIELD_TYPE_GLYPH = { text: '文', longText: '段', number: '数', currency: '¥', single: '选', multi: '多', person: '人', date: '日' };
+    const CUSTOM_FIELDS_KEY = 'ams-asset-custom-fields-v1';
+    const loadCustomFields = () => {
+      try {
+        const raw = localStorage.getItem(CUSTOM_FIELDS_KEY);
+        if (!raw) return [];
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return [];
+        return arr.filter((f) => f && typeof f.key === 'string' && typeof f.label === 'string').map((f) => ({
+          key: f.key,
+          label: f.label,
+          type: FIELD_TYPE_LABELS[f.type] ? f.type : 'text',
+          options: Array.isArray(f.options) ? f.options.filter((o) => typeof o === 'string' && o.trim()) : [],
+          pos: Number.isFinite(Number(f.pos)) ? Number(f.pos) : undefined,
+          custom: true
+        }));
+      } catch (e) { return []; }
+    };
+    let customFields = loadCustomFields();
+    const buildAssetFields = () => {
+      const list = BUILTIN_FIELDS.map((f) => Object.assign({}, f));
+      customFields.forEach((cf) => {
+        const pos = Number.isFinite(cf.pos) ? Math.max(0, Math.min(list.length, cf.pos)) : list.length;
+        list.splice(pos, 0, { key: cf.key, label: cf.label, type: cf.type, options: cf.options || [], custom: true });
+      });
+      return list;
+    };
+    const OVERRIDES_KEY = 'ams-asset-field-overrides-v1';
+    const loadFieldOverrides = () => {
+      try {
+        const raw = localStorage.getItem(OVERRIDES_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        const out = {};
+        Object.keys(parsed).forEach((k) => {
+          const o = parsed[k];
+          if (o && typeof o === 'object' && typeof o.label === 'string' && o.label.trim()) {
+            out[k] = {
+              label: o.label,
+              type: FIELD_TYPE_LABELS[o.type] ? o.type : 'text',
+              options: Array.isArray(o.options) ? o.options.filter((x) => typeof x === 'string' && x.trim()) : []
+            };
+          }
+        });
+        return out;
+      } catch (e) { return {}; }
+    };
+    let fieldOverrides = loadFieldOverrides();
+    const persistFieldOverrides = () => {
+      try {
+        if (Object.keys(fieldOverrides).length) localStorage.setItem(OVERRIDES_KEY, JSON.stringify(fieldOverrides));
+        else localStorage.removeItem(OVERRIDES_KEY);
+      } catch (e) {}
+    };
+    let ASSET_FIELDS = buildAssetFields();
+    const applyBuiltinOverrides = (list) => {
+      list.forEach((f) => {
+        const ov = fieldOverrides[f.key];
+        if (ov && f.builtin) {
+          f.label = ov.label;
+          if (f.key !== 'id') f.type = ov.type;
+          if (ov.options && ov.options.length) f.options = ov.options.slice();
+        }
+      });
+      return list;
+    };
+    applyBuiltinOverrides(ASSET_FIELDS);
+    const persistCustomFields = () => {
+      customFields = ASSET_FIELDS.filter((f) => f.custom).map((f) => ({
+        key: f.key, label: f.label, type: f.type, options: Array.isArray(f.options) ? f.options : [],
+        custom: true, pos: ASSET_FIELDS.findIndex((x) => x.key === f.key)
+      }));
+      try { localStorage.setItem(CUSTOM_FIELDS_KEY, JSON.stringify(customFields)); } catch (e) {}
+    };
+    const fieldDefOf = (key) => ASSET_FIELDS.find((f) => f.key === key) || { key, label: key, type: 'text' };
+    const assetFieldType = (key) => fieldDefOf(key).type || 'text';
     const DEFAULT_HIDDEN_FIELDS = ['supplier', 'cost', 'mac'];
     const FIELDS_STORAGE_KEY = 'ams-asset-visible-fields-v1';
     const VALUE_STORAGE_KEY = 'ams-asset-hidden-values-v1';
@@ -3175,7 +3525,19 @@
 
     const assetSearchHaystack = (asset) => {
       const keys = ASSET_FIELDS.map((f) => f.key);
-      return [asset.name].concat(keys.map((key) => assetValueOf(asset, key))).join(' ').toLowerCase();
+      return [asset.name || ''].concat(keys.map((key) => assetValueOf(asset, key))).join(' ').toLowerCase();
+    };
+
+    const fieldOptionsOf = (field) => {
+      if (!field) return [];
+      if (Array.isArray(field.options) && field.options.length) return field.options.slice();
+      if (field.key === 'status') return ['在库', '使用中', '借出', '维修中', '已报废'];
+      const seen = new Set();
+      ASSETS.forEach((a) => {
+        const v = assetValueOf(a, field.key);
+        if (v && v !== '—') v.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => seen.add(x));
+      });
+      return Array.from(seen);
     };
 
     const getAdminFilteredSorted = () => {
@@ -3194,7 +3556,8 @@
         list = list.slice().sort((a, b) => {
           const va = assetValueOf(a, key);
           const vb = assetValueOf(b, key);
-          if (key === 'cost') return (assetNumeric(va) - assetNumeric(vb)) * dir;
+          const ftype = assetFieldType(key);
+          if (key === 'cost' || ftype === 'number' || ftype === 'currency') return (assetNumeric(va) - assetNumeric(vb)) * dir;
           return va.localeCompare(vb, 'zh-CN', { numeric: true }) * dir;
         });
       }
@@ -3231,8 +3594,9 @@
         return '<th scope="col" class="' + classes.join(' ') + '" data-adm-col="' + key + '" aria-sort="' + sortState + '">' +
           '<div class="th-inner">' +
             '<span class="col-letter" aria-hidden="true">' + colLetter(idx) + '</span>' +
+            '<span class="col-type" title="字段类型：' + escapeHtml(FIELD_TYPE_LABELS[assetFieldType(key)] || '文本') + '" aria-hidden="true">' + (FIELD_TYPE_GLYPH[assetFieldType(key)] || '文') + '</span>' +
             '<button class="th-sort" type="button" data-adm-sort="' + key + '">' +
-              '<span>' + escapeHtml(field.label) + '</span>' +
+              '<span' + (field.label ? '' : ' class="th-name-empty"') + '>' + escapeHtml(field.label || '未命名列') + '</span>' +
               '<span class="sort-ind" aria-hidden="true">' + sortIndicator + '</span>' +
             '</button>' +
             (hidden ? '<span class="th-hidden-tag" title="该列对员工不可见">隐藏</span>' : '') +
@@ -3243,6 +3607,7 @@
           '<span class="col-resizer" role="separator" aria-orientation="vertical" tabindex="0" data-col-resize="' + key + '" aria-label="调整列宽：' + escapeHtml(field.label) + '"></span>' +
         '</th>';
       }).join('') +
+        '<th scope="col" class="sheet-th" data-adm-col="__addcol" aria-label="新增列"><div class="th-inner"><button class="add-col-btn" type="button" data-add-col-inline title="新增列" aria-label="新增列">＋</button></div></th>' +
         '<th scope="col" class="sheet-th is-sticky-right" data-adm-col="__actions"><div class="th-inner"><span class="th-sort" style="cursor: default;">操作</span></div></th>' +
       '</tr>';
 
@@ -3259,6 +3624,21 @@
         handle.addEventListener('pointerdown', startColResize);
         handle.addEventListener('keydown', onColResizeKeydown);
       });
+      adminSheetHead.querySelectorAll('th[data-adm-col]').forEach((th) => {
+        const col = th.dataset.admCol;
+        if (col === '__check' || col === '__actions') return;
+        th.addEventListener('contextmenu', (event) => {
+          event.preventDefault();
+          showAdminColMenu(event.clientX, event.clientY, col);
+        });
+      });
+      const addColInline = adminSheetHead.querySelector('[data-add-col-inline]');
+      if (addColInline) {
+        addColInline.addEventListener('click', (event) => {
+          event.stopPropagation();
+          insertBlankColumns(null, 'end', 1, true);
+        });
+      }
       const selectAll = document.getElementById('admin-select-all');
       if (selectAll) {
         const visibleIds = getAdminFilteredSorted().map((a) => a.id);
@@ -3276,11 +3656,11 @@
     /* Column resize: drag header edge or use ←/→ keys; widths sync to employee asset search */
     const applyAdminColWidths = () => {
       if (!adminModel || !adminModel.widths) return;
-      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__actions']);
+      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol', '__actions']);
       adminSheetColgroup.innerHTML = keys.map((key) =>
-        '<col data-col="' + key + '" style="width:' + adminModel.widths[key] + 'px">'
+        '<col data-col="' + key + '" style="width:' + (key === '__addcol' ? 44 : (adminModel.widths[key] || 140)) + 'px">'
       ).join('');
-      const total = keys.reduce((sum, key) => sum + (adminModel.widths[key] || 0), 0);
+      const total = keys.reduce((sum, key) => sum + (key === '__addcol' ? 44 : (adminModel.widths[key] || 140)), 0);
       adminSheetTable.classList.add('has-col-widths');
       adminSheetTable.style.width = '100%';
       adminSheetTable.style.minWidth = total + 'px';
@@ -3299,9 +3679,11 @@
       const natural = measureNaturalWidths();
       const keys = Object.keys(natural);
       if (!keys.length || keys.some((key) => !(natural[key] > 0))) return; // 面板隐藏时量不到宽度，等可见后再初始化
+      if (natural.__addcol) natural.__addcol = 44;
       const saved = adminColWidths || {};
       const widths = {};
       keys.forEach((key) => {
+        if (key === '__addcol') { widths[key] = 44; return; }
         const w = Number(saved[key]);
         widths[key] = (Number.isFinite(w) && w > 0) ? Math.round(w) : natural[key];
       });
@@ -3317,8 +3699,8 @@
       adminColWidths[key] = width;
       const col = adminSheetColgroup.querySelector('col[data-col="' + key + '"]');
       if (col) col.style.width = width + 'px';
-      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__actions']);
-      const total = keys.reduce((sum, k) => sum + (adminModel.widths[k] || 0), 0);
+      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol', '__actions']);
+      const total = keys.reduce((sum, k) => sum + (k === '__addcol' ? 44 : (adminModel.widths[k] || 0)), 0);
       adminSheetTable.style.width = '100%';
       adminSheetTable.style.minWidth = total + 'px';
     };
@@ -3364,24 +3746,46 @@
       persistColWidths(adminModel.widths);
     }
 
+    const renderMultiPills = (value) => value.split(',').map((s) => s.trim()).filter(Boolean)
+      .map((s) => '<span class="pill">' + escapeHtml(s) + '</span>').join(' ');
+
     const renderAdminAssetCell = (asset, key, isFirst, isHiddenCol) => {
       const value = assetValueOf(asset, key);
+      const field = fieldDefOf(key);
+      const type = field.type || 'text';
       const classes = ['sheet-td-wrap'];
       if (isFirst) classes.push('is-sticky');
       if (isHiddenCol) classes.push('is-employee-hidden');
-      if (key === 'cost') classes.push('is-right');
-      if (key === 'model' || key === 'note') classes.push('cell-wrap-td');
+      if (key === 'cost' || type === 'number' || type === 'currency') classes.push('is-right');
+      if (key === 'model' || key === 'note' || type === 'longText') classes.push('cell-wrap-td');
       let inner;
-      if (key === 'status') {
-        inner = '<span class="' + (ASSET_STATUS_STYLE[value] || 'pill') + '">' + escapeHtml(value) + '</span>';
-      } else if (key === 'id') {
+      if (key === 'id') {
         inner = '<span class="cell-id">' + escapeHtml(value) + '</span>';
       } else if (key === 'cost') {
         inner = '<span class="cell-cost">' + escapeHtml(value) + '</span>';
-      } else if (['serial', 'mac', 'inbound'].includes(key)) {
-        inner = '<span class="cell-mono">' + escapeHtml(value) + '</span>';
-      } else if (key === 'model' || key === 'note') {
-        inner = '<span class="cell-wrap">' + escapeHtml(value) + '</span>';
+      } else if (key === 'status') {
+        inner = '<span class="' + (ASSET_STATUS_STYLE[value] || 'pill') + '">' + escapeHtml(value) + '</span>';
+      } else if (['serial', 'mac', 'inbound'].includes(key) || type === 'date') {
+        inner = value === '—' ? '<span class="cell-muted">—</span>' : '<span class="cell-mono">' + escapeHtml(value) + '</span>';
+      } else if (key === 'model' || key === 'note' || type === 'longText') {
+        inner = value === '—' ? '<span class="cell-muted">—</span>' : '<span class="cell-wrap">' + escapeHtml(value) + '</span>';
+      } else if (type === 'number' || type === 'currency') {
+        inner = value === '—' ? '<span class="cell-muted">—</span>' : '<span class="cell-cost">' + escapeHtml(value) + '</span>';
+      } else if (type === 'multi') {
+        inner = value === '—' ? '<span class="cell-muted">—</span>' : renderMultiPills(value);
+      } else if (type === 'single') {
+        inner = value === '—' ? '<span class="cell-muted">—</span>' : '<span class="pill">' + escapeHtml(value) + '</span>';
+      } else if (type === 'person') {
+        if (value === '—') inner = '<span class="cell-muted">—</span>';
+        else {
+          const person = findMemberByName(value);
+          if (person) {
+            const tip = person.name + ' · ' + person.dept + ' · ' + person.title + ' · ' + person.uid + (person.status === '离职' ? '（离职）' : '');
+            inner = '<span class="pill person-pill" title="' + escapeHtml(tip) + '" data-person-uid="' + escapeHtml(person.uid) + '">' + escapeHtml(person.name) + '</span>';
+          } else {
+            inner = '<span class="pill person-pill is-unlinked" title="未关联组织管理中的成员">' + escapeHtml(value) + '</span>';
+          }
+        }
       } else if (value === '—') {
         inner = '<span class="cell-muted">—</span>';
       } else {
@@ -3403,7 +3807,7 @@
       adminSheetInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
 
       if (list.length === 0) {
-        adminSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 2) + '">' +
+        adminSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 4) + '">' +
           '<strong>没有匹配的资产</strong>' +
           '请调整关键词或表头筛选条件，或清除全部筛选。' +
           '<br><button class="btn btn-sm" type="button" id="admin-empty-clear">清除全部筛选</button>' +
@@ -3423,8 +3827,9 @@
           '<button class="btn btn-sm" type="button" data-asset-history="' + escapeHtml(asset.id) + '">记录</button>' +
           '<button class="btn btn-sm" type="button" data-asset-view="' + idx + '">详情</button>' +
         '</span></td>';
-        return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' + checkTd + tds + actionTd + '</tr>';
-      }).join('');
+        return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' + checkTd + tds + '<td class="sheet-td-wrap"></td>' + actionTd + '</tr>';
+      }).join('') +
+        '<tr class="add-row-row"><td class="add-row-cell" colspan="' + (keys.length + 4) + '"><button class="add-row-btn" type="button" id="add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
       adminSheetBody.querySelectorAll('[data-asset-view]').forEach((btn) => {
         btn.addEventListener('click', () => openAssetDialog(Number(btn.dataset.assetView)));
       });
@@ -3438,6 +3843,8 @@
           renderAdminSheetTable();
         });
       });
+      const addRowInline = document.getElementById('add-row-inline');
+      if (addRowInline) addRowInline.addEventListener('click', addRowAtEnd);
       updateSelectionUi();
       applyCellSelectionClasses();
       setupAdminColWidthsIfNeeded();
@@ -3535,10 +3942,6 @@
     const updateGridStatus = () => {
       const nameBox = document.getElementById('admin-name-box');
       const status = document.getElementById('admin-sel-status');
-      const undoBtn = document.getElementById('undo-btn');
-      const redoBtn = document.getElementById('redo-btn');
-      if (undoBtn) undoBtn.disabled = adminAssets.undoStack.length === 0;
-      if (redoBtn) redoBtn.disabled = adminAssets.redoStack.length === 0;
       const rect = getSelRect();
       if (!rect) {
         if (nameBox) nameBox.textContent = '—';
@@ -3634,7 +4037,187 @@
       showToast((isUndo ? '已撤销：' : '已重做：') + step.changes.length + ' 个单元格修改');
     };
 
-    /* Inline single-cell editing */
+    /* Multi-select popover editor */
+    const multiEditorPanel = document.getElementById('multi-editor-panel');
+    const multiEditorTitle = document.getElementById('multi-editor-title');
+    const multiEditorList = document.getElementById('multi-editor-list');
+    let multiEditorCtx = null;
+
+    const closeMultiEditor = () => { multiEditorPanel.hidden = true; multiEditorCtx = null; };
+
+    const renderMultiEditorList = () => {
+      if (!multiEditorCtx) return;
+      const { options, pending } = multiEditorCtx;
+      multiEditorList.innerHTML = options.length
+        ? options.map((opt) =>
+            '<li><label class="adm-filter-value"><input type="checkbox" value="' + escapeHtml(opt) + '"' + (pending.has(opt) ? ' checked' : '') + '><span class="value-text">' + escapeHtml(opt) + '</span></label></li>'
+          ).join('')
+        : '<li class="adm-filter-empty">暂无选项，请点击“+ 新选项”添加</li>';
+    };
+
+    const positionMultiEditor = (td) => {
+      const r = td.getBoundingClientRect();
+      multiEditorPanel.hidden = false;
+      multiEditorPanel.style.visibility = 'hidden';
+      const w = multiEditorPanel.offsetWidth;
+      const h = multiEditorPanel.offsetHeight;
+      const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 10);
+      let top = r.bottom + 6;
+      if (top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 6);
+      multiEditorPanel.style.left = left + 'px';
+      multiEditorPanel.style.top = top + 'px';
+      multiEditorPanel.style.visibility = '';
+    };
+
+    function openMultiEditor(td, asset, key, field) {
+      const raw = assetValueOf(asset, key);
+      const pending = new Set(raw === '—' ? [] : raw.split(',').map((x) => x.trim()).filter(Boolean));
+      multiEditorCtx = { td, assetId: asset.id, key, field, options: fieldOptionsOf(field), pending };
+      multiEditorTitle.textContent = field.label + '（多选）';
+      renderMultiEditorList();
+      positionMultiEditor(td);
+    }
+
+    multiEditorList.addEventListener('change', (event) => {
+      const input = event.target;
+      if (!multiEditorCtx || !input || input.type !== 'checkbox') return;
+      if (input.checked) multiEditorCtx.pending.add(input.value);
+      else multiEditorCtx.pending.delete(input.value);
+    });
+
+    document.getElementById('multi-editor-ok').addEventListener('click', () => {
+      if (!multiEditorCtx) return;
+      const { assetId, key, options, pending } = multiEditorCtx;
+      const ordered = options.filter((o) => pending.has(o));
+      pending.forEach((v) => { if (!ordered.includes(v)) ordered.push(v); });
+      const value = ordered.join(',');
+      closeMultiEditor();
+      applyCellEdits([{ id: assetId, key, value }], '');
+    });
+    document.getElementById('multi-editor-cancel').addEventListener('click', closeMultiEditor);
+    document.getElementById('multi-editor-close').addEventListener('click', closeMultiEditor);
+    document.getElementById('multi-editor-add').addEventListener('click', () => {
+      if (!multiEditorCtx) return;
+      const name = (window.prompt('新选项名称') || '').trim();
+      if (!name) return;
+      const { field } = multiEditorCtx;
+      if (!Array.isArray(field.options)) field.options = [];
+      if (!field.options.includes(name)) field.options.push(name);
+      if (!multiEditorCtx.options.includes(name)) multiEditorCtx.options.push(name);
+      multiEditorCtx.pending.add(name);
+      if (field.custom) persistCustomFields();
+      renderMultiEditorList();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!multiEditorCtx) return;
+      if (multiEditorPanel.contains(event.target)) return;
+      closeMultiEditor();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!multiEditorCtx) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeMultiEditor(); }
+    });
+
+    /* Person picker: person-type fields (使用人) link to organization members (MEMBERS) */
+    const personEditorPanel = document.getElementById('person-editor-panel');
+    const personEditorTitle = document.getElementById('person-editor-title');
+    const personEditorSearch = document.getElementById('person-editor-search');
+    const personEditorList = document.getElementById('person-editor-list');
+    const personEditorEmpty = document.getElementById('person-editor-empty');
+    let personEditorCtx = null;
+
+    const findMemberByName = (name) => MEMBERS.find((m) => m.name === name) || null;
+
+    const closePersonEditor = () => {
+      personEditorPanel.hidden = true;
+      personEditorCtx = null;
+    };
+
+    const renderPersonEditorList = () => {
+      if (!personEditorCtx) return;
+      const q = personEditorSearch.value.trim().toLowerCase();
+      const sortKey = (m) => (m.status === '在职' ? 0 : 1);
+      const list = MEMBERS.slice().sort((a, b) => sortKey(a) - sortKey(b)).filter((m) => {
+        if (!q) return true;
+        return (m.name + ' ' + m.dept + ' ' + m.title + ' ' + m.uid).toLowerCase().includes(q);
+      });
+      personEditorEmpty.hidden = list.length !== 0;
+      personEditorList.innerHTML = list.map((m) => {
+        const isCurrent = m.name === personEditorCtx.current;
+        const isLeft = m.status === '离职';
+        return '<li><button class="person-item' + (isCurrent ? ' is-current' : '') + (isLeft ? ' is-left' : '') + '" type="button" data-person-name="' + escapeHtml(m.name) + '"' + (isLeft ? ' disabled' : '') + '>' +
+          '<span class="person-avatar" aria-hidden="true">' + escapeHtml(m.name.slice(0, 1)) + '</span>' +
+          '<span class="person-info"><span class="person-name">' + escapeHtml(m.name) + (isLeft ? '（离职）' : '') + '</span><span class="person-meta">' + escapeHtml(m.dept + ' · ' + m.title) + '</span></span>' +
+          '<span class="person-uid">' + escapeHtml(m.uid) + '</span>' +
+        '</button></li>';
+      }).join('');
+      personEditorList.querySelectorAll('[data-person-name]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!personEditorCtx) return;
+          const name = btn.dataset.personName;
+          const { assetId, key } = personEditorCtx;
+          const member = findMemberByName(name);
+          closePersonEditor();
+          applyCellEdits([{ id: assetId, key, value: name }], '');
+          showToast('已关联使用人「' + name + '」' + (member ? '（' + member.dept + ' · ' + member.uid + '）' : ''));
+        });
+      });
+    };
+
+    const positionPersonEditor = (td) => {
+      const r = td.getBoundingClientRect();
+      personEditorPanel.hidden = false;
+      personEditorPanel.style.visibility = 'hidden';
+      const w = personEditorPanel.offsetWidth;
+      const h = personEditorPanel.offsetHeight;
+      const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 10);
+      let top = r.bottom + 6;
+      if (top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 6);
+      personEditorPanel.style.left = left + 'px';
+      personEditorPanel.style.top = top + 'px';
+      personEditorPanel.style.visibility = '';
+    };
+
+    function openPersonEditor(td, asset, key, field) {
+      const raw = assetValueOf(asset, key);
+      personEditorCtx = { td, assetId: asset.id, key, current: raw === '—' ? '' : raw };
+      personEditorTitle.textContent = '选择' + (field.label || '人员') + '（组织管理）';
+      personEditorSearch.value = '';
+      renderPersonEditorList();
+      positionPersonEditor(td);
+      setTimeout(() => personEditorSearch.focus({ preventScroll: true }), 30);
+    }
+
+    personEditorSearch.addEventListener('input', renderPersonEditorList);
+    document.getElementById('person-editor-close').addEventListener('click', closePersonEditor);
+    document.getElementById('person-editor-cancel').addEventListener('click', closePersonEditor);
+    document.getElementById('person-editor-clear').addEventListener('click', () => {
+      if (!personEditorCtx) return;
+      const { assetId, key } = personEditorCtx;
+      closePersonEditor();
+      applyCellEdits([{ id: assetId, key, value: '' }], '');
+      showToast('已清空使用人');
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (!personEditorCtx) return;
+      if (personEditorPanel.contains(event.target)) return;
+      closePersonEditor();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!personEditorCtx) return;
+      if (event.key === 'Escape') { event.preventDefault(); closePersonEditor(); }
+    });
+    adminSheetScroll.addEventListener('scroll', () => { if (personEditorCtx) closePersonEditor(); }, { passive: true });
+    window.addEventListener('resize', () => { if (personEditorCtx) closePersonEditor(); });
+
+    /* Inline single-cell editing (type-aware) */
+    const formatCurrencyValue = (raw) => {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return '';
+      const num = Number(trimmed.replace(/[¥,\s]/g, ''));
+      return Number.isFinite(num) ? '¥' + num.toLocaleString('en-US') : trimmed;
+    };
+
     let activeEditorCtx = null;
     const startInlineEdit = (td, initialChar) => {
       if (td.classList.contains('is-editing')) return;
@@ -3643,20 +4226,49 @@
       const asset = ASSETS.find((a) => a.id === tr.dataset.asset);
       const key = td.dataset.admEdit;
       if (!asset || !key) return;
+      const field = fieldDefOf(key);
+      const type = field.type || 'text';
+      if (type === 'multi') { openMultiEditor(td, asset, key, field); return; }
+      if (type === 'person') { openPersonEditor(td, asset, key, field); return; }
       const oldValue = assetValueOf(asset, key);
       const currentRaw = oldValue === '—' ? '' : oldValue;
       td.classList.add('is-editing');
       const originalHtml = td.innerHTML;
       let editor;
-      if (key === 'status' && !initialChar) {
+      if (type === 'single') {
         editor = document.createElement('select');
         editor.className = 'cell-editor is-select';
-        ['在库', '使用中', '借出', '维修中', '已报废'].forEach((opt) => {
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '—';
+        emptyOpt.textContent = '—';
+        editor.appendChild(emptyOpt);
+        const opts = fieldOptionsOf(field);
+        if (oldValue !== '—' && !opts.includes(oldValue)) opts.unshift(oldValue);
+        opts.forEach((opt) => {
           const o = document.createElement('option');
-          o.value = opt; o.textContent = opt;
-          if (opt === oldValue) o.selected = true;
+          o.value = opt;
+          o.textContent = opt;
           editor.appendChild(o);
         });
+        editor.value = oldValue === '—' ? '—' : oldValue;
+      } else if (type === 'date') {
+        editor = document.createElement('input');
+        editor.type = 'date';
+        editor.className = 'cell-editor';
+        editor.value = /^\d{4}-\d{2}-\d{2}$/.test(currentRaw) ? currentRaw : '';
+      } else if (type === 'number' || type === 'currency') {
+        editor = document.createElement('input');
+        editor.type = 'number';
+        editor.step = 'any';
+        editor.className = 'cell-editor';
+        editor.value = initialChar !== undefined ? initialChar : (currentRaw.replace(/[¥,\s]/g, '') || '');
+      } else if (type === 'person') {
+        editor = document.createElement('input');
+        editor.type = 'text';
+        editor.className = 'cell-editor';
+        editor.setAttribute('list', 'admin-person-list');
+        editor.setAttribute('autocomplete', 'off');
+        editor.value = initialChar !== undefined ? initialChar : currentRaw;
       } else {
         editor = document.createElement('input');
         editor.type = 'text';
@@ -3677,8 +4289,15 @@
       };
       const commit = () => {
         if (finished) return;
-        const newValue = (editor.value || '').trim();
-        const normalized = newValue === '' ? '—' : newValue;
+        let raw = (editor.value || '').trim();
+        if (raw === '—') raw = '';
+        if (type === 'currency' && raw) raw = formatCurrencyValue(raw);
+        if (type === 'number' && raw !== '') {
+          const n = Number(raw);
+          if (!Number.isFinite(n)) { showToast('请输入有效数字'); cancel(); return; }
+          raw = String(n);
+        }
+        const normalized = raw === '' ? '—' : raw;
         if (normalized === oldValue) { cancel(); return; }
         finished = true;
         activeEditorCtx = null;
@@ -3692,8 +4311,7 @@
         else if (e.key === 'Tab') {
           e.preventDefault();
           commit();
-          const dirKey = e.shiftKey ? 'ArrowLeft' : 'ArrowRight';
-          moveCellFocus(dirKey, false);
+          moveCellFocus(e.shiftKey ? 'ArrowLeft' : 'ArrowRight', false);
         }
       });
       editor.addEventListener('blur', commit);
@@ -3743,7 +4361,7 @@
         }
       }
       const n = applyCellEdits(edits, '清空');
-      if (n) showToast('已清空 ' + n + ' 个单元格（Ctrl+Z 可撤销）');
+      if (n) showToast('已清空 ' + n + ' 个单元格');
     };
 
     const buildSelectionTSV = () => {
@@ -3819,7 +4437,7 @@
         });
       });
       const n = applyCellEdits(edits, '粘贴');
-      if (n) showToast('已从剪贴板粘贴 ' + n + ' 个单元格' + (skipped ? '（超出范围 ' + skipped + ' 个已忽略）' : '') + '（Ctrl+Z 可撤销）');
+      if (n) showToast('已从剪贴板粘贴 ' + n + ' 个单元格' + (skipped ? '（超出范围 ' + skipped + ' 个已忽略）' : ''));
       else showToast('粘贴内容与现有值相同');
     };
 
@@ -3878,8 +4496,6 @@
       if (!document.getElementById('panel-assets') || document.getElementById('panel-assets').hidden) return;
       const ctrl = e.ctrlKey || e.metaKey;
 
-      if (ctrl && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); if (e.shiftKey) undoRedo(false); else undoRedo(true); return; }
-      if (ctrl && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); undoRedo(false); return; }
       if (ctrl && (e.key === 'a' || e.key === 'A')) {
         if (!adminAssets.cellSel) return;
         e.preventDefault();
@@ -3935,8 +4551,6 @@
       }
     });
 
-    document.getElementById('undo-btn').addEventListener('click', () => undoRedo(true));
-    document.getElementById('redo-btn').addEventListener('click', () => undoRedo(false));
 
     /* Export current filtered list to .xlsx (SheetJS via CDN) or CSV fallback */
     const loadSheetJS = () => new Promise((resolve, reject) => {
@@ -4275,9 +4889,335 @@
       renderAdminSheet();
     });
 
-    document.getElementById('add-asset').addEventListener('click', () => {
-      showToast('原型演示：新增资产将打开入库登记表单（未连接后端）');
+    /* ---------- Add rows & columns (Feishu Bitable-like) ---------- */
+    let colInsertSeq = 0;
+    const genAssetId = () => {
+      let n = 1;
+      let id;
+      do { id = 'AMS-ASSET-' + String(n).padStart(4, '0'); n += 1; } while (ASSETS.some((a) => a.id === id));
+      return id;
+    };
+    const createBlankAsset = () => {
+      const id = genAssetId();
+      const asset = { id, name: '' };
+      BUILTIN_FIELDS.forEach((f) => { if (f.key !== 'id') asset[f.key] = ''; });
+      ASSET_FIELDS.forEach((f) => { if (asset[f.key] === undefined) asset[f.key] = ''; });
+      asset.status = '在库';
+      asset.modifyHistory = [{ time: formatNow(), by: '周子健', field: '新增行', before: '—', after: id }];
+      asset.usageHistory = [];
+      return asset;
+    };
+    const resetAdminViewFilters = () => {
+      adminAssets.query = '';
+      adminAssetQuery.value = '';
+      adminAssets.columnFilters.clear();
+      adminAssets.sortKey = null;
+      adminAssets.sortDir = null;
+      adminAssets.cellSel = null;
+    };
+    const addRowAtEnd = () => {
+      resetAdminViewFilters();
+      const asset = createBlankAsset();
+      ASSETS.push(asset);
+      renderAssetStats();
+      renderAdminSheet();
+      const firstEditable = ASSET_FIELDS.find((f) => f.key !== 'id') || ASSET_FIELDS[0];
+      setCellSel(asset.id, firstEditable.key, false);
+      showToast('已新增一行：' + asset.id + '，可直接在表格中填写');
+    };
+    const clampInsertCount = (value, max) => {
+      const n = Math.floor(Number(value));
+      if (!Number.isFinite(n) || n < 1) return 1;
+      return Math.min(max || 100, n);
+    };
+    const insertRowRelative = (targetId, where, count) => {
+      const idx = ASSETS.findIndex((a) => a.id === targetId);
+      if (idx < 0) return;
+      const n = clampInsertCount(count, 100);
+      const created = [];
+      for (let i = 0; i < n; i += 1) {
+        const asset = createBlankAsset();
+        ASSETS.splice(where === 'above' ? idx + i : idx + 1 + i, 0, asset);
+        created.push(asset);
+      }
+      renderAssetStats();
+      renderAdminSheet();
+      const firstEditable = ASSET_FIELDS.find((f) => f.key !== 'id') || ASSET_FIELDS[0];
+      if (created.length) setCellSel(created[0].id, firstEditable.key, false);
+      showToast('已在' + (where === 'above' ? '上方' : '下方') + '插入 ' + n + ' 行');
+    };
+
+    /* Column dialog */
+    const colDialog = document.getElementById('col-dialog');
+    const colForm = document.getElementById('col-form');
+    const colNameInput = document.getElementById('col-name');
+    const colTypeSelect = document.getElementById('col-type');
+    const colOptionsField = document.getElementById('col-options-field');
+    const colOptionsInput = document.getElementById('col-options');
+    let colEditingKey = null;
+
+    const toggleColOptions = () => {
+      const t = colTypeSelect.value;
+      colOptionsField.hidden = !(t === 'single' || t === 'multi');
+    };
+    colTypeSelect.addEventListener('change', toggleColOptions);
+
+    let colInsertCtx = { mode: 'end', key: null, count: 1 };
+    const openColDialog = (field, insertCtx) => {
+      colEditingKey = field ? field.key : null;
+      colInsertCtx = Object.assign({ mode: 'end', key: null, count: 1 }, insertCtx || {});
+      colInsertCtx.count = clampInsertCount(colInsertCtx.count, 20);
+      let title = '新增列';
+      if (field) title = '编辑列';
+      else if (colInsertCtx.key) {
+        const ref = ASSET_FIELDS.find((f) => f.key === colInsertCtx.key);
+        if (ref) title = '在「' + ref.label + '」' + (colInsertCtx.mode === 'left' ? '左侧' : '右侧') + '插入' + (colInsertCtx.count > 1 ? ' ' + colInsertCtx.count + ' ' : '') + '列';
+      } else if (colInsertCtx.count > 1) {
+        title = '新增 ' + colInsertCtx.count + ' 列';
+      }
+      document.getElementById('col-dialog-title').textContent = title;
+      document.getElementById('col-save').textContent = field ? '保存修改' : '保存列';
+      colNameInput.value = field ? field.label : '';
+      colTypeSelect.value = field ? (FIELD_TYPE_LABELS[field.type] ? field.type : 'text') : 'text';
+      colOptionsInput.value = field && Array.isArray(field.options) ? field.options.join('\n') : '';
+      toggleColOptions();
+      colDialog.showModal();
+      setTimeout(() => { colNameInput.focus(); colNameInput.select(); }, 50);
+    };
+    const parseColOptions = (text) => Array.from(new Set(String(text || '').split(/[\n,，]+/).map((x) => x.trim()).filter(Boolean)));
+
+    const saveCustomColumn = (event) => {
+      event.preventDefault();
+      const label = colNameInput.value.trim();
+      const type = colTypeSelect.value;
+      if (!label) { showToast('请输入字段名称'); colNameInput.focus(); return; }
+      const needOptions = type === 'single' || type === 'multi';
+      const options = needOptions ? parseColOptions(colOptionsInput.value) : [];
+      if (needOptions && !options.length) { showToast('请至少填写一个选项'); colOptionsInput.focus(); return; }
+      if (colEditingKey) {
+        const field = ASSET_FIELDS.find((f) => f.key === colEditingKey);
+        if (!field) return;
+        field.label = label;
+        if (field.key !== 'id') field.type = type;
+        field.options = options;
+        if (field.custom) persistCustomFields();
+        else {
+          fieldOverrides[field.key] = { label, type: field.type, options: options.slice() };
+          persistFieldOverrides();
+        }
+        colDialog.close();
+        renderVisibleFieldChips();
+        renderAdminSheet();
+        showToast('已更新列「' + label + '」（' + FIELD_TYPE_LABELS[field.type] + '）');
+        return;
+      }
+      const count = clampInsertCount(colInsertCtx && colInsertCtx.count, 20);
+      let insertAt = ASSET_FIELDS.length;
+      if (colInsertCtx && colInsertCtx.key) {
+        const refIdx = ASSET_FIELDS.findIndex((f) => f.key === colInsertCtx.key);
+        if (refIdx >= 0) insertAt = colInsertCtx.mode === 'left' ? refIdx : refIdx + 1;
+      }
+      const createdKeys = [];
+      for (let i = 0; i < count; i += 1) {
+        colInsertSeq += 1;
+        const key = 'cf_' + Date.now().toString(36) + '_' + colInsertSeq;
+        const colLabel = count > 1 ? label + ' ' + (i + 1) : label;
+        const field = { key, label: colLabel, type, options: options.slice(), custom: true };
+        ASSET_FIELDS.splice(insertAt + i, 0, field);
+        ASSETS.forEach((a) => { if (a[key] === undefined) a[key] = ''; });
+        visibleFieldSet.add(key);
+        if (adminModel) {
+          adminModel.natural[key] = 148;
+          adminModel.widths[key] = 148;
+          adminColWidths[key] = 148;
+        }
+        createdKeys.push(key);
+      }
+      try { localStorage.setItem(FIELDS_STORAGE_KEY, JSON.stringify(Array.from(visibleFieldSet))); } catch (e) {}
+      if (adminModel) persistColWidths(adminModel.widths);
+      persistCustomFields();
+      colDialog.close();
+      renderVisibleFieldChips();
+      renderAdminSheet();
+      showToast('已新增 ' + count + ' 列（' + FIELD_TYPE_LABELS[type] + '）' + (colInsertCtx && colInsertCtx.key ? '，已在当前位置插入' : ''));
+    };
+    /* Insert blank columns directly (no dialog) and start inline header rename */
+    const createBlankColumnField = (i, count) => {
+      colInsertSeq += 1;
+      const key = 'cf_' + Date.now().toString(36) + '_' + colInsertSeq;
+      return { key, label: count > 1 ? '新列 ' + (i + 1) : '新列', type: 'text', options: [], custom: true };
+    };
+    const insertBlankColumns = (anchorKey, mode, count, startEdit) => {
+      const n = clampInsertCount(count, 20);
+      let insertAt = ASSET_FIELDS.length;
+      if (anchorKey) {
+        const refIdx = ASSET_FIELDS.findIndex((f) => f.key === anchorKey);
+        if (refIdx >= 0) insertAt = mode === 'left' ? refIdx : refIdx + 1;
+      }
+      const created = [];
+      for (let i = 0; i < n; i += 1) {
+        const field = createBlankColumnField(i, n);
+        field.label = ''; // 空白列名，插入后直接在表头输入
+        ASSET_FIELDS.splice(insertAt + i, 0, field);
+        ASSETS.forEach((a) => { if (a[field.key] === undefined) a[field.key] = ''; });
+        visibleFieldSet.add(field.key);
+        if (adminModel) {
+          adminModel.natural[field.key] = 148;
+          adminModel.widths[field.key] = 148;
+          adminColWidths[field.key] = 148;
+        }
+        created.push(field);
+      }
+      try { localStorage.setItem(FIELDS_STORAGE_KEY, JSON.stringify(Array.from(visibleFieldSet))); } catch (e) {}
+      if (adminModel) persistColWidths(adminModel.widths);
+      persistCustomFields();
+      renderVisibleFieldChips();
+      renderAdminSheet();
+      if (startEdit && created.length) {
+        setTimeout(() => startHeaderNameEdit(created[0].key), 30);
+      }
+      showToast('已插入 ' + n + ' 列空白列，可直接在表头输入列名');
+    };
+
+    const startHeaderNameEdit = (key) => {
+      const th = adminSheetHead.querySelector('th[data-adm-col="' + key + '"]');
+      if (!th) return;
+      const field = ASSET_FIELDS.find((f) => f.key === key);
+      const sortBtn = th.querySelector('.th-sort');
+      if (!field || !sortBtn) return;
+      if (th.querySelector('.th-name-input')) return;
+      th.classList.add('is-editing-name');
+      sortBtn.hidden = true;
+      const input = document.createElement('input');
+      input.className = 'th-name-input';
+      input.type = 'text';
+      input.placeholder = '列名';
+      input.value = field.label || '';
+      input.setAttribute('aria-label', '编辑列名');
+      th.querySelector('.th-inner').insertBefore(input, sortBtn);
+      let finished = false;
+      const finish = (save) => {
+        if (finished) return;
+        finished = true;
+        const val = input.value.trim();
+        const old = field.label || '';
+        if (save && val !== old) {
+          field.label = val;
+          if (field.custom) persistCustomFields();
+          else {
+            fieldOverrides[key] = { label: val, type: field.type, options: Array.isArray(field.options) ? field.options : [] };
+            persistFieldOverrides();
+          }
+          renderVisibleFieldChips();
+          renderAdminSheet();
+          showToast('已修改列名：' + (old || '未命名列') + ' → ' + val);
+        } else if (save && !val) {
+          renderAdminSheet();
+        } else {
+          renderAdminSheet();
+        }
+      };
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('mousedown', (e) => e.stopPropagation());
+      input.addEventListener('contextmenu', (e) => e.stopPropagation());
+      input.focus();
+      input.select();
+    };
+
+    colForm.addEventListener('submit', saveCustomColumn);
+    colDialog.querySelectorAll('[data-close-col]').forEach((btn) => btn.addEventListener('click', () => colDialog.close()));
+
+    const removeCustomColumn = (key) => {
+      const idx = ASSET_FIELDS.findIndex((f) => f.key === key);
+      if (idx < 0) return;
+      const field = ASSET_FIELDS[idx];
+      if (!field.custom) { showToast('内置字段不可删除'); return; }
+      ASSET_FIELDS.splice(idx, 1);
+      persistCustomFields();
+      visibleFieldSet.delete(key);
+      try { localStorage.setItem(FIELDS_STORAGE_KEY, JSON.stringify(Array.from(visibleFieldSet))); } catch (e) {}
+      delete hiddenValueMap[key];
+      persistHiddenValues(hiddenValueMap);
+      adminAssets.columnFilters.delete(key);
+      if (adminAssets.sortKey === key) { adminAssets.sortKey = null; adminAssets.sortDir = null; }
+      if (adminModel) { delete adminModel.widths[key]; delete adminModel.natural[key]; delete adminColWidths[key]; persistColWidths(adminModel.widths); }
+      ASSETS.forEach((a) => { delete a[key]; });
+      renderVisibleFieldChips();
+      renderAdminSheet();
+      showToast('已删除列「' + field.label + '」');
+    };
+
+    /* Column header context menu */
+    const adminColMenu = document.getElementById('admin-col-menu');
+    let colMenuKey = null;
+    const hideAdminColMenu = () => { adminColMenu.hidden = true; colMenuKey = null; };
+    const showAdminColMenu = (x, y, key) => {
+      const field = ASSET_FIELDS.find((f) => f.key === key);
+      if (!field) return;
+      colMenuKey = key;
+      const items = [
+        { label: '编辑列（列名 / 字段类型）', act: 'edit' },
+        { sep: true },
+        { label: '在左侧插入列', act: 'add-left' },
+        { label: '在右侧插入列', act: 'add-right' }
+      ];
+      if (field.custom) {
+        items.push({ sep: true });
+        items.push({ label: '删除列', act: 'delete', danger: true });
+      }
+      const menuHead = escapeHtml(field.label) + ' · ' + escapeHtml(FIELD_TYPE_LABELS[field.type] || '文本');
+      let itemsHtml = '';
+      let colCountInserted = false;
+      const colCountHtml = '<div class="ctx-count-row"><label for="admin-col-count">插入数量</label><input class="ctx-count" id="admin-col-count" type="number" min="1" max="20" step="1" value="1" inputmode="numeric"></div>';
+      items.forEach((it) => {
+        if (it.sep) {
+          itemsHtml += '<div class="ctx-sep" role="separator"></div>';
+          return;
+        }
+        itemsHtml += '<button class="ctx-item' + (it.danger ? ' is-danger' : '') + '" type="button" role="menuitem" data-col-act="' + it.act + '">' + escapeHtml(it.label) + '</button>';
+        if (it.act === 'add-right') {
+          itemsHtml += colCountHtml;
+          colCountInserted = true;
+        }
+      });
+      if (!colCountInserted) itemsHtml += colCountHtml;
+      adminColMenu.innerHTML = '<div class="ctx-head">' + menuHead + '</div>' + itemsHtml;
+      adminColMenu.hidden = false;
+      const rect = adminColMenu.getBoundingClientRect();
+      adminColMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 10)) + 'px';
+      adminColMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 10)) + 'px';
+      adminColMenu.querySelectorAll('[data-col-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.colAct;
+          const targetKey = colMenuKey;
+          hideAdminColMenu();
+          const targetField = ASSET_FIELDS.find((f) => f.key === targetKey);
+          const countInput = adminColMenu.querySelector('#admin-col-count');
+          const count = clampInsertCount(countInput ? countInput.value : 1, 20);
+          if (act === 'add') insertBlankColumns(null, 'end', count, true);
+          else if (act === 'add-left') insertBlankColumns(targetKey, 'left', count, true);
+          else if (act === 'add-right') insertBlankColumns(targetKey, 'right', count, true);
+          else if (act === 'edit' && targetField) openColDialog(targetField);
+          else if (act === 'delete') removeCustomColumn(targetKey);
+        });
+      });
+    };
+    document.addEventListener('pointerdown', (event) => {
+      if (adminColMenu.hidden) return;
+      if (!adminColMenu.contains(event.target)) hideAdminColMenu();
     });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !adminColMenu.hidden) hideAdminColMenu();
+    });
+    window.addEventListener('resize', () => { if (!adminColMenu.hidden) hideAdminColMenu(); });
+    window.addEventListener('blur', () => { if (!adminColMenu.hidden) hideAdminColMenu(); });
+    adminSheetScroll.addEventListener('scroll', () => { if (!adminColMenu.hidden) hideAdminColMenu(); }, { passive: true });
 
     const renderAdminAssetAll = () => {
       Array.from(adminAssets.columnFilters.keys()).forEach((key) => {
@@ -4294,13 +5234,17 @@
     const openAssetDialog = (idx) => {
       const a = ASSETS[idx];
       if (!a) return;
-      document.getElementById('asset-dialog-title').textContent = a.name;
+      document.getElementById('asset-dialog-title').textContent = a.name || a.id;
       assetDialogSubject.innerHTML = '<span class="cell-mono">' + escapeHtml(a.id) + '</span>' +
         '<span class="' + (ASSET_STATUS_STYLE[a.status] || 'pill') + '">' + escapeHtml(a.status) + '</span>' +
         '<span class="cell-muted">' + escapeHtml(a.type) + ' · ' + escapeHtml(a.team) + '</span>';
       assetDialogGrid.innerHTML = ASSET_FIELDS.map((f) => {
-        const value = a[f.key] || '—';
+        let value = a[f.key] || '—';
         const isMono = ['id', 'serial', 'mac'].includes(f.key);
+        if ((f.type || '') === 'person' && value !== '—') {
+          const member = findMemberByName(value);
+          if (member) value = member.name + '（' + member.dept + ' · ' + member.title + ' · ' + member.uid + '）';
+        }
         return '<div><dt>' + escapeHtml(f.label) + '</dt><dd' + (isMono && value !== '—' ? ' class="mono"' : '') + '>' + escapeHtml(value) + '</dd></div>';
       }).join('');
       assetDialog.showModal();
@@ -4324,8 +5268,10 @@
       return { visible, total: entries.length };
     };
 
+    const adminFieldTotal = document.getElementById('admin-field-total');
     const updateAdminFieldCount = () => {
       adminFieldCount.textContent = String(adminFieldOptions.querySelectorAll('input[name="admin-visible-field"]:checked').length);
+      if (adminFieldTotal) adminFieldTotal.textContent = String(ASSET_FIELDS.length);
     };
 
     const renderAdminFieldOptions = (selection) => {
@@ -4337,7 +5283,7 @@
             '<input type="checkbox" name="admin-visible-field" value="' + escapeHtml(f.key) + '"' +
               (checked ? ' checked' : '') + (f.locked ? ' disabled' : '') + '>' +
             '<span class="option-text">' + escapeHtml(f.label) + '</span>' +
-            (f.locked ? '<span class="option-tag">始终显示</span>' : '') +
+            (f.locked ? '<span class="option-tag">始终显示</span>' : '<span class="option-tag">' + escapeHtml(FIELD_TYPE_LABELS[assetFieldType(f.key)] || '文本') + '</span>') +
           '</label>' +
           '<button class="btn btn-sm val-btn" type="button" data-value-config="' + escapeHtml(f.key) + '"' + (checked ? '' : ' disabled') + '>' +
             '值可见 <span class="val-count">' + visible + '/' + total + '</span>' +
@@ -4385,7 +5331,7 @@
       fieldDialog.close();
       renderVisibleFieldChips();
       renderAdminSheet();
-      showToast('已保存字段配置，员工可见 ' + selected.size + ' / 13 个字段');
+      showToast('已保存字段配置，员工可见 ' + selected.size + ' / ' + ASSET_FIELDS.length + ' 个字段');
     });
 
     /* Value visibility dialog: per-field control of which values employees can see */
@@ -4609,16 +5555,37 @@
         { label: '历史记录', act: 'history' },
         { label: '复制资产编号', act: 'copy-id' },
         { sep: true },
+        { label: '在上方插入行', act: 'insert-row-above' },
+        { label: '在下方插入行', act: 'insert-row-below' },
         { label: '复制选中区域', act: 'copy-sel' },
         { label: '粘贴到此处', act: 'paste' },
         { sep: true },
         { label: '删除该资产', act: 'delete', danger: true }
       ];
-      adminCtxMenu.innerHTML = '<div class="ctx-head">' + escapeHtml(asset.id) + '</div>' +
-        items.map((it) => it.sep
-          ? '<div class="ctx-sep" role="separator"></div>'
-          : '<button class="ctx-item' + (it.danger ? ' is-danger' : '') + '" type="button" role="menuitem" data-ctx-act="' + it.act + '">' + escapeHtml(it.label) + '</button>'
-        ).join('');
+      let rowItemsHtml = '';
+      let countRowInserted = false;
+      let seenInsertBelow = false;
+      const rowCountHtml = '<div class="ctx-count-row"><label for="admin-row-count">插入数量</label><input class="ctx-count" id="admin-row-count" type="number" min="1" max="100" step="1" value="1" inputmode="numeric"></div>';
+      items.forEach((it) => {
+        if (it.sep) {
+          if (seenInsertBelow && !countRowInserted) {
+            rowItemsHtml += rowCountHtml;
+            countRowInserted = true;
+          }
+          rowItemsHtml += '<div class="ctx-sep" role="separator"></div>';
+          return;
+        }
+        if (it.act === 'insert-row-below') seenInsertBelow = true;
+        rowItemsHtml += '<button class="ctx-item' + (it.danger ? ' is-danger' : '') + '" type="button" role="menuitem" data-ctx-act="' + it.act + '">' + escapeHtml(it.label) + '</button>';
+        if (it.act === 'insert-row-below') {
+          rowItemsHtml += rowCountHtml;
+          countRowInserted = true;
+        }
+      });
+      if (!countRowInserted) {
+        rowItemsHtml += '<div class="ctx-count-row"><label for="admin-row-count">插入数量</label><input class="ctx-count" id="admin-row-count" type="number" min="1" max="100" step="1" value="1" inputmode="numeric"></div>';
+      }
+      adminCtxMenu.innerHTML = '<div class="ctx-head">' + escapeHtml(asset.id) + '</div>' + rowItemsHtml;
       adminCtxMenu.hidden = false;
       const rect = adminCtxMenu.getBoundingClientRect();
       const left = Math.min(x, window.innerWidth - rect.width - 10);
@@ -4645,6 +5612,12 @@
             copySelectedCells(false);
           } else if (act === 'paste') {
             pasteClipboardIntoSelection();
+          } else if (act === 'insert-row-above') {
+            const rowCountInput = adminCtxMenu.querySelector('#admin-row-count');
+            insertRowRelative(id, 'above', rowCountInput ? rowCountInput.value : 1);
+          } else if (act === 'insert-row-below') {
+            const rowCountInput = adminCtxMenu.querySelector('#admin-row-count');
+            insertRowRelative(id, 'below', rowCountInput ? rowCountInput.value : 1);
           } else if (act === 'delete') {
             const i = ASSETS.indexOf(target);
             if (i >= 0) {
@@ -4750,7 +5723,7 @@
           item.id = candidate;
         }
         const asset = { id: item.id, name: item.name || [item.brand, item.model].filter(Boolean).join(' ').trim() || item.id };
-        ASSET_FIELDS.forEach((f) => { asset[f.key] = item[f.key] || ''; });
+        ASSET_FIELDS.forEach((f) => { asset[f.key] = item[f.key] !== undefined ? item[f.key] : (item[f.label] !== undefined ? item[f.label] : ''); });
         asset.status = asset.status || '在库';
         asset.modifyHistory = [{ time: formatNow(), by: '周子健', field: '导入', before: '—', after: '表格导入' }];
         asset.usageHistory = [];
@@ -4832,6 +5805,11 @@
     renderTemplateDetail();
     renderApprovalStats();
     renderApprovals();
+    const personDatalist = document.getElementById('admin-person-list');
+    if (personDatalist) {
+      const names = MEMBERS.filter((m) => m.status === '在职').map((m) => m.name);
+      personDatalist.innerHTML = names.map((n) => '<option value="' + escapeHtml(n) + '"></option>').join('');
+    }
     renderVisibleFieldChips();
     renderAssetStats();
     renderAdminAssetAll();
