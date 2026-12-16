@@ -355,7 +355,8 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      min-height: calc(100vh - 120px);
+      height: var(--sheet-card-h, calc(100dvh - 190px));
+      min-height: 320px;
     }
     .filter-bar {
       display: flex;
@@ -421,6 +422,7 @@
       border-bottom: 1px solid var(--rule);
       scrollbar-width: thin;
       flex: 1 1 auto;
+      min-height: 0;
     }
     .sheet-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .sheet {
@@ -1974,6 +1976,30 @@
 
     /* ---------- Init ---------- */
     renderAll();
+
+    /* ---------- 卡片高度适应一屏，表格在卡片内滚动 ---------- */
+    function fitSheetCard() {
+      const card = document.querySelector('.sheet-card');
+      if (!card) return;
+      const wrapEl = document.querySelector('main.wrap');
+      const wrapPadBottom = wrapEl ? (parseFloat(getComputedStyle(wrapEl).paddingBottom) || 0) : 0;
+      const footer = document.querySelector('.page-foot');
+      let footerSpace = 0;
+      if (footer) {
+        const fs = getComputedStyle(footer);
+        footerSpace = footer.offsetHeight + (parseFloat(fs.marginTop) || 0);
+      }
+      const cardTop = card.getBoundingClientRect().top + window.scrollY;
+      const avail = window.innerHeight - cardTop - footerSpace - wrapPadBottom - 6;
+      card.style.setProperty('--sheet-card-h', Math.max(320, Math.floor(avail)) + 'px');
+    }
+    let sheetFitRaf = 0;
+    window.addEventListener('resize', () => {
+      if (sheetFitRaf) cancelAnimationFrame(sheetFitRaf);
+      sheetFitRaf = requestAnimationFrame(fitSheetCard);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSheetCard);
+    fitSheetCard();
   })();
   </script>
 </body>

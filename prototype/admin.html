@@ -1234,10 +1234,12 @@
     .card.is-ledger {
       display: flex;
       flex-direction: column;
-      min-height: calc(100vh - 250px);
+      height: var(--ledger-h, calc(100dvh - 190px));
+      min-height: 320px;
       padding-bottom: 10px;
     }
-    .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; }
+    /* 卡片高度固定为一屏，表格在卡片内部滚动（表头粘性保持可见） */
+    .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     .ledger-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -2467,6 +2469,7 @@
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
       // 资产台账需要面板可见后测量自然列宽，初始化可拖拽列宽
       if (id === 'assets' && !adminColWidthsReady) renderAdminSheetTable();
+      if (id === 'assets') fitLedgerCard();
     };
     sideButtons.forEach((btn) => {
       btn.addEventListener('click', () => activatePanel(btn.dataset.panel));
@@ -5833,6 +5836,30 @@
     renderVisibleFieldChips();
     renderAssetStats();
     renderAdminAssetAll();
+
+    /* ---------- 资产台账卡片高度：适应一屏，表格卡片内滚动 ---------- */
+    function fitLedgerCard() {
+      const panel = document.getElementById('panel-assets');
+      const card = panel ? panel.querySelector('.card.is-ledger') : null;
+      if (!panel || panel.hidden || !card) return;
+      const wrapEl = document.querySelector('main.wrap');
+      const wrapPadBottom = wrapEl ? (parseFloat(getComputedStyle(wrapEl).paddingBottom) || 0) : 0;
+      const footer = document.querySelector('.page-foot');
+      let footerSpace = 0;
+      if (footer) {
+        const fs = getComputedStyle(footer);
+        footerSpace = footer.offsetHeight + (parseFloat(fs.marginTop) || 0);
+      }
+      const cardTop = card.getBoundingClientRect().top + window.scrollY;
+      const avail = window.innerHeight - cardTop - footerSpace - wrapPadBottom - 6;
+      card.style.setProperty('--ledger-h', Math.max(320, Math.floor(avail)) + 'px');
+    }
+    let ledgerFitRaf = 0;
+    window.addEventListener('resize', () => {
+      if (ledgerFitRaf) cancelAnimationFrame(ledgerFitRaf);
+      ledgerFitRaf = requestAnimationFrame(fitLedgerCard);
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLedgerCard);
 
     const hashPanel = (location.hash || '').replace('#', '');
     activatePanel(PANEL_IDS.includes(hashPanel) ? hashPanel : 'org');
