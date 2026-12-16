@@ -11,3 +11,8 @@
 Thumbs.db
 *.log
 node_modules/
+
+# 后端本地配置与上传文件（不提交仓库）
+backend/config.php
+backend/storage/uploads/*
+!backend/storage/uploads/.gitkeep

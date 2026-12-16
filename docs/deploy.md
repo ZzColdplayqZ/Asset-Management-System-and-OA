@@ -1,87 +1,109 @@
-# 部署说明（Ubuntu 24 + Nginx 1.25.3 + SFTP 实时上传）
+# 部署说明（Ubuntu 24 + 宝塔 Nginx + PHP + MySQL + frp 内网穿透）
 
-- 服务器：`121.40.174.152`，系统 Ubuntu 24，Nginx 1.25.3
-- 站点根目录：`/www/wwwroot/asset-oa`
-- 访问地址（HTTP，80 端口）：
-  - 员工工作台 `http://121.40.174.152/prototype/index.html`
-  - 管理员控制台 `http://121.40.174.152/prototype/admin.html`
-  - 员工资产检索 `http://121.40.174.152/prototype/assets.html`
-  - 流程图与路线图 `http://121.40.174.152/docs/`
-  - 根路径 `/` 会自动跳转到员工工作台
+> 当前实际链路：公网 `http://121.40.174.152:18082` → 阿里云入口机 frps → 内网服务器 frpc → 宝塔 Nginx（`/www/wwwroot/192.168.1.87`）→ 静态页面 + `/backend/index.php`（PHP-FPM）→ MySQL。
 
-## 一、服务器初始化（一次性）
+## 一、访问地址
 
-1. 将代码上传到服务器（首次可用 `scp` / `git clone`）：
-   ```bash
-   # 在本地项目目录执行（首次同步用 scp，之后由 VS Code 保存自动上传）
-   scp -r prototype docs deploy root@121.40.174.152:/www/wwwroot/asset-oa/
-   ```
-2. 登录服务器，执行站点初始化脚本（自动写入 Nginx 配置、重载、放行 80 端口）：
-   ```bash
-   ssh root@121.40.174.152
-   cd /www/wwwroot/asset-oa
-   bash deploy/server-setup.sh
-   ```
-   脚本会：
-   - 若未安装 nginx 则通过 `apt` 安装（已安装 1.25.3 则跳过）
-   - 把 `deploy/nginx/asset-oa.conf` 安装到 `/etc/nginx/sites-available/asset-oa.conf` 并软链到 `sites-enabled`
-   - 移除 Ubuntu 默认占位站点（避免抢占 80）
-   - `nginx -t` 校验后重载
-   - 放行 80 端口（ufw）
+- 员工工作台：`http://121.40.174.152:18082/prototype/index.html`
+- 管理员控制台：`http://121.40.174.152:18082/prototype/admin.html`
+- 员工资产检索：`http://121.40.174.152:18082/prototype/assets.html`
+- 流程图与路线图：`http://121.40.174.152:18082/docs/`
+- 后端健康检查：`http://121.40.174.152:18082/backend/index.php?action=health`
 
-3. 确认安全组 / 防火墙已放行 `80` 端口（阿里云/腾讯云控制台安全组）。
+> 早期 `listen 80` + VS Code SFTP（`.vscode/sftp.json`）的方式已被「Git 部署 + frp + 18082」取代；`deploy/nginx/asset-oa.conf` 已更新为 18082 的等价参考配置。
 
-## 二、配置 SSH 免密登录（推荐）
+## 二、代码部署（Git）
 
-本地 PowerShell 执行（需要输入一次服务器 root 密码）：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File deploy\windows-ssh-key.ps1
+```bash
+# 内网服务器上（首次或更新）
+cd /www/wwwroot/192.168.1.87
+git pull   # 仓库直接克隆/更新到该目录；目录结构：prototype/ docs/ backend/
 ```
 
-会在本机生成 `~/.ssh/id_ed25519`，并把公钥追加到服务器 `/root/.ssh/authorized_keys`，最后打印 `SSH key login OK`。
+- 宝塔站点 `192.168.1.87` 的根目录即 `/www/wwwroot/192.168.1.87`，监听 `18082`。
+- 公网访问由 frp 转发：入口机 frps 监听 `18082`，内网 frpc 配置 `[asset-oa]`（type=tcp，local_port=18082，remote_port=18082）。
+- 入口机需放行 `18082/tcp`（`ufw allow 18082/tcp && ufw reload`），阿里云安全组入方向放行 TCP `18082/18082`。
 
-> 如果不想用密钥、改用密码登录：编辑 `.vscode/sftp.json`，删除 `privateKeyPath`，新增 `"password": "你的密码"`。**不要把密码提交到 GitHub**（提交前检查 `git diff`）。
+## 三、后端部署（PHP + MySQL）
 
-## 三、VS Code 保存即上传（方式 A）
+### 1. 一键脚本（推荐）
 
-1. VS Code 安装扩展 **SFTP**（作者 liximomo / 常用 `sftp` 插件均可识别 `sftp.json`）。
-2. 仓库已自带 `.vscode/sftp.json`，内容如下（已指向服务器与站点目录）：
-   ```json
-   {
-     "name": "asset-oa",
-     "host": "121.40.174.152",
-     "port": 22,
-     "username": "root",
-     "remotePath": "/www/wwwroot/asset-oa",
-     "protocol": "sftp",
-     "privateKeyPath": "C:/Users/周子健/.ssh/id_ed25519",
-     "uploadOnSave": true,
-     "watcher": { "files": "**/*.{html,css,js,json,md}", "autoUpload": true, "autoDelete": false },
-     "ignore": [".git", ".vscode", "**/.DS_Store", "**/node_modules", "**/*.log"]
-   }
-   ```
-3. 在 VS Code 打开项目文件夹，保存任意 `prototype/*.html` 或 `docs/*.html` 即自动上传覆盖服务器文件；`watcher` 开启后监听目录变更自动上传。
-4. 首次可右键左侧文件 → **SFTP: Upload** 全量上传一次（也可以 `SFTP: Sync Local -> Remote`）。
+在服务器站点目录执行（需 root，宝塔环境）：
 
-## 四、实时生效说明
+```bash
+cd /www/wwwroot/192.168.1.87
+sudo DB_ROOT_PASS='MySQL root 密码' bash deploy/deploy-backend.sh
+```
 
-- Nginx 配置对 `.html / .js / .css` 设置了 `Cache-Control: no-cache, no-store, must-revalidate`，上传后刷新浏览器即可看到新版本，不需要重启 Nginx。
-- 图片缓存 7 天；如需立即更新图片，可改名或强刷（Ctrl+F5）。
-- `.git`、`.vscode`、`deploy/`、`.md/.sh/.ps1/.json` 请求在 Nginx 中禁止外部访问（返回 404）。
+脚本会：
+1. 检测 PHP CLI（优先 `/www/server/php/*/bin/php`）与 `pdo_mysql`；
+2. 首次部署时创建数据库 `asset_oa` 与账号 `asset_oa`（随机密码），生成 `backend/config.php`；
+3. 执行 `backend/seed.php` 建表并写入演示数据（已有数据的表不会覆盖，`FORCE_SEED=1` 才覆盖）；
+4. 设置 `backend/storage/uploads` 为 `www` 可写（附件上传目录）；
+5. 请求 `http://127.0.0.1:18082/backend/index.php?action=health` 自检。
 
-## 五、升级 HTTPS（可选，后续做）
+### 2. Nginx 启用 PHP-FPM
 
-1. 有域名后修改 `deploy/nginx/asset-oa.conf` 的 `server_name` 为域名并重新上传。
-2. 在服务器执行：
-   ```bash
-   apt-get install -y certbot python3-certbot-nginx
-   certbot --nginx -d your.domain.com --redirect
-   ```
-3. 安全组放行 443 端口。
+宝塔站点配置中需让 `/backend/index.php` 由 PHP 执行：
+- 宝塔「网站 → 192.168.1.87 → 设置 → PHP 版本」选择一个已安装的 PHP（7.4+，建议 8.x），站点配置会自动带 `include enable-php-XX.conf;`，`/backend/index.php` 即可访问；
+- 同时在站点配置中禁止访问后端内部文件（参考 `deploy/nginx/asset-oa.conf`）：
+
+```nginx
+location ~ ^/backend/(src|storage)/ { deny all; return 404; }
+location ~ ^/backend/(router\.php|seed\.php|seed-data\.php|config\.php|config\.example\.php|schema\.sql)$ { deny all; return 404; }
+location ~* \.(md|sh|ps1|sql|ini|log)$ { deny all; return 404; }
+```
+
+- `nginx -t` 通过后重载 Nginx（宝塔「重载配置」或 `/etc/init.d/nginx reload`）。
+- 若自检返回的不是 JSON（例如 404 或下载了 PHP 源码），说明 PHP-FPM 尚未接管 `/backend/index.php`，请检查上面的 PHP 版本/include。
+
+### 3. 手动方式（脚本不可用时）
+
+```bash
+mysql -uroot -p < backend/schema.sql          # 建库建表（库名 asset_oa）
+cp backend/config.example.php backend/config.php   # 修改 db_user / db_pass
+/usr/bin/php backend/seed.php                 # 或宝塔 PHP：/www/server/php/82/bin/php backend/seed.php
+chown -R www:www backend/storage/uploads && chmod 775 backend/storage/uploads
+```
+
+数据库连接也可用环境变量覆盖：`AMS_DB_HOST / AMS_DB_PORT / AMS_DB_NAME / AMS_DB_USER / AMS_DB_PASS`。
+
+## 四、后端目录与数据表
+
+```
+backend/
+  index.php              API 入口（?action=state / members.save / templates.save / approvals.save /
+                         assets.save / config.save / requests.create / uploads.create / uploads.get / health）
+  src/bootstrap.php      配置、PDO、JSON 辅助
+  src/Store.php          数据存取层（组织、OA 模板与版本、审批单、资产与历史、配置、附件）
+  schema.sql             全部数据表 DDL
+  seed.php               建表 + 种子数据脚本（CLI）
+  seed-data.php          初始演示数据
+  config.example.php     数据库配置模板（复制为 config.php，已在 .gitignore 中忽略）
+  router.php             PHP 内置服务器本地开发路由
+  storage/uploads/       附件上传目录（不提交仓库）
+```
+
+数据表：`members` / `member_roles` / `oa_templates` / `oa_template_versions` / `oa_requests` / `oa_request_logs` / `assets` / `asset_history` / `asset_custom_fields` / `asset_field_overrides` / `app_settings` / `attachments`。
+
+## 五、本地开发联调（Windows）
+
+本机需要 PHP + MySQL/MariaDB（任意 7.4+ / 8.x，启用 `pdo_mysql`）：
+
+```bash
+# 1) 启动 MySQL（或用已有 MariaDB/MySQL），设置连接环境变量
+export AMS_DB_HOST=127.0.0.1 AMS_DB_PORT=3306 AMS_DB_USER=root AMS_DB_PASS=
+php backend/seed.php --fresh        # 重建表并写入演示数据
+
+# 2) 启动 PHP 内置服务器（同时提供静态页面与 API）
+php -S 127.0.0.1:8766 -t . backend/router.php
+```
+
+打开 `http://127.0.0.1:8766/prototype/{index,assets,admin}.html`。后端不可用时（例如仅用静态服务器预览 `prototype/`），页面会自动回退到内置演示数据（localStorage / 内存），功能仍可演示但不会落库。
 
 ## 六、注意事项
 
-- 当前为**前端静态原型**：登录、权限、审批、数据均为演示（localStorage），不要直接对外当生产系统使用；正式上线前需接入飞书登录与后端接口。
-- 不要将私钥、密码、`.env` 等敏感文件提交到 Git；`.gitignore` 已忽略 `.vscode/sftp.local.json`、`*.pem`、`.env`。
-- 如果服务器已经通过宝塔面板管理 Nginx，站点配置文件仍放在 `/etc/nginx/sites-available/`（宝塔一般也会扫描）或直接在宝塔「网站 → 配置」中粘贴 `deploy/nginx/asset-oa.conf` 的 `server` 块内容。
+- 不要将 `backend/config.php`、数据库密码、frp token 提交到 Git（`.gitignore` 已忽略）。
+- 管理员端（`admin.html`）的改动通过 `prototype/api.js` 自动同步到 MySQL；员工端（`index.html` / `assets.html`）从后端读取资产、OA 单与配置，发起的申请与上传的附件写入 `oa_requests` / `attachments`。
+- 登录 / 飞书 OAuth / RBAC 鉴权尚未接入，当前 API 无鉴权，仅适合内网/演示环境。
+- 升级 HTTPS 需有域名后按 certbot 配置，并同步调整 frp 与安全组。

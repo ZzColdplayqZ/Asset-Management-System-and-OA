@@ -1,0 +1,192 @@
+-- AMS·OA 后端数据库表结构（MySQL 5.7+ / MariaDB 10.2+，字符集 utf8mb4）
+-- 导入方式：mysql -u root -p < schema.sql（详见 docs/deploy.md）
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+CREATE DATABASE IF NOT EXISTS `asset_oa` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `asset_oa`;
+
+-- ---------- 组织管理 ----------
+DROP TABLE IF EXISTS `member_roles`;
+DROP TABLE IF EXISTS `members`;
+CREATE TABLE `members` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `uid` VARCHAR(64) NOT NULL COMMENT '飞书 UID（业务主键）',
+  `name` VARCHAR(100) NOT NULL,
+  `dept` VARCHAR(100) NOT NULL DEFAULT '',
+  `title` VARCHAR(120) NOT NULL DEFAULT '',
+  `status` VARCHAR(20) NOT NULL DEFAULT '在职',
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_members_uid` (`uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `member_roles` (
+  `member_id` INT UNSIGNED NOT NULL,
+  `role` VARCHAR(40) NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`member_id`, `role`),
+  KEY `idx_member_role` (`role`),
+  CONSTRAINT `fk_member_roles_member` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- OA 模板（表单 + 流程，版本化） ----------
+DROP TABLE IF EXISTS `oa_template_versions`;
+CREATE TABLE `oa_template_versions` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `template_id` VARCHAR(64) NOT NULL,
+  `version` VARCHAR(32) NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `description` VARCHAR(500) NOT NULL DEFAULT '',
+  `status` VARCHAR(20) NOT NULL DEFAULT 'published',
+  `fields_json` LONGTEXT NOT NULL,
+  `flow_json` LONGTEXT NOT NULL,
+  `published_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_tpl_version` (`template_id`, `version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `oa_templates`;
+CREATE TABLE `oa_templates` (
+  `id` VARCHAR(64) NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `description` VARCHAR(500) NOT NULL DEFAULT '',
+  `version` VARCHAR(32) NOT NULL DEFAULT 'v1.0',
+  `status` VARCHAR(20) NOT NULL DEFAULT 'draft' COMMENT 'draft | published | disabled',
+  `fields_json` LONGTEXT NOT NULL,
+  `flow_json` LONGTEXT NOT NULL,
+  `updated_date` DATE NOT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- OA 申请单 / 审批单 ----------
+DROP TABLE IF EXISTS `oa_request_logs`;
+CREATE TABLE `oa_request_logs` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` VARCHAR(64) NOT NULL,
+  `log_time` VARCHAR(32) NOT NULL DEFAULT '',
+  `actor` VARCHAR(100) NOT NULL DEFAULT '',
+  `action` VARCHAR(255) NOT NULL DEFAULT '',
+  `sort_order` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_req_logs_request` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `oa_requests`;
+CREATE TABLE `oa_requests` (
+  `id` VARCHAR(64) NOT NULL,
+  `template_id` VARCHAR(64) NULL,
+  `template_name` VARCHAR(160) NOT NULL DEFAULT '',
+  `type` VARCHAR(100) NOT NULL DEFAULT '',
+  `title` VARCHAR(255) NOT NULL,
+  `applicant_name` VARCHAR(100) NOT NULL DEFAULT '',
+  `applicant_uid` VARCHAR(64) NOT NULL DEFAULT '',
+  `applicant_dept` VARCHAR(100) NOT NULL DEFAULT '',
+  `summary` TEXT NULL,
+  `status` VARCHAR(20) NOT NULL DEFAULT 'pending' COMMENT 'pending | processed',
+  `result` VARCHAR(32) NULL COMMENT '已同意 | 已驳回 | NULL',
+  `urgent` TINYINT(1) NOT NULL DEFAULT 0,
+  `current_node` VARCHAR(160) NOT NULL DEFAULT '',
+  `submitted_at` VARCHAR(32) NOT NULL DEFAULT '',
+  `detail_json` LONGTEXT NULL COMMENT '[[label,value]]',
+  `form_data_json` LONGTEXT NULL,
+  `ticket_json` LONGTEXT NULL COMMENT '员工端票据展示：pill/progress/steps/meta/rejectReason 等',
+  `visible_in_approvals` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=管理员「我的审批」可见，0=员工个人 OA 单',
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_requests_visible` (`visible_in_approvals`),
+  KEY `idx_requests_applicant` (`applicant_uid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- 资产管理 ----------
+DROP TABLE IF EXISTS `assets`;
+CREATE TABLE `assets` (
+  `id` VARCHAR(64) NOT NULL COMMENT '资产编号（锁定主键）',
+  `name` VARCHAR(255) NOT NULL DEFAULT '',
+  `status` VARCHAR(40) NOT NULL DEFAULT '',
+  `type` VARCHAR(80) NOT NULL DEFAULT '',
+  `team` VARCHAR(120) NOT NULL DEFAULT '',
+  `user_name` VARCHAR(120) NOT NULL DEFAULT '' COMMENT '使用人（关联组织管理成员姓名）',
+  `supplier` VARCHAR(160) NOT NULL DEFAULT '',
+  `cost` DECIMAL(14,2) NULL COMMENT '设备成本（元）',
+  `serial` VARCHAR(160) NOT NULL DEFAULT '',
+  `brand` VARCHAR(120) NOT NULL DEFAULT '',
+  `model` TEXT NULL,
+  `inbound` VARCHAR(32) NOT NULL DEFAULT '',
+  `mac` VARCHAR(64) NOT NULL DEFAULT '',
+  `note` TEXT NULL,
+  `extra_json` LONGTEXT NULL COMMENT '自定义列 {key: value}',
+  `sort_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `asset_history`;
+CREATE TABLE `asset_history` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `asset_id` VARCHAR(64) NOT NULL,
+  `kind` VARCHAR(12) NOT NULL COMMENT 'modify | usage',
+  `time` VARCHAR(32) NOT NULL DEFAULT '',
+  `actor` VARCHAR(100) NOT NULL DEFAULT '',
+  `field_label` VARCHAR(160) NOT NULL DEFAULT '',
+  `before_val` TEXT NULL,
+  `after_val` TEXT NULL,
+  `action` VARCHAR(255) NOT NULL DEFAULT '',
+  `note` TEXT NULL,
+  `sort_order` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `idx_asset_history_asset` (`asset_id`, `kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `asset_custom_fields`;
+CREATE TABLE `asset_custom_fields` (
+  `field_key` VARCHAR(64) NOT NULL,
+  `label` VARCHAR(160) NOT NULL,
+  `type` VARCHAR(20) NOT NULL DEFAULT 'text',
+  `options_json` LONGTEXT NULL,
+  `pos` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`field_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `asset_field_overrides`;
+CREATE TABLE `asset_field_overrides` (
+  `field_key` VARCHAR(64) NOT NULL,
+  `label` VARCHAR(160) NOT NULL,
+  `type` VARCHAR(20) NOT NULL DEFAULT 'text',
+  `options_json` LONGTEXT NULL,
+  PRIMARY KEY (`field_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- 通用配置（可见字段 / 隐藏值 / 列宽 / 可申请模板） ----------
+DROP TABLE IF EXISTS `app_settings`;
+CREATE TABLE `app_settings` (
+  `setting_key` VARCHAR(80) NOT NULL,
+  `value_json` LONGTEXT NOT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- OA 表单附件 ----------
+DROP TABLE IF EXISTS `attachments`;
+CREATE TABLE `attachments` (
+  `id` VARCHAR(64) NOT NULL,
+  `request_id` VARCHAR(64) NULL,
+  `original_name` VARCHAR(255) NOT NULL,
+  `stored_name` VARCHAR(255) NOT NULL,
+  `mime_type` VARCHAR(120) NOT NULL DEFAULT '',
+  `size_bytes` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_attachments_request` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

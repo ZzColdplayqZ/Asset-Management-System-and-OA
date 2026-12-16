@@ -2405,10 +2405,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="api.js"></script>
   <script>
   (() => {
     'use strict';
 
+    const __AMS_S = window.__AMS_STATE__ || null;
     const toast = document.getElementById('toast');
     let toastTimer = null;
     const showToast = (message) => {
@@ -2417,6 +2419,9 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
     };
+    window.addEventListener('ams-api-error', (event) => {
+      showToast('后端保存失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+    });
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
@@ -2473,7 +2478,7 @@
     const ALL_ROLES = ['员工', '审批人', '资产管理员', '审计员', '系统管理员'];
     const ADMIN_ROLES = ['资产管理员', '审计员', '系统管理员'];
 
-    let MEMBERS = [
+    let MEMBERS = (__AMS_S && Array.isArray(__AMS_S.members) && __AMS_S.members.length) ? __AMS_S.members : [
       { name: '周子健', uid: 'ou_7f3c2b9e8a41', dept: '研发中心', title: '前端工程师', roles: ['员工', '系统管理员'], status: '在职' },
       { name: '李明', uid: 'ou_2a91c4d7b3e0', dept: '研发中心', title: '部门负责人', roles: ['员工', '审批人'], status: '在职' },
       { name: '王芳', uid: 'ou_5c83e1f6a2d9', dept: '行政部', title: '资产管理员', roles: ['员工', '资产管理员'], status: '在职' },
@@ -2640,7 +2645,7 @@
       { type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
     ]);
 
-    let OA_TEMPLATES = [
+    let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates) && __AMS_S.templates.length) ? __AMS_S.templates : [
       {
         id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', version: 'v2.3', status: 'published', updated: '2026-12-08',
         fields: [
@@ -3071,7 +3076,7 @@
     /* =====================================================
        3. 我的审批
        ===================================================== */
-    let APPROVALS = [
+    let APPROVALS = (__AMS_S && Array.isArray(__AMS_S.approvals)) ? __AMS_S.approvals : [
       {
         id: 'AP-20261215-003', type: '权限申请', title: '门禁权限申请 · 研发区门禁', applicant: '陈晨', dept: '测试中心',
         submitted: '2026-12-15 09:12', node: '负责人审批', status: 'pending', urgent: true,
@@ -3271,7 +3276,15 @@
         }));
       } catch (e) { return []; }
     };
-    let customFields = loadCustomFields();
+    const __backendCustomFields = (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.customFields)) ? __AMS_S.config.customFields.map((f) => ({
+      key: f.key,
+      label: f.label,
+      type: FIELD_TYPE_LABELS[f.type] ? f.type : 'text',
+      options: Array.isArray(f.options) ? f.options.filter((o) => typeof o === 'string' && o.trim()) : [],
+      pos: Number.isFinite(Number(f.pos)) ? Number(f.pos) : undefined,
+      custom: true
+    })) : null;
+    let customFields = __backendCustomFields || loadCustomFields();
     const buildAssetFields = () => {
       const list = BUILTIN_FIELDS.map((f) => Object.assign({}, f));
       customFields.forEach((cf) => {
@@ -3283,9 +3296,10 @@
     const OVERRIDES_KEY = 'ams-asset-field-overrides-v1';
     const loadFieldOverrides = () => {
       try {
-        const raw = localStorage.getItem(OVERRIDES_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
+        const parsed = (__AMS_S && __AMS_S.config && __AMS_S.config.fieldOverrides && typeof __AMS_S.config.fieldOverrides === 'object' && !Array.isArray(__AMS_S.config.fieldOverrides))
+          ? __AMS_S.config.fieldOverrides
+          : JSON.parse(localStorage.getItem(OVERRIDES_KEY) || 'null');
+        if (!parsed) return {};
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
         const out = {};
         Object.keys(parsed).forEach((k) => {
@@ -3336,7 +3350,7 @@
     const COL_WIDTHS_KEY = 'ams-asset-col-widths-v1';
     const MASKED_TEXT = '已隐藏';
 
-    const ASSETS = [
+    const ASSETS = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : [
       { id: 'AMS-LT-0042', name: 'ThinkPad X1 Carbon Gen 12', status: '使用中', type: '笔记本', team: '研发中心', user: '周子健', supplier: '联想', cost: '¥12,800', serial: 'PF4X2K9Q', brand: 'Lenovo', model: 'i7-1365U / 32GB / 1TB SSD', inbound: '2026-10-28', mac: '8C:16:45:A1:2F:7B', note: '已安装开发环境，工位 3F-B12' },
       { id: 'AMS-MN-0118', name: 'Dell U2723QE 27 英寸显示器', status: '使用中', type: '显示器', team: '研发中心', user: '周子健', supplier: '戴尔', cost: '¥3,299', serial: 'CN0H7F2-74261-3A8L', brand: 'Dell', model: '27 英寸 4K IPS / USB-C 90W', inbound: '2026-09-12', mac: '—', note: '工位 3F-B12' },
       { id: 'AMS-TS-0007', name: 'iPad Pro 11 英寸 · 测试机', status: '借出', type: '测试机', team: '研发中心', user: '周子健', supplier: '苹果', cost: '¥8,999', serial: 'DMPX3K9LQ1GC', brand: 'Apple', model: 'M4 / 256GB / Wi-Fi', inbound: '2026-08-20', mac: 'A4:83:E7:5C:11:D9', note: '项目演示借用，预计 2026-12-20 归还' },
@@ -3389,17 +3403,20 @@
 
     const readVisibleFields = () => {
       const allKeys = ASSET_FIELDS.map((f) => f.key);
-      try {
-        const raw = localStorage.getItem(FIELDS_STORAGE_KEY);
-        if (!raw) return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN_FIELDS.includes(k)));
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('bad');
-        const set = new Set(parsed.filter((k) => allKeys.includes(k)));
-        set.add('id');
-        return set;
-      } catch (e) {
-        return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN_FIELDS.includes(k)));
-      }
+      const fallback = () => {
+        try {
+          const raw = localStorage.getItem(FIELDS_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) throw new Error('bad');
+          return parsed;
+        } catch (e) { return null; }
+      };
+      const parsed = (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.visibleFields)) ? __AMS_S.config.visibleFields : fallback();
+      if (!parsed) return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN_FIELDS.includes(k)));
+      const set = new Set(parsed.filter((k) => allKeys.includes(k)));
+      set.add('id');
+      return set;
     };
     let visibleFieldSet = readVisibleFields();
 
@@ -3407,9 +3424,9 @@
       const allKeys = ASSET_FIELDS.map((f) => f.key);
       const map = {};
       try {
-        const raw = localStorage.getItem(VALUE_STORAGE_KEY);
-        if (!raw) return map;
-        const parsed = JSON.parse(raw);
+        const parsed = (__AMS_S && __AMS_S.config && __AMS_S.config.hiddenValues && typeof __AMS_S.config.hiddenValues === 'object' && !Array.isArray(__AMS_S.config.hiddenValues))
+          ? __AMS_S.config.hiddenValues
+          : JSON.parse(localStorage.getItem(VALUE_STORAGE_KEY) || 'null');
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return map;
         allKeys.forEach((key) => {
           if (Array.isArray(parsed[key]) && parsed[key].length) {
@@ -3484,9 +3501,9 @@
 
     const loadColWidths = () => {
       try {
-        const raw = localStorage.getItem(COL_WIDTHS_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
+        const parsed = (__AMS_S && __AMS_S.config && __AMS_S.config.colWidths && typeof __AMS_S.config.colWidths === 'object' && !Array.isArray(__AMS_S.config.colWidths))
+          ? __AMS_S.config.colWidths
+          : JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || 'null');
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
         const clean = {};
         Object.keys(parsed).forEach((key) => {
@@ -5461,6 +5478,9 @@
     const oaTplCountEl = document.getElementById('oa-tpl-count');
     let requestableTpls = (() => {
       try {
+        if (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.oaTemplates)) {
+          return __AMS_S.config.oaTemplates.filter((n) => typeof n === 'string' && n.trim());
+        }
         const raw = localStorage.getItem(OA_TPL_STORAGE_KEY);
         if (!raw) return DEFAULT_REQUESTABLE_TPLS.slice();
         const arr = JSON.parse(raw);
@@ -5816,6 +5836,31 @@
 
     const hashPanel = (location.hash || '').replace('#', '');
     activatePanel(PANEL_IDS.includes(hashPanel) ? hashPanel : 'org');
+
+    /* ---------- 后端自动同步（管理端所有改动自动落库 MySQL） ---------- */
+    if (window.AMS && window.AMS.enabled) {
+      const serializeHiddenValues = () => {
+        const out = {};
+        Object.keys(hiddenValueMap).forEach((key) => {
+          if (hiddenValueMap[key] && hiddenValueMap[key].size) out[key] = Array.from(hiddenValueMap[key]);
+        });
+        return out;
+      };
+      window.AMS.startAutoSync({
+        members: () => MEMBERS,
+        templates: () => OA_TEMPLATES,
+        approvals: () => APPROVALS,
+        assets: () => ASSETS,
+        config: () => ({
+          customFields: customFields,
+          fieldOverrides: fieldOverrides,
+          visibleFields: Array.from(visibleFieldSet),
+          hiddenValues: serializeHiddenValues(),
+          colWidths: adminColWidths || {},
+          oaTemplates: requestableTpls
+        })
+      });
+    }
   })();
   </script>
 </body>

@@ -19,9 +19,11 @@
 
 ## 1.1 部署约定
 
-- 服务器：`121.40.174.152` · Ubuntu 24 · Nginx 1.25.3；站点根目录 `/www/wwwroot/asset-oa`
-- 更新方式：方式 A（VS Code SFTP 保存即上传），配置见 `.vscode/sftp.json`、`docs/deploy.md`、`deploy/`（`server-setup.sh` 初始化 Nginx、`nginx/asset-oa.conf` 站点配置、`windows-ssh-key.ps1` 配置免密登录）
-- 访问：`http://121.40.174.152/prototype/{index,assets,admin}.html`、`http://121.40.174.152/docs/`
+- 内网服务器：`192.168.1.86`（宝塔面板，Nginx 站点名 `192.168.1.87`，根目录 `/www/wwwroot/192.168.1.87`，监听 `18082`）；公网入口：阿里云 `121.40.174.152`（frps 7000/18082）
+- 访问链路：公网 `http://121.40.174.152:18082` → frps → frpc（`[asset-oa]` 18082→18082）→ 内网 Nginx → 静态页面 + `/backend/index.php`
+- 更新方式：Git 部署（服务器上 `git pull`），配置文件见 `docs/deploy.md`、`deploy/`（`deploy-backend.sh` 后端初始化、`nginx/asset-oa.conf` 等价参考配置）
+- 访问：`http://121.40.174.152:18082/prototype/{index,assets,admin}.html`、`http://121.40.174.152:18082/docs/`、`http://121.40.174.152:18082/backend/index.php?action=health`
+- 访问前提（如外网打不开）：入口机安全组放行 TCP 18082、ufw `allow 18082/tcp`、内网宝塔防火墙放行 18082
 
 ## 2. 已确认的产品决策（务必遵守，后续同步进真实系统）
 
@@ -48,7 +50,7 @@
 - 每行最后「操作」列固定右侧：`申请使用` 按钮 → 弹出申请对话框（列出管理员配置的 OA 模板单选 → 提交演示提示）。
 - **无导出按钮**（已移至管理员端）；无管理员配置入口。
 - 页面已去掉大标题与说明，搜索栏与结果表格合并为一张卡片；表格填满窗口高度（卡片 `min-height: calc(100vh - 120px)`）。
-- 尚未同步自定义列：员工端字段列表仍为 13 个内置字段，管理员新增的自定义列不会显示在员工端。
+- **已同步自定义列**：字段列表由后端配置动态生成（内置 13 列 + `customFields` 按 pos 插入 + `fieldOverrides` 改名），配置与资产数据来自后端 MySQL（接口不可用时回退内置演示数据）。
 
 ### `prototype/admin.html` 管理员控制台
 - 顶栏登录行：`AMS·OA / ADMIN CONSOLE` 标签 + 四个入口（01 组织管理 / 02 OA配置 / 03 我的审批 带待办徽标 / 04 资产管理）+ 右侧模式切换、飞书已登录、主题、用户（系统管理员）。页脚含身份说明（飞书 UID 主键、本地 RBAC、当前登录人）。
@@ -79,7 +81,18 @@
     - 导入表格：CSV / TSV / TEXT / JSON / **XLSX·XLS（SheetJS CDN 解析，离线提示另存 CSV）**，表头别名映射，追加到现有资产（编号冲突或缺失自动生成 `AMS-IMP-0000`），写「导入」修改记录。
     - 导出 Excel：当前筛选结果导出 `.xlsx`（SheetJS CDN 加载，失败回退 CSV），文件名 `资产台账_YYYYMMDD.xlsx`。
     - 详情/历史对话框、右键菜单（编辑备注/查看详情/历史记录/复制资产编号/复制选中区域/粘贴到此处/删除该资产）等均存在。
-    - 备注：行数据与自定义列的单元格数据仅在内存（刷新恢复演示数据）；自定义列结构、字段覆盖、列宽、可见字段/隐藏值/模板配置等结构信息持久化在 localStorage。
+    - 备注：行数据、自定义列的单元格数据、历史记录以及列结构/覆盖/列宽/可见字段/隐藏值/模板配置均已通过 `prototype/api.js` 自动同步到后端 MySQL（`backend/`）；同时仍写 localStorage 作为离线缓存。
+
+## 3.1 后端与数据库（PHP + MySQL，2026-12-16 新增）
+
+- `backend/`：PHP 7.4+ / PDO MySQL 后端（无框架、无 Composer 依赖），`index.php?action=...` 提供 `state`、`members.save`、`templates.save`、`approvals.save`、`assets.save`、`config.save`、`requests.create`、`uploads.create/get`、`health`。
+- 数据表（`backend/schema.sql`）：`members` + `member_roles`、`oa_templates` + `oa_template_versions`（发布版本快照）、`oa_requests` + `oa_request_logs`（管理员审批单与员工个人 OA 单通过 `visible_in_approvals` 区分）、`assets`（13 内置列 + `extra_json` 自定义列 + 历史表 `asset_history`）、`asset_custom_fields`、`asset_field_overrides`、`app_settings`（可见字段/隐藏值/列宽/可申请模板）、`attachments`。
+- `backend/seed.php`：`--fresh` 重建表并写入 `seed-data.php` 演示数据；无参数时仅补空表；`--force` 覆盖业务数据。
+- 前端适配层 `prototype/api.js`：页面加载时同步 `GET state` 填入 `window.__AMS_STATE__`（后端不可用时为 null，页面自动回退内置演示数据/ localStorage）；管理员端通过 `AMS.startAutoSync` 比较快照差异自动把变化域（members/templates/approvals/assets/config）POST 到后端；员工端 `AMS.createRequest` / `AMS.uploadFile` 提交申请与附件。
+- `admin.html`：组织角色、OA 模板/设计器保存、我的审批同意/驳回/转交、资产台账全部编辑（单元格/新增行/插入行/删除/导入/粘贴/列配置/可见字段/隐藏值/列宽/可申请模板）均自动落库；`assets` 保存为「按 id upsert + 删除缺失 + 重写历史」。
+- `assets.html`：字段列表改为「内置 13 列 + `config.customFields`（按 pos 插入）+ `config.fieldOverrides` 改名」，可见字段/隐藏值/列宽/可申请模板读取后端配置；「申请使用」调用 `requests.create` 生成真实 OA 单并写日志。
+- `index.html`：已申请设备（使用人=周子健的资产）、OA 单进度（后端 `tickets`，支持动态渲染/筛选/折叠/进度条）、资产检索列表均由后端渲染；发起 OA 申请会先上传附件（`uploads.create`，存 `backend/storage/uploads`，≤20MB，白名单扩展名）再创建申请单并即时插入列表。
+- 部署：`deploy/deploy-backend.sh`（宝塔环境一键建库建表/写 config/设置上传目录权限/健康自检）；Nginx 需让 `/backend/index.php` 走 PHP-FPM 并禁止访问 `backend/src`、`storage`、`seed.php`、`config.php` 等内部文件（见 `deploy/nginx/asset-oa.conf`）。
 
 ## 4. localStorage key 一览
 
@@ -96,11 +109,12 @@
 
 ## 5. 未完成 / 待办（下一步）
 
-1. **员工端自定义列**：管理员新增/改名的列目前只影响管理员台账；如需员工端看到自定义列、内置列改名/改类型覆盖，需让 `assets.html` 动态读取 `ams-asset-custom-fields-v1` 与 `ams-asset-field-overrides-v1`（当前员工端字段表是写死的 13 个内置字段）。
-2. **行数据持久化**：新增行、单元格修改、导入数据均在内存，刷新丢失（原型阶段有意为之；接后端时改为接口）。可考虑用 localStorage 持久化资产数据。
-3. **OA 配置 ↔ 员工端模板联动**：员工端「申请使用」读 `ams-asset-oa-templates-v1`；OA 配置里的模板增删改尚未自动同步到此列表。
-4. **真实后端**：飞书 OAuth 登录、通讯录同步、RBAC、审批流执行、附件对象存储、审计日志等均为原型演示，需要前后端联调。
-5. **可选打磨**：多选/人员面板自动定位（视口边缘）、移动端适配（新增表格控件在小屏下的体验）、键盘 F2 进入编辑等。
+1. **已迁移到后端并验证（本机 PHP + MariaDB 实测通过）**：行数据持久化（资产/历史/配置/成员/模板/审批单/员工 OA 单/附件均落 MySQL）、员工端自定义列与字段覆盖（`assets.html` 已读取后端配置）、员工发起 OA 申请与附件上传（写 `oa_requests` + `attachments`）。
+2. **部署到内网服务器待执行**：本机到 `192.168.1.86:22` 不通，需在内网服务器执行 `git pull` + `sudo DB_ROOT_PASS=... bash deploy/deploy-backend.sh`，并在宝塔站点启用 PHP-FPM 与内部文件禁用规则（详见 `docs/deploy.md`）。
+3. **审批流联动（后端已预留表结构，前端未全部联动）**：员工新提交的申请写入 `oa_requests`（`visible_in_approvals=0`，在 `index.html` 的「OA 单进度」可见）；管理员「我的审批」只显示 `visible_in_approvals=1` 的单据，管理员同意/驳回后尚未回写员工端 ticket 的步骤/状态（后续需按模板 flow 生成步骤并把新申请推入对应审批人列表）。
+4. **飞书 OAuth 登录、通讯录同步、RBAC、服务端鉴权**：尚未实现，当前 API 无鉴权，仅适合内网/演示环境；`同步飞书通讯录` 仍为演示提示。
+5. **附件**：员工端可上传并在 `attachments` 记录，管理员端审批单暂未展示附件列表/下载入口；后续可在审批详情中列出 `attachments`。
+6. **可选打磨**：多选/人员面板自动定位（视口边缘）、移动端适配、键盘 F2 进入编辑、OA 模板版本历史查看界面等。
 
 ## 6. 沟通与工作约定
 

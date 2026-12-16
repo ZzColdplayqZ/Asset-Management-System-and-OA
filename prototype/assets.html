@@ -948,12 +948,15 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="api.js"></script>
   <script>
   (() => {
     'use strict';
 
-    /* ---------- Field definitions ---------- */
-    const FIELDS = [
+    const __AMS_S = window.__AMS_STATE__ || null;
+
+    /* ---------- Field definitions（内置 13 列 + 管理员配置的自定义列与字段覆盖） ---------- */
+    const BUILTIN_FIELDS = [
       { key: 'id',       label: '资产编号',         locked: true },
       { key: 'status',   label: '使用状态' },
       { key: 'type',     label: '设备类型' },
@@ -968,14 +971,32 @@
       { key: 'mac',      label: 'MAC地址' },
       { key: 'note',     label: '备注' }
     ];
+    const buildFields = () => {
+      const list = BUILTIN_FIELDS.map((f) => Object.assign({}, f));
+      const cfg = (__AMS_S && __AMS_S.config) ? __AMS_S.config : null;
+      if (!cfg) return list;
+      const overrides = (cfg.fieldOverrides && typeof cfg.fieldOverrides === 'object') ? cfg.fieldOverrides : {};
+      list.forEach((f) => {
+        const ov = overrides[f.key];
+        if (ov && typeof ov.label === 'string' && ov.label.trim()) f.label = ov.label;
+      });
+      const custom = Array.isArray(cfg.customFields) ? cfg.customFields : [];
+      custom.forEach((cf) => {
+        if (!cf || typeof cf.key !== 'string' || typeof cf.label !== 'string') return;
+        const pos = Number.isFinite(Number(cf.pos)) ? Math.max(0, Math.min(list.length, Number(cf.pos))) : list.length;
+        list.splice(pos, 0, { key: cf.key, label: cf.label || cf.key, custom: true });
+      });
+      return list;
+    };
+    const FIELDS = buildFields();
     const DEFAULT_HIDDEN = ['supplier', 'cost', 'mac'];
     const STORAGE_KEY = 'ams-asset-visible-fields-v1';
     const HIDDEN_VALUES_KEY = 'ams-asset-hidden-values-v1';
     const COL_WIDTHS_KEY = 'ams-asset-col-widths-v1';
     const MASKED_TEXT = '已隐藏';
 
-    /* ---------- Demo data ---------- */
-    const ASSETS = [
+    /* ---------- Data（优先来自后端 MySQL，接口不可用时回退内置演示数据） ---------- */
+    const ASSETS = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : [
       {
         id: 'AMS-LT-0042', name: 'ThinkPad X1 Carbon Gen 12', status: '使用中', type: '笔记本',
         team: '研发中心', user: '周子健', supplier: '联想', cost: '¥12,800', serial: 'PF4X2K9Q',
@@ -1055,6 +1076,9 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
     };
+    window.addEventListener('ams-api-error', (event) => {
+      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+    });
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
@@ -1074,10 +1098,13 @@
     const loadVisible = () => {
       const allKeys = FIELDS.map((f) => f.key);
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN.includes(k)));
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('bad');
+        const parsed = (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.visibleFields))
+          ? __AMS_S.config.visibleFields
+          : (function () {
+              const raw = localStorage.getItem(STORAGE_KEY);
+              return raw ? JSON.parse(raw) : null;
+            })();
+        if (!Array.isArray(parsed)) return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN.includes(k)));
         const set = new Set(parsed.filter((k) => allKeys.includes(k)));
         set.add('id');
         return set;
@@ -1091,9 +1118,9 @@
       const allKeys = FIELDS.map((f) => f.key);
       const map = {};
       try {
-        const raw = localStorage.getItem(HIDDEN_VALUES_KEY);
-        if (!raw) return map;
-        const parsed = JSON.parse(raw);
+        const parsed = (__AMS_S && __AMS_S.config && __AMS_S.config.hiddenValues && typeof __AMS_S.config.hiddenValues === 'object' && !Array.isArray(__AMS_S.config.hiddenValues))
+          ? __AMS_S.config.hiddenValues
+          : JSON.parse(localStorage.getItem(HIDDEN_VALUES_KEY) || 'null');
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return map;
         allKeys.forEach((key) => {
           if (Array.isArray(parsed[key]) && parsed[key].length) {
@@ -1107,9 +1134,9 @@
 
     const loadColWidths = () => {
       try {
-        const raw = localStorage.getItem(COL_WIDTHS_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
+        const parsed = (__AMS_S && __AMS_S.config && __AMS_S.config.colWidths && typeof __AMS_S.config.colWidths === 'object' && !Array.isArray(__AMS_S.config.colWidths))
+          ? __AMS_S.config.colWidths
+          : JSON.parse(localStorage.getItem(COL_WIDTHS_KEY) || 'null');
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
         const clean = {};
         Object.keys(parsed).forEach((key) => {
@@ -1879,6 +1906,10 @@
 
     const readRequestableTpls = () => {
       try {
+        if (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.oaTemplates)) {
+          const backendList = __AMS_S.config.oaTemplates.filter((n) => typeof n === 'string' && n.trim());
+          if (backendList.length) return backendList;
+        }
         const raw = localStorage.getItem(OA_TPL_STORAGE_KEY);
         if (!raw) return DEFAULT_REQ_TPLS.slice();
         const arr = JSON.parse(raw);
@@ -1915,8 +1946,30 @@
       const picked = reqForm.querySelector('input[name="req-tpl"]:checked');
       if (!picked) { showToast('管理员尚未配置可申请的 OA 模板'); return; }
       const asset = ASSETS.find((a) => a.id === reqAssetId);
+      const tplName = picked.value;
+      const assetLabel = asset ? asset.id : reqAssetId;
       reqDialog.close();
-      showToast('已发起「' + picked.value + '」：' + (asset ? asset.id : reqAssetId) + '（原型演示）');
+      if (window.AMS && window.AMS.enabled) {
+        const typeLabel = tplName.replace(/申请$/, '');
+        const subject = '申请使用资产 ' + (asset ? asset.name : '') + '（' + assetLabel + '）';
+        showToast('正在提交「' + tplName + '」…');
+        window.AMS.createRequest({
+          type: typeLabel,
+          templateName: tplName,
+          title: tplName + ' · ' + (asset ? asset.name : assetLabel),
+          subject: subject,
+          asset: assetLabel || '',
+          applicantName: '周子健',
+          applicantUid: 'ou_7f3c2b9e8a41',
+          applicantDept: '研发中心'
+        }).then((ticket) => {
+          showToast('已发起「' + tplName + '」：' + assetLabel + ' · 单号 ' + (ticket && ticket.id ? ticket.id : ''));
+        }).catch((err) => {
+          showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+      } else {
+        showToast('已发起「' + tplName + '」：' + assetLabel + '（原型演示）');
+      }
     });
 
     /* ---------- Init ---------- */

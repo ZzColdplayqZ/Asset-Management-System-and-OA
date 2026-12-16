@@ -1467,10 +1467,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="api.js"></script>
   <script>
   (() => {
     'use strict';
 
+    const __AMS_S = window.__AMS_STATE__ || null;
     const toast = document.getElementById('toast');
     let toastTimer = null;
     const showToast = (message) => {
@@ -1479,6 +1481,9 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
     };
+    window.addEventListener('ams-api-error', (event) => {
+      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+    });
 
     /* ---------- Theme toggle (system default, two-state override) ---------- */
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
@@ -1584,74 +1589,222 @@
       oaDialog.showModal();
       document.getElementById('oa-subject').focus();
     };
-    document.querySelectorAll('[data-open-oa]').forEach((btn) => {
-      btn.addEventListener('click', () => openOa(btn.dataset.openOa || null));
-    });
     oaDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
       btn.addEventListener('click', () => oaDialog.close());
     });
     oaForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const type = (oaTypeRadios.find((r) => r.checked) || oaTypeRadios[0]).value;
-      const attachmentNote = oaFiles.length ? '，附件 ' + oaFiles.length + ' 个' : '';
+      const subjectEl = document.getElementById('oa-subject');
+      const assetEl = document.getElementById('oa-asset');
+      const dateEl = document.getElementById('oa-date');
+      const subject = subjectEl ? subjectEl.value.trim() : '';
+      const assetCode = assetEl ? assetEl.value.trim() : '';
+      const date = dateEl ? dateEl.value : '';
+      const files = oaFiles.slice();
+      oaForm.reset();
       oaFiles = [];
       renderOaFiles();
       oaDialog.close();
-      showToast('原型演示：' + type + ' 申请已提交（未连接后端' + attachmentNote + '）');
-    });
-
-    /* ---------- Demo-only links & buttons ---------- */
-    document.querySelectorAll('[data-demo]').forEach((el) => {
-      el.addEventListener('click', (event) => {
-        event.preventDefault();
-        showToast('原型演示：' + el.dataset.demo + ' 页面尚未接入');
+      if (!(window.AMS && window.AMS.enabled)) {
+        const attachmentNote = files.length ? '，附件 ' + files.length + ' 个' : '';
+        showToast('原型演示：' + type + ' 申请已提交（未连接后端' + attachmentNote + '）');
+        return;
+      }
+      showToast('正在提交「' + type + '」申请…');
+      const uploads = files.reduce((chain, file) => chain.then((list) =>
+        window.AMS.uploadFile(file).then((info) => list.concat([info])).catch((err) => {
+          throw new Error('附件「' + file.name + '」上传失败：' + (err && err.message ? err.message : '请重试'));
+        })
+      ), Promise.resolve([]));
+      uploads.then((uploaded) => window.AMS.createRequest({
+        type: type,
+        templateName: TPL_NAME_MAP[type] || type,
+        subject: subject,
+        asset: assetCode,
+        date: date,
+        attachments: uploaded,
+        applicantName: CURRENT_USER.name,
+        applicantUid: CURRENT_USER.uid,
+        applicantDept: CURRENT_USER.dept
+      }).then((ticket) => {
+        if (Array.isArray(ticketsData)) {
+          ticketsData.unshift(ticket);
+          expandedTickets.clear();
+          expandedTickets.add(ticket.id);
+          applyTicketFilter('active');
+        }
+        showToast('已提交「' + type + '」申请 · 单号 ' + ticket.id);
+      })).catch((err) => {
+        showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'));
       });
     });
 
-    /* ---------- OA tickets: filter + accordion ---------- */
-    const ticketArticles = Array.from(document.querySelectorAll('.ticket'));
+    /* ---------- 委托事件：OA 入口、演示链接（静态 + 动态渲染节点都生效） ---------- */
+    document.addEventListener('click', (event) => {
+      const oaBtn = event.target.closest('[data-open-oa]');
+      if (oaBtn) {
+        event.preventDefault();
+        openOa(oaBtn.dataset.openOa || null);
+        return;
+      }
+      const demoEl = event.target.closest('[data-demo]');
+      if (demoEl) {
+        event.preventDefault();
+        showToast('原型演示：' + demoEl.dataset.demo + ' 页面尚未接入');
+      }
+    });
+
+    /* ---------- 后端数据（员工工作台：OA 单进度 / 已申请设备 / 资产检索） ---------- */
+    const CURRENT_USER = { name: '周子健', uid: 'ou_7f3c2b9e8a41', dept: '研发中心' };
+    const TPL_NAME_MAP = { '资产借用': '资产借用申请', '资产归还': '资产归还申请', '权限申请': '权限申请', '数据查询': '数据查询申请' };
+    let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
+    const assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
+    const esc = (value) => String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
+    /* ---------- OA tickets: filter + accordion（优先由后端 OA 单渲染） ---------- */
+    const ticketListEl = document.querySelector('.ticket-list');
     const ticketFilterBtns = Array.from(document.querySelectorAll('[data-ticket-filter]'));
-    const ticketToggles = Array.from(document.querySelectorAll('[data-ticket-toggle]'));
+    let ticketFilter = 'active';
+    const expandedTickets = new Set();
+    if (ticketsData && ticketsData.length) expandedTickets.add(ticketsData[0].id);
+    const TICKET_CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg>';
+    const TICKET_CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    const TICKET_CHEVRON_SVG = '<svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+    const renderTickets = () => {
+      if (!ticketsData || !ticketListEl) return;
+      const activeCount = ticketsData.filter((t) => ((t.ticket && t.ticket.ticketStatus) || 'active') !== 'ended').length;
+      const endedCount = ticketsData.length - activeCount;
+      ticketFilterBtns.forEach((btn) => {
+        const isActiveBtn = btn.dataset.ticketFilter === 'active';
+        btn.textContent = (isActiveBtn ? '进行中 ' : '已结束 ') + (isActiveBtn ? activeCount : endedCount);
+      });
+      ticketListEl.innerHTML = ticketsData.map((t, idx) => {
+        const tk = t.ticket || {};
+        const status = tk.ticketStatus === 'ended' ? 'ended' : 'active';
+        const isOpen = expandedTickets.has(t.id);
+        const panelId = 'ticket-panel-' + (idx + 1);
+        const steps = Array.isArray(tk.steps) ? tk.steps : [];
+        const meta = Array.isArray(tk.meta) ? tk.meta : [];
+        const progress = tk.progress || {};
+        const progressText = progress.plain
+          ? esc(progress.plain)
+          : esc(progress.prefix || '当前节点：') + '<strong' + (progress.accent ? ' class="accent"' : '') + '>' + esc(progress.node || '') + '</strong>' + esc(progress.suffix || '');
+        const segbar = steps.map((s) => '<span class="seg' + (s.state === 'done' ? ' is-done' : (s.state === 'current' ? ' is-current' : '')) + '"></span>').join('');
+        const stepHtml = steps.map((s) => {
+          const state = s.state || 'todo';
+          const dot = state === 'done' ? TICKET_CHECK_SVG : (state === 'rejected' ? TICKET_CROSS_SVG : '');
+          return '<li class="step is-' + esc(state) + '">' +
+            '<span class="step-dot"' + (dot ? '' : ' aria-hidden="true"') + '>' + dot + '</span>' +
+            '<span class="step-name">' + esc(s.name) + (s.stateTag ? ' <span class="step-state">' + esc(s.stateTag) + '</span>' : '') + '</span>' +
+            '<span class="step-time">' + esc(s.time || '') + '</span>' +
+          '</li>';
+        }).join('');
+        const metaHtml = meta.map((pair) => '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>').join('');
+        const rejectHtml = tk.rejectReason ? '<p class="ticket-reject-reason"><strong>驳回意见：</strong>' + esc(tk.rejectReason) + '</p>' : '';
+        return '<article class="ticket" data-status="' + status + '" data-ticket-id="' + esc(t.id) + '"' + (status === ticketFilter ? '' : ' hidden') + '>' +
+          '<button class="ticket-head" type="button" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="' + panelId + '" data-ticket-toggle>' +
+            '<span class="ticket-main">' +
+              '<span class="ticket-title-row">' +
+                '<span class="ticket-title">' + esc(t.title) + '</span>' +
+                '<span class="type-tag">' + esc(t.type) + '</span>' +
+              '</span>' +
+              '<span class="ticket-sub"><span class="mono">' + esc(t.id) + '</span><span>·</span><span>' + esc(tk.updatedText || ('提交于 ' + (t.submitted || ''))) + '</span></span>' +
+            '</span>' +
+            '<span class="ticket-side">' +
+              '<span class="pill ' + esc(tk.pillClass || 'pill-accent') + '">' + esc(tk.pill || '审批中') + '</span>' +
+              TICKET_CHEVRON_SVG +
+            '</span>' +
+          '</button>' +
+          '<div class="ticket-progress">' +
+            '<div class="segbar" aria-hidden="true">' + segbar + '</div>' +
+            '<span class="ticket-node">' + progressText + '</span>' +
+          '</div>' +
+          '<div class="ticket-panel" id="' + panelId + '"' + (isOpen ? '' : ' hidden') + '>' +
+            '<ol class="steps">' + stepHtml + '</ol>' +
+            rejectHtml +
+            '<dl class="ticket-meta">' + metaHtml + '</dl>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    };
 
     const applyTicketFilter = (status) => {
-      ticketFilterBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.ticketFilter === status)));
-      ticketArticles.forEach((article) => {
-        article.hidden = article.dataset.status !== status;
-      });
+      ticketFilter = status === 'ended' ? 'ended' : 'active';
+      ticketFilterBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.ticketFilter === ticketFilter)));
+      if (ticketsData) {
+        renderTickets();
+      } else {
+        Array.from(document.querySelectorAll('.ticket')).forEach((article) => {
+          article.hidden = article.dataset.status !== ticketFilter;
+        });
+      }
     };
     ticketFilterBtns.forEach((btn) => {
       btn.addEventListener('click', () => applyTicketFilter(btn.dataset.ticketFilter));
     });
-
-    ticketToggles.forEach((toggle) => {
-      toggle.addEventListener('click', () => {
+    if (ticketListEl) {
+      ticketListEl.addEventListener('click', (event) => {
+        const toggle = event.target.closest('[data-ticket-toggle]');
+        if (!toggle) return;
+        const article = toggle.closest('.ticket');
+        const panel = document.getElementById(toggle.getAttribute('aria-controls'));
         const willExpand = toggle.getAttribute('aria-expanded') !== 'true';
-        ticketToggles.forEach((other) => {
-          const panel = document.getElementById(other.getAttribute('aria-controls'));
-          const expanded = other === toggle && willExpand;
-          other.setAttribute('aria-expanded', String(expanded));
-          if (panel) panel.hidden = !expanded;
-        });
+        toggle.setAttribute('aria-expanded', String(willExpand));
+        if (panel) panel.hidden = !willExpand;
+        const id = article && article.dataset.ticketId;
+        if (id) {
+          if (willExpand) expandedTickets.add(id);
+          else expandedTickets.delete(id);
+        }
       });
-    });
+    }
 
-    /* ---------- Asset search: query + category chips ---------- */
-    const assetItems = Array.from(document.querySelectorAll('.asset'));
+    /* ---------- Asset search: query + category chips（优先由后端资产渲染） ---------- */
     const assetInput = document.getElementById('asset-query');
     const assetChips = Array.from(document.querySelectorAll('[data-asset-cat]'));
     const assetCount = document.getElementById('asset-count');
     const searchEmpty = document.getElementById('search-empty');
+    const assetListEl = document.getElementById('asset-list');
     const MAX_VISIBLE = 4;
     let activeCat = 'all';
-
+    const ASSET_PILL = { '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' };
+    const assetSvg = (type) => {
+      if (type === '显示器') return '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>';
+      if (type === '测试机' || type === '投影仪') return '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>';
+      if (type === '门禁卡') return '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>';
+      if (type === '网络设备') return '<rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 7.5h.01M6 16.5h.01"/>';
+      return '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>';
+    };
+    const renderAssetSearch = () => {
+      if (!assetsData || !assetListEl) return;
+      assetListEl.innerHTML = assetsData.map((a) => {
+        const status = a.status || '在库';
+        const pillCls = ASSET_PILL[status] || 'pill';
+        const owner = (a.user && a.user !== '—') ? ('使用人 ' + a.user) : String(a.note || a.team || '—').split(/[，,]/)[0];
+        const searchText = [a.id, a.name, a.type, a.status, a.user, a.team, owner, a.note].filter(Boolean).join(' ').toLowerCase();
+        return '<li class="asset" data-cat="' + esc(a.type || '') + '" data-search="' + esc(searchText) + '">' +
+          '<span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + assetSvg(a.type) + '</svg></span>' +
+          '<div>' +
+            '<p class="asset-name">' + esc(a.name || a.id) + '</p>' +
+            '<p class="asset-meta"><span class="mono">' + esc(a.id) + '</span> · ' + esc(a.type || '—') + ' · ' + esc(owner) + '</p>' +
+          '</div>' +
+          '<span class="' + esc(pillCls) + '">' + esc(status) + '</span>' +
+        '</li>';
+      }).join('');
+    };
     const applyAssetFilter = () => {
       const query = assetInput.value.trim().toLowerCase();
-      const matched = assetItems.filter((item) => {
+      const items = Array.from(document.querySelectorAll('#asset-list .asset'));
+      const matched = items.filter((item) => {
         const catOk = activeCat === 'all' || item.dataset.cat === activeCat;
         const queryOk = !query || item.dataset.search.includes(query);
         return catOk && queryOk;
       });
-      assetItems.forEach((item) => { item.hidden = true; });
+      items.forEach((item) => { item.hidden = true; });
       matched.slice(0, MAX_VISIBLE).forEach((item) => { item.hidden = false; });
       searchEmpty.hidden = matched.length !== 0;
       if (matched.length === 0) {
@@ -1662,7 +1815,6 @@
         assetCount.textContent = '共 ' + matched.length + ' 条 · 显示前 ' + MAX_VISIBLE + ' 条';
       }
     };
-
     assetInput.addEventListener('input', applyAssetFilter);
     assetChips.forEach((chip) => {
       chip.addEventListener('click', () => {
@@ -1672,8 +1824,66 @@
       });
     });
 
-    /* ---------- Hero search button navigates to the asset search page ---------- */
+    /* ---------- 已申请使用设备（后端资产中 使用人=当前用户 的资产） ---------- */
+    const renderDevices = () => {
+      if (!assetsData) return;
+      const listEl = document.querySelector('.device-list');
+      if (!listEl) return;
+      const mine = assetsData.filter((a) => a.user === CURRENT_USER.name);
+      const dueOf = (a) => {
+        if (a.status !== '借出') return null;
+        const m = /预计\s*(\d{4}-\d{2}-\d{2})\s*归还/.exec(a.note || '');
+        if (!m) return null;
+        const diff = Math.ceil((new Date(m[1] + 'T00:00:00') - new Date()) / 86400000);
+        return diff <= 7 ? { date: m[1], days: Math.max(0, diff) } : null;
+      };
+      const iconOf = (type) => {
+        if (type === '显示器') return '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>';
+        if (type === '测试机' || type === '投影仪') return '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>';
+        return '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>';
+      };
+      let dueCount = 0;
+      listEl.innerHTML = mine.map((a) => {
+        const due = dueOf(a);
+        if (due) dueCount += 1;
+        const lastUse = Array.isArray(a.usageHistory) && a.usageHistory.length ? a.usageHistory[a.usageHistory.length - 1] : null;
+        const meta = ['<span class="mono">' + esc(a.id) + '</span>', '<span>' + esc(a.type || '—') + '</span>'];
+        if (due) {
+          const brief = String(a.note || '').replace(/[，,]?\s*预计.*$/, '').trim();
+          if (brief) meta.push('<span>' + esc(brief) + '</span>');
+          if (lastUse) meta.push('<span>' + esc(String(lastUse.time || '').slice(0, 10) + ' ' + lastUse.action) + '</span>');
+          meta.push('<span>' + esc(due.date + ' 归还') + '</span>');
+        } else if (lastUse) {
+          meta.push('<span>' + esc(String(lastUse.time || '').slice(0, 10) + ' ' + lastUse.action) + '</span>');
+        } else if (a.note && a.note !== '—') {
+          meta.push('<span>' + esc(String(a.note).split(/[，,]/)[0]) + '</span>');
+        }
+        const side = due
+          ? '<span class="pill pill-accent">即将到期 · ' + due.days + ' 天</span><button class="text-btn accent" type="button" data-open-oa="资产归还">预约归还</button>'
+          : '<span class="' + esc(ASSET_PILL[a.status] || 'pill') + '">' + esc(a.status || '—') + '</span><button class="text-btn" type="button" data-demo="设备详情">查看详情</button>';
+        const sep = '<span class="sep" aria-hidden="true">·</span>';
+        return '<li class="device' + (due ? ' is-due' : '') + '">' +
+          '<span class="device-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + iconOf(a.type) + '</svg></span>' +
+          '<div><p class="device-name">' + esc(a.name || a.id) + '</p><p class="device-meta">' + meta.join(sep) + '</p></div>' +
+          '<div class="device-side">' + side + '</div>' +
+        '</li>';
+      }).join('') || '<li class="device"><div><p class="device-name">暂无在用设备</p><p class="device-meta"><span>当前没有登记在您名下的资产</span></p></div></li>';
+      const cardMeta = document.querySelector('.card[aria-labelledby="devices-title"] .card-meta');
+      if (cardMeta) {
+        const inUse = mine.filter((a) => a.status === '使用中').length;
+        cardMeta.textContent = '共 ' + mine.length + ' 台 · 使用中 ' + inUse + ' · 即将到期 ' + dueCount;
+      }
+    };
 
+    /* ---------- Init ---------- */
+    if (ticketsData) {
+      renderTickets();
+      applyTicketFilter('active');
+    }
+    if (assetsData) {
+      renderAssetSearch();
+      renderDevices();
+    }
     applyAssetFilter();
   })();
   </script>

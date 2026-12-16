@@ -1,0 +1,922 @@
+<?php
+/**
+ * AMS·OA 数据存取层：组织成员、OA 模板与版本、审批单、资产台账与历史、配置、附件。
+ * 所有保存操作均在事务中完成，保证前端一次提交的整域数据一致落库。
+ */
+
+class Store
+{
+    const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
+    const ASSET_HISTORY_KEYS = array('modifyHistory', 'usageHistory');
+    const FIELD_TYPES = array('text', 'longText', 'number', 'currency', 'single', 'multi', 'person', 'date');
+    const ALLOWED_UPLOAD_EXT = array('jpg', 'jpeg', 'png', 'gif', 'pdf', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'txt');
+
+    /** @var PDO */
+    private $pdo;
+
+    public function __construct($pdo)
+    {
+        $this->pdo = $pdo;
+    }
+
+    /* ==================== 读取整域状态 ==================== */
+
+    public function state()
+    {
+        return array(
+            'ok' => true,
+            'members' => $this->fetchMembers(),
+            'templates' => $this->fetchTemplates(),
+            'approvals' => $this->fetchRequests(true),
+            'tickets' => $this->fetchRequests(false),
+            'assets' => $this->fetchAssets(),
+            'config' => $this->fetchConfig(),
+            'serverTime' => date('Y-m-d H:i:s'),
+        );
+    }
+
+    public function fetchMembers()
+    {
+        $rows = $this->pdo->query('SELECT id, uid, name, dept, title, status FROM members ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $roleMap = array();
+        $roleRows = $this->pdo->query('SELECT member_id, role FROM member_roles ORDER BY sort_order ASC')->fetchAll();
+        foreach ($roleRows as $rr) {
+            $roleMap[$rr['member_id']][] = $rr['role'];
+        }
+        $out = array();
+        foreach ($rows as $r) {
+            $out[] = array(
+                'name' => $r['name'],
+                'uid' => $r['uid'],
+                'dept' => $r['dept'],
+                'title' => $r['title'],
+                'roles' => isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工'),
+                'status' => $r['status'],
+            );
+        }
+        return $out;
+    }
+
+    public function fetchTemplates()
+    {
+        $rows = $this->pdo->query('SELECT * FROM oa_templates ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $out = array();
+        foreach ($rows as $r) {
+            $out[] = array(
+                'id' => $r['id'],
+                'name' => $r['name'],
+                'desc' => $r['description'],
+                'version' => $r['version'],
+                'status' => $r['status'],
+                'updated' => $r['updated_date'],
+                'fields' => ams_jdecode($r['fields_json'], array()),
+                'flow' => ams_jdecode($r['flow_json'], array()),
+            );
+        }
+        return $out;
+    }
+
+    public function fetchRequests($visibleInApprovals)
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = ? ORDER BY sort_order ASC, id DESC');
+        $stmt->execute(array($visibleInApprovals ? 1 : 0));
+        $rows = $stmt->fetchAll();
+        $logs = array();
+        $logRows = $this->pdo->query('SELECT request_id, log_time, actor, action FROM oa_request_logs ORDER BY request_id ASC, sort_order ASC, id ASC')->fetchAll();
+        foreach ($logRows as $l) {
+            $logs[$l['request_id']][] = array($l['log_time'], $l['actor'], $l['action']);
+        }
+        $out = array();
+        foreach ($rows as $r) {
+            if ($visibleInApprovals) {
+                $ap = array(
+                    'id' => $r['id'],
+                    'type' => $r['type'],
+                    'title' => $r['title'],
+                    'applicant' => $r['applicant_name'],
+                    'dept' => $r['applicant_dept'],
+                    'submitted' => $r['submitted_at'],
+                    'node' => $r['current_node'],
+                    'status' => $r['status'],
+                    'urgent' => ((int) $r['urgent'] === 1),
+                    'summary' => $r['summary'] === null ? '' : $r['summary'],
+                    'detail' => ams_jdecode($r['detail_json'], array()),
+                    'history' => isset($logs[$r['id']]) ? $logs[$r['id']] : array(),
+                );
+                if ($r['result'] !== null && $r['result'] !== '') {
+                    $ap['result'] = $r['result'];
+                }
+                $out[] = $ap;
+            } else {
+                $out[] = array(
+                    'id' => $r['id'],
+                    'type' => $r['type'],
+                    'templateName' => $r['template_name'],
+                    'title' => $r['title'],
+                    'applicant' => $r['applicant_name'],
+                    'dept' => $r['applicant_dept'],
+                    'submitted' => $r['submitted_at'],
+                    'summary' => $r['summary'] === null ? '' : $r['summary'],
+                    'status' => $r['status'],
+                    'result' => $r['result'],
+                    'currentNode' => $r['current_node'],
+                    'detail' => ams_jdecode($r['detail_json'], array()),
+                    'ticket' => ams_jdecode($r['ticket_json'], new stdClass()),
+                    'formData' => ams_jdecode($r['form_data_json'], array()),
+                    'history' => isset($logs[$r['id']]) ? $logs[$r['id']] : array(),
+                );
+            }
+        }
+        return $out;
+    }
+
+    public function fetchAssets()
+    {
+        $rows = $this->pdo->query('SELECT * FROM assets ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $hist = array();
+        $histRows = $this->pdo->query('SELECT * FROM asset_history ORDER BY asset_id ASC, kind ASC, sort_order ASC, id ASC')->fetchAll();
+        foreach ($histRows as $h) {
+            $hist[$h['asset_id']][$h['kind']][] = $h;
+        }
+        $out = array();
+        foreach ($rows as $r) {
+            $asset = array(
+                'id' => $r['id'],
+                'name' => $r['name'],
+                'status' => $r['status'],
+                'type' => $r['type'],
+                'team' => $r['team'],
+                'user' => $r['user_name'],
+                'supplier' => $r['supplier'],
+                'cost' => self::costFormat($r['cost']),
+                'serial' => $r['serial'],
+                'brand' => $r['brand'],
+                'model' => $r['model'] === null ? '' : $r['model'],
+                'inbound' => $r['inbound'],
+                'mac' => $r['mac'],
+                'note' => $r['note'] === null ? '' : $r['note'],
+            );
+            $extra = ams_jdecode($r['extra_json'], array());
+            foreach ($extra as $k => $v) {
+                if (!array_key_exists($k, $asset)) {
+                    $asset[$k] = $v;
+                }
+            }
+            $asset['modifyHistory'] = array();
+            $asset['usageHistory'] = array();
+            if (isset($hist[$r['id']]['modify'])) {
+                foreach ($hist[$r['id']]['modify'] as $h) {
+                    $asset['modifyHistory'][] = array(
+                        'time' => $h['time'],
+                        'by' => $h['actor'],
+                        'field' => $h['field_label'],
+                        'before' => $h['before_val'],
+                        'after' => $h['after_val'],
+                    );
+                }
+            }
+            if (isset($hist[$r['id']]['usage'])) {
+                foreach ($hist[$r['id']]['usage'] as $h) {
+                    $asset['usageHistory'][] = array(
+                        'time' => $h['time'],
+                        'by' => $h['actor'],
+                        'action' => $h['action'],
+                        'note' => $h['note'],
+                    );
+                }
+            }
+            $out[] = $asset;
+        }
+        return $out;
+    }
+
+    public function fetchConfig()
+    {
+        $settings = array();
+        $rows = $this->pdo->query('SELECT setting_key, value_json FROM app_settings')->fetchAll();
+        foreach ($rows as $r) {
+            $settings[$r['setting_key']] = ams_jdecode($r['value_json'], null);
+        }
+        $custom = array();
+        $crows = $this->pdo->query('SELECT * FROM asset_custom_fields ORDER BY pos ASC, field_key ASC')->fetchAll();
+        foreach ($crows as $r) {
+            $custom[] = array(
+                'key' => $r['field_key'],
+                'label' => $r['label'],
+                'type' => $r['type'],
+                'options' => ams_jdecode($r['options_json'], array()),
+                'custom' => true,
+                'pos' => (int) $r['pos'],
+            );
+        }
+        $overrides = new stdClass();
+        $orows = $this->pdo->query('SELECT * FROM asset_field_overrides ORDER BY field_key ASC')->fetchAll();
+        if (count($orows) > 0) {
+            $tmp = array();
+            foreach ($orows as $r) {
+                $tmp[$r['field_key']] = array(
+                    'label' => $r['label'],
+                    'type' => $r['type'],
+                    'options' => ams_jdecode($r['options_json'], array()),
+                );
+            }
+            $overrides = $tmp;
+        }
+        $hiddenValues = isset($settings['asset_hidden_values']) && is_array($settings['asset_hidden_values']) && count($settings['asset_hidden_values']) > 0 ? $settings['asset_hidden_values'] : new stdClass();
+        $colWidths = isset($settings['asset_col_widths']) && is_array($settings['asset_col_widths']) && count($settings['asset_col_widths']) > 0 ? $settings['asset_col_widths'] : new stdClass();
+        return array(
+            'customFields' => $custom,
+            'fieldOverrides' => $overrides,
+            'visibleFields' => array_key_exists('asset_visible_fields', $settings) ? $settings['asset_visible_fields'] : null,
+            'hiddenValues' => $hiddenValues,
+            'colWidths' => $colWidths,
+            'oaTemplates' => isset($settings['asset_requestable_templates']) && is_array($settings['asset_requestable_templates']) ? $settings['asset_requestable_templates'] : null,
+        );
+    }
+
+    /* ==================== 组织成员 ==================== */
+
+    public function saveMembers($members)
+    {
+        if (!is_array($members)) {
+            throw new ApiError('members 必须是数组');
+        }
+        $pdo = $this->pdo;
+        $pdo->beginTransaction();
+        try {
+            $keep = array();
+            $upsert = $pdo->prepare('INSERT INTO members (uid, name, dept, title, status, sort_order) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), dept = VALUES(dept), title = VALUES(title), status = VALUES(status), sort_order = VALUES(sort_order)');
+            $findId = $pdo->prepare('SELECT id FROM members WHERE uid = ?');
+            $delRoles = $pdo->prepare('DELETE FROM member_roles WHERE member_id = ?');
+            $insRole = $pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, ?)');
+            foreach ($members as $i => $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                $uid = isset($m['uid']) ? trim((string) $m['uid']) : '';
+                $name = isset($m['name']) ? trim((string) $m['name']) : '';
+                if ($uid === '' || $name === '') {
+                    throw new ApiError('成员缺少姓名或飞书 UID');
+                }
+                $roles = array();
+                if (isset($m['roles']) && is_array($m['roles'])) {
+                    foreach ($m['roles'] as $role) {
+                        $role = trim((string) $role);
+                        if ($role !== '' && !in_array($role, $roles, true)) {
+                            $roles[] = $role;
+                        }
+                    }
+                }
+                if (!in_array('员工', $roles, true)) {
+                    array_unshift($roles, '员工');
+                }
+                $status = isset($m['status']) && $m['status'] === '离职' ? '离职' : '在职';
+                $upsert->execute(array(
+                    $uid,
+                    $name,
+                    isset($m['dept']) ? (string) $m['dept'] : '',
+                    isset($m['title']) ? (string) $m['title'] : '',
+                    $status,
+                    (int) $i,
+                ));
+                $keep[$uid] = true;
+                $findId->execute(array($uid));
+                $id = (int) $findId->fetchColumn();
+                $delRoles->execute(array($id));
+                foreach ($roles as $ri => $role) {
+                    $insRole->execute(array($id, $role, $ri));
+                }
+            }
+            if (count($keep) === 0) {
+                $pdo->exec('DELETE FROM member_roles');
+                $pdo->exec('DELETE FROM members');
+            } else {
+                $placeholders = implode(',', array_fill(0, count($keep), '?'));
+                $del = $pdo->prepare('DELETE FROM members WHERE uid NOT IN (' . $placeholders . ')');
+                $del->execute(array_keys($keep));
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => count($keep));
+    }
+
+    /* ==================== OA 模板 ==================== */
+
+    public function saveTemplates($templates)
+    {
+        if (!is_array($templates)) {
+            throw new ApiError('templates 必须是数组');
+        }
+        $pdo = $this->pdo;
+        $existing = array();
+        foreach ($pdo->query('SELECT * FROM oa_templates')->fetchAll() as $r) {
+            $existing[$r['id']] = $r;
+        }
+        $pdo->beginTransaction();
+        try {
+            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, version, status, fields_json, flow_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
+            $verStmt = $pdo->prepare('INSERT INTO oa_template_versions (template_id, version, name, description, status, fields_json, flow_json, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), status = VALUES(status), published_at = NOW()');
+            $keep = array();
+            foreach ($templates as $i => $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $id = isset($t['id']) ? trim((string) $t['id']) : '';
+                if ($id === '' || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $id)) {
+                    throw new ApiError('模板 ID 不合法：' . $id);
+                }
+                $name = isset($t['name']) ? trim((string) $t['name']) : '';
+                if ($name === '') {
+                    throw new ApiError('模板名称不能为空');
+                }
+                $status = isset($t['status']) && in_array($t['status'], array('draft', 'published', 'disabled'), true) ? $t['status'] : 'draft';
+                $version = isset($t['version']) && $t['version'] !== '' ? (string) $t['version'] : 'v1.0';
+                $updated = isset($t['updated']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $t['updated']) ? (string) $t['updated'] : date('Y-m-d');
+                $desc = isset($t['desc']) ? (string) $t['desc'] : '';
+                $fields = isset($t['fields']) && is_array($t['fields']) ? $t['fields'] : array();
+                $flow = isset($t['flow']) && is_array($t['flow']) ? $t['flow'] : array();
+                $fieldsJson = ams_jencode($fields);
+                $flowJson = ams_jencode($flow);
+                $upsert->execute(array($id, $name, $desc, $version, $status, $fieldsJson, $flowJson, $updated, (int) $i));
+                $keep[$id] = true;
+                $old = isset($existing[$id]) ? $existing[$id] : null;
+                $changed = !$old
+                    || $old['status'] !== $status
+                    || $old['version'] !== $version
+                    || $old['fields_json'] !== $fieldsJson
+                    || $old['flow_json'] !== $flowJson
+                    || $old['name'] !== $name
+                    || $old['description'] !== $desc;
+                if ($status === 'published' && $changed) {
+                    $verStmt->execute(array($id, $version, $name, $desc, $status, $fieldsJson, $flowJson));
+                }
+            }
+            if (count($keep) === 0) {
+                $pdo->exec('DELETE FROM oa_templates');
+            } else {
+                $placeholders = implode(',', array_fill(0, count($keep), '?'));
+                $del = $pdo->prepare('DELETE FROM oa_templates WHERE id NOT IN (' . $placeholders . ')');
+                $del->execute(array_keys($keep));
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => count($keep));
+    }
+
+    /* ==================== 我的审批（管理员视角） ==================== */
+
+    public function saveApprovals($approvals)
+    {
+        if (!is_array($approvals)) {
+            throw new ApiError('approvals 必须是数组');
+        }
+        $pdo = $this->pdo;
+        $memberUidByName = array();
+        foreach ($this->fetchMembers() as $m) {
+            $memberUidByName[$m['name']] = $m['uid'];
+        }
+        $pdo->beginTransaction();
+        try {
+            $upsert = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE type = VALUES(type), title = VALUES(title), applicant_name = VALUES(applicant_name), applicant_dept = VALUES(applicant_dept), summary = VALUES(summary), status = VALUES(status), result = VALUES(result), urgent = VALUES(urgent), current_node = VALUES(current_node), submitted_at = VALUES(submitted_at), detail_json = VALUES(detail_json), sort_order = VALUES(sort_order)');
+            $delLogs = $pdo->prepare('DELETE FROM oa_request_logs WHERE request_id = ?');
+            $insLog = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
+            $count = 0;
+            foreach ($approvals as $i => $ap) {
+                if (!is_array($ap)) {
+                    continue;
+                }
+                $id = isset($ap['id']) ? trim((string) $ap['id']) : '';
+                if ($id === '') {
+                    throw new ApiError('审批单缺少编号');
+                }
+                $applicant = isset($ap['applicant']) ? (string) $ap['applicant'] : '';
+                $status = isset($ap['status']) && $ap['status'] === 'processed' ? 'processed' : 'pending';
+                $result = isset($ap['result']) && $ap['result'] !== '' && $ap['result'] !== null ? (string) $ap['result'] : null;
+                $urgent = !empty($ap['urgent']) ? 1 : 0;
+                $type = isset($ap['type']) ? (string) $ap['type'] : '';
+                $detail = isset($ap['detail']) && is_array($ap['detail']) ? $ap['detail'] : array();
+                $upsert->execute(array(
+                    $id,
+                    $type,
+                    $type,
+                    isset($ap['title']) ? (string) $ap['title'] : '',
+                    $applicant,
+                    isset($memberUidByName[$applicant]) ? $memberUidByName[$applicant] : '',
+                    isset($ap['dept']) ? (string) $ap['dept'] : '',
+                    isset($ap['summary']) ? (string) $ap['summary'] : '',
+                    $status,
+                    $result,
+                    $urgent,
+                    isset($ap['node']) ? (string) $ap['node'] : '',
+                    isset($ap['submitted']) ? (string) $ap['submitted'] : '',
+                    ams_jencode($detail),
+                    (int) $i,
+                ));
+                $delLogs->execute(array($id));
+                $history = isset($ap['history']) && is_array($ap['history']) ? $ap['history'] : array();
+                foreach ($history as $hi => $h) {
+                    if (!is_array($h)) {
+                        continue;
+                    }
+                    $insLog->execute(array(
+                        $id,
+                        isset($h[0]) ? (string) $h[0] : '',
+                        isset($h[1]) ? (string) $h[1] : '',
+                        isset($h[2]) ? (string) $h[2] : '',
+                        (int) $hi,
+                    ));
+                }
+                $count++;
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => $count);
+    }
+
+    /* ==================== 资产台账 ==================== */
+
+    public function saveAssets($assets)
+    {
+        if (!is_array($assets)) {
+            throw new ApiError('assets 必须是数组');
+        }
+        if (count($assets) > 5000) {
+            throw new ApiError('单次提交资产数量过多');
+        }
+        $pdo = $this->pdo;
+        $pdo->beginTransaction();
+        try {
+            $upsert = $pdo->prepare('INSERT INTO assets (id, name, status, type, team, user_name, supplier, cost, serial, brand, model, inbound, mac, note, extra_json, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), status = VALUES(status), type = VALUES(type), team = VALUES(team), user_name = VALUES(user_name), supplier = VALUES(supplier), cost = VALUES(cost), serial = VALUES(serial), brand = VALUES(brand), model = VALUES(model), inbound = VALUES(inbound), mac = VALUES(mac), note = VALUES(note), extra_json = VALUES(extra_json), sort_order = VALUES(sort_order)');
+            $delHist = $pdo->prepare('DELETE FROM asset_history WHERE asset_id = ?');
+            $insHist = $pdo->prepare('INSERT INTO asset_history (asset_id, kind, time, actor, field_label, before_val, after_val, action, note, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+            $keep = array();
+            foreach ($assets as $i => $a) {
+                if (!is_array($a)) {
+                    continue;
+                }
+                $id = isset($a['id']) ? trim((string) $a['id']) : '';
+                if ($id === '') {
+                    throw new ApiError('资产编号不能为空');
+                }
+                $keep[$id] = true;
+                $extra = array();
+                foreach ($a as $k => $v) {
+                    if (in_array($k, self::ASSET_BUILTIN, true) || in_array($k, self::ASSET_HISTORY_KEYS, true)) {
+                        continue;
+                    }
+                    if (strpos($k, '__') === 0) {
+                        continue;
+                    }
+                    $extra[$k] = $v;
+                }
+                $extraJson = count($extra) > 0 ? ams_jencode($extra) : null;
+                $upsert->execute(array(
+                    $id,
+                    isset($a['name']) ? (string) $a['name'] : '',
+                    isset($a['status']) ? (string) $a['status'] : '',
+                    isset($a['type']) ? (string) $a['type'] : '',
+                    isset($a['team']) ? (string) $a['team'] : '',
+                    isset($a['user']) ? (string) $a['user'] : '',
+                    isset($a['supplier']) ? (string) $a['supplier'] : '',
+                    self::costParse(isset($a['cost']) ? $a['cost'] : null),
+                    isset($a['serial']) ? (string) $a['serial'] : '',
+                    isset($a['brand']) ? (string) $a['brand'] : '',
+                    isset($a['model']) ? (string) $a['model'] : '',
+                    isset($a['inbound']) ? (string) $a['inbound'] : '',
+                    isset($a['mac']) ? (string) $a['mac'] : '',
+                    isset($a['note']) ? (string) $a['note'] : '',
+                    $extraJson,
+                    (int) $i,
+                ));
+                $delHist->execute(array($id));
+                $modify = isset($a['modifyHistory']) && is_array($a['modifyHistory']) ? $a['modifyHistory'] : array();
+                foreach ($modify as $mi => $m) {
+                    if (!is_array($m)) {
+                        continue;
+                    }
+                    $insHist->execute(array(
+                        $id,
+                        'modify',
+                        isset($m['time']) ? (string) $m['time'] : '',
+                        isset($m['by']) ? (string) $m['by'] : '',
+                        isset($m['field']) ? (string) $m['field'] : '',
+                        isset($m['before']) ? (string) $m['before'] : '',
+                        isset($m['after']) ? (string) $m['after'] : '',
+                        '',
+                        null,
+                        (int) $mi,
+                    ));
+                }
+                $usage = isset($a['usageHistory']) && is_array($a['usageHistory']) ? $a['usageHistory'] : array();
+                foreach ($usage as $ui => $u) {
+                    if (!is_array($u)) {
+                        continue;
+                    }
+                    $insHist->execute(array(
+                        $id,
+                        'usage',
+                        isset($u['time']) ? (string) $u['time'] : '',
+                        isset($u['by']) ? (string) $u['by'] : '',
+                        '',
+                        null,
+                        null,
+                        isset($u['action']) ? (string) $u['action'] : '',
+                        isset($u['note']) && $u['note'] !== null ? (string) $u['note'] : null,
+                        (int) $ui,
+                    ));
+                }
+            }
+            if (count($keep) === 0) {
+                $pdo->exec('DELETE FROM asset_history');
+                $pdo->exec('DELETE FROM assets');
+            } else {
+                $placeholders = implode(',', array_fill(0, count($keep), '?'));
+                $pdo->prepare('DELETE FROM assets WHERE id NOT IN (' . $placeholders . ')')->execute(array_keys($keep));
+                $pdo->prepare('DELETE FROM asset_history WHERE asset_id NOT IN (' . $placeholders . ')')->execute(array_keys($keep));
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => count($keep));
+    }
+
+    /* ==================== 资产配置 ==================== */
+
+    public function saveConfig($config)
+    {
+        if (!is_array($config)) {
+            throw new ApiError('config 必须是对象');
+        }
+        $pdo = $this->pdo;
+        $map = array(
+            'visibleFields' => 'asset_visible_fields',
+            'hiddenValues' => 'asset_hidden_values',
+            'colWidths' => 'asset_col_widths',
+            'oaTemplates' => 'asset_requestable_templates',
+        );
+        $pdo->beginTransaction();
+        try {
+            $setStmt = $pdo->prepare('INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE value_json = VALUES(value_json)');
+            foreach ($map as $field => $key) {
+                if (array_key_exists($field, $config)) {
+                    $val = $config[$field];
+                    $isMap = ($field === 'hiddenValues' || $field === 'colWidths');
+                    $json = ($isMap && (empty($val) || !is_array($val))) ? '{}' : ams_jencode($val);
+                    $setStmt->execute(array($key, $json));
+                }
+            }
+            if (array_key_exists('customFields', $config)) {
+                $list = is_array($config['customFields']) ? $config['customFields'] : array();
+                $pdo->exec('DELETE FROM asset_custom_fields');
+                $ins = $pdo->prepare('INSERT INTO asset_custom_fields (field_key, label, type, options_json, pos) VALUES (?, ?, ?, ?, ?)');
+                foreach ($list as $i => $f) {
+                    if (!is_array($f)) {
+                        continue;
+                    }
+                    $key = isset($f['key']) ? trim((string) $f['key']) : '';
+                    if ($key === '' || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $key)) {
+                        throw new ApiError('自定义列 key 不合法：' . $key);
+                    }
+                    $type = isset($f['type']) && in_array($f['type'], self::FIELD_TYPES, true) ? $f['type'] : 'text';
+                    $label = isset($f['label']) && trim((string) $f['label']) !== '' ? trim((string) $f['label']) : $key;
+                    $options = isset($f['options']) && is_array($f['options']) ? array_values($f['options']) : array();
+                    $pos = isset($f['pos']) && is_numeric($f['pos']) ? (int) $f['pos'] : (int) $i;
+                    $ins->execute(array($key, $label, $type, ams_jencode($options), $pos));
+                }
+            }
+            if (array_key_exists('fieldOverrides', $config)) {
+                $overrides = is_array($config['fieldOverrides']) ? $config['fieldOverrides'] : array();
+                $pdo->exec('DELETE FROM asset_field_overrides');
+                $ins = $pdo->prepare('INSERT INTO asset_field_overrides (field_key, label, type, options_json) VALUES (?, ?, ?, ?)');
+                foreach ($overrides as $key => $o) {
+                    if (!is_array($o) || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', (string) $key)) {
+                        continue;
+                    }
+                    $label = isset($o['label']) && trim((string) $o['label']) !== '' ? trim((string) $o['label']) : (string) $key;
+                    $type = isset($o['type']) && in_array($o['type'], self::FIELD_TYPES, true) ? $o['type'] : 'text';
+                    $options = isset($o['options']) && is_array($o['options']) ? array_values($o['options']) : array();
+                    $ins->execute(array((string) $key, $label, $type, ams_jencode($options)));
+                }
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => true);
+    }
+
+    /* ==================== 员工发起 OA 申请 ==================== */
+
+    public function createRequest($input)
+    {
+        if (!is_array($input)) {
+            throw new ApiError('参数不合法');
+        }
+        $pdo = $this->pdo;
+        $type = isset($input['type']) ? trim((string) $input['type']) : '资产借用';
+        if ($type === '') {
+            $type = '资产借用';
+        }
+        $templateName = isset($input['templateName']) && trim((string) $input['templateName']) !== '' ? trim((string) $input['templateName']) : $type;
+        $subject = isset($input['subject']) ? trim((string) $input['subject']) : '';
+        $assetCode = isset($input['asset']) ? trim((string) $input['asset']) : '';
+        $date = isset($input['date']) ? trim((string) $input['date']) : '';
+        $applicantName = isset($input['applicantName']) && trim((string) $input['applicantName']) !== '' ? trim((string) $input['applicantName']) : '周子健';
+        $applicantUid = isset($input['applicantUid']) ? trim((string) $input['applicantUid']) : 'ou_7f3c2b9e8a41';
+        $applicantDept = isset($input['applicantDept']) ? trim((string) $input['applicantDept']) : '研发中心';
+        $attachments = isset($input['attachments']) && is_array($input['attachments']) ? $input['attachments'] : array();
+        $now = date('Y-m-d H:i');
+        $today = date('Ymd');
+
+        // 关联模板（按模板名称匹配，未命中时按类型名匹配）
+        $tplId = null;
+        $tplStmt = $pdo->prepare('SELECT id, name, flow_json FROM oa_templates WHERE name = ? LIMIT 1');
+        foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
+            $tplStmt->execute(array($candidate));
+            $tpl = $tplStmt->fetch();
+            if ($tpl) {
+                $tplId = $tpl['id'];
+                break;
+            }
+        }
+
+        $pdo->beginTransaction();
+        try {
+            // 生成 OA 单号：OA-YYYYMMDD-XXXX
+            $seqStmt = $pdo->prepare('SELECT id FROM oa_requests WHERE id LIKE ?');
+            $seqStmt->execute(array('OA-' . $today . '-%'));
+            $maxSeq = 0;
+            foreach ($seqStmt->fetchAll(PDO::FETCH_COLUMN) as $existingId) {
+                $parts = explode('-', $existingId);
+                $tail = (int) end($parts);
+                if ($tail > $maxSeq) {
+                    $maxSeq = $tail;
+                }
+            }
+            $requestId = 'OA-' . $today . '-' . str_pad((string) ($maxSeq + 1), 4, '0', STR_PAD_LEFT);
+
+            $shortSubject = $subject !== '' ? preg_replace('/\s+/u', ' ', $subject) : '';
+            if ($shortSubject !== '' && function_exists('mb_substr')) {
+                $shortSubject = mb_substr($shortSubject, 0, 24, 'UTF-8');
+            } elseif ($shortSubject !== '') {
+                $shortSubject = substr($shortSubject, 0, 48);
+            }
+            $title = isset($input['title']) && trim((string) $input['title']) !== ''
+                ? trim((string) $input['title'])
+                : ($type . '申请' . ($shortSubject !== '' ? ' · ' . $shortSubject : ($assetCode !== '' ? ' · ' . $assetCode : '')));
+            $summary = $subject !== '' ? $subject : ($type . '申请');
+
+            $detail = array(
+                array('申请类型', $type),
+                array('关联资产', $assetCode !== '' ? $assetCode : '—'),
+                array('期望日期', $date !== '' ? $date : '—'),
+                array('申请说明', $subject !== '' ? $subject : '—'),
+            );
+
+            $shortTime = date('m-d H:i');
+            $progress = array(
+                'prefix' => '当前节点：',
+                'node' => '负责人审批',
+                'accent' => false,
+                'suffix' => ' · 进度 2 / 4',
+            );
+            $steps = array(
+                array('name' => '提交申请', 'state' => 'done', 'time' => $shortTime),
+                array('name' => '负责人审批', 'state' => 'current', 'time' => '待 李明 处理', 'stateTag' => '进行中'),
+                array('name' => '资产执行', 'state' => 'todo', 'time' => '待处理'),
+                array('name' => '归档完成', 'state' => 'todo', 'time' => '待处理'),
+            );
+            $meta = array(
+                array('申请人', $applicantName),
+                array('审批人', '李明 · 部门负责人'),
+                array('提交时间', $now),
+            );
+            if ($assetCode !== '') {
+                $meta[] = array('关联资产', $assetCode);
+            }
+            if ($date !== '') {
+                $meta[] = array('期望日期', $date);
+            }
+            $ticket = array(
+                'updatedText' => '更新于 ' . $shortTime,
+                'ticketStatus' => 'active',
+                'pill' => '审批中',
+                'pillClass' => 'pill-accent',
+                'progress' => $progress,
+                'steps' => $steps,
+                'meta' => $meta,
+                'rejectReason' => null,
+                'attachments' => $attachments,
+            );
+
+            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?, ?, ?, ?, 0, 0)');
+            $ins->execute(array(
+                $requestId,
+                $tplId,
+                $templateName,
+                $type,
+                $title,
+                $applicantName,
+                $applicantUid,
+                $applicantDept,
+                $summary,
+                'pending',
+                '负责人审批',
+                $now,
+                ams_jencode($detail),
+                ams_jencode(array('subject' => $subject, 'asset' => $assetCode, 'date' => $date)),
+                ams_jencode($ticket),
+            ));
+            $log = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, 0)');
+            $log->execute(array($requestId, $now, $applicantName, '提交申请'));
+            if (count($attachments) > 0) {
+                $bind = $pdo->prepare('UPDATE attachments SET request_id = ? WHERE id = ?');
+                foreach ($attachments as $att) {
+                    if (is_array($att) && isset($att['id'])) {
+                        $bind->execute(array($requestId, (string) $att['id']));
+                    }
+                }
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        foreach ($this->fetchRequests(false) as $row) {
+            if ($row['id'] === $requestId) {
+                return $row;
+            }
+        }
+        return array('id' => $requestId);
+    }
+
+    /* ==================== 员工个人 OA 单（种子/同步用） ==================== */
+
+    public function saveTickets($tickets)
+    {
+        if (!is_array($tickets)) {
+            throw new ApiError('tickets 必须是数组');
+        }
+        $pdo = $this->pdo;
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec('DELETE FROM oa_request_logs WHERE request_id IN (SELECT id FROM oa_requests WHERE visible_in_approvals = 0)');
+            $pdo->exec('DELETE FROM oa_requests WHERE visible_in_approvals = 0');
+            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?)');
+            $log = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
+            foreach ($tickets as $i => $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $id = isset($t['id']) ? trim((string) $t['id']) : '';
+                if ($id === '') {
+                    continue;
+                }
+                $type = isset($t['type']) ? (string) $t['type'] : '';
+                $ticket = isset($t['ticket']) && is_array($t['ticket']) ? $t['ticket'] : array();
+                $status = isset($t['status']) ? (string) $t['status'] : 'pending';
+                $result = isset($t['result']) ? $t['result'] : null;
+                $ins->execute(array(
+                    $id,
+                    isset($t['templateName']) ? (string) $t['templateName'] : $type,
+                    $type,
+                    isset($t['title']) ? (string) $t['title'] : '',
+                    isset($t['applicant']) ? (string) $t['applicant'] : '',
+                    isset($t['applicantUid']) ? (string) $t['applicantUid'] : '',
+                    isset($t['dept']) ? (string) $t['dept'] : '',
+                    isset($t['summary']) ? (string) $t['summary'] : '',
+                    $status,
+                    $result,
+                    isset($t['currentNode']) ? (string) $t['currentNode'] : '',
+                    isset($t['submitted']) ? (string) $t['submitted'] : '',
+                    ams_jencode(isset($t['detail']) && is_array($t['detail']) ? $t['detail'] : array()),
+                    ams_jencode(isset($t['formData']) && is_array($t['formData']) ? $t['formData'] : array()),
+                    ams_jencode($ticket),
+                    (int) $i,
+                ));
+                $history = isset($t['history']) && is_array($t['history']) ? $t['history'] : array();
+                foreach ($history as $hi => $h) {
+                    if (!is_array($h)) {
+                        continue;
+                    }
+                    $log->execute(array(
+                        $id,
+                        isset($h[0]) ? (string) $h[0] : '',
+                        isset($h[1]) ? (string) $h[1] : '',
+                        isset($h[2]) ? (string) $h[2] : '',
+                        (int) $hi,
+                    ));
+                }
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return array('saved' => count($tickets));
+    }
+
+    /* ==================== 附件 ==================== */
+
+    public function saveAttachment($file)
+    {
+        if (!is_array($file) || !isset($file['tmp_name']) || $file['error'] !== UPLOAD_ERR_OK) {
+            throw new ApiError('未收到上传文件或上传失败');
+        }
+        $cfg = ams_config();
+        $size = isset($file['size']) ? (int) $file['size'] : 0;
+        if ($size <= 0 || $size > $cfg['max_upload_bytes']) {
+            throw new ApiError('文件大小超出限制（单个文件不超过 20MB）');
+        }
+        $original = isset($file['name']) ? (string) $file['name'] : 'file';
+        $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+        if ($ext === '' || !in_array($ext, self::ALLOWED_UPLOAD_EXT, true)) {
+            throw new ApiError('不支持的文件类型：' . $ext);
+        }
+        $dir = $cfg['upload_dir'];
+        if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+            throw new ApiError('无法创建上传目录，请检查服务器写权限', 500);
+        }
+        $id = 'att_' . bin2hex(random_bytes(8));
+        $stored = $id . '.' . $ext;
+        $dest = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . $stored;
+        if (!move_uploaded_file($file['tmp_name'], $dest)) {
+            throw new ApiError('文件保存失败，请检查服务器写权限', 500);
+        }
+        $mime = isset($file['type']) ? (string) $file['type'] : '';
+        $pdo = $this->pdo;
+        $ins = $pdo->prepare('INSERT INTO attachments (id, request_id, original_name, stored_name, mime_type, size_bytes) VALUES (?, NULL, ?, ?, ?, ?)');
+        $ins->execute(array($id, $original, $stored, $mime, $size));
+        return array(
+            'id' => $id,
+            'name' => $original,
+            'size' => $size,
+            'mime' => $mime,
+            'url' => 'backend/index.php?action=uploads.get&id=' . $id,
+        );
+    }
+
+    public function getAttachment($id)
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM attachments WHERE id = ?');
+        $stmt->execute(array((string) $id));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('附件不存在', 404);
+        }
+        $cfg = ams_config();
+        $path = rtrim($cfg['upload_dir'], '/\\') . DIRECTORY_SEPARATOR . $row['stored_name'];
+        if (!is_file($path)) {
+            throw new ApiError('附件文件已丢失', 404);
+        }
+        if (!headers_sent()) {
+            header('Content-Type: ' . ($row['mime_type'] !== '' ? $row['mime_type'] : 'application/octet-stream'));
+            header('Content-Length: ' . filesize($path));
+            header('Content-Disposition: attachment; filename="' . rawurlencode($row['original_name']) . '"');
+            header('Cache-Control: private, max-age=3600');
+        }
+        readfile($path);
+        exit;
+    }
+
+    /* ==================== 工具函数 ==================== */
+
+    public static function costParse($value)
+    {
+        if ($value === null) {
+            return null;
+        }
+        $s = trim((string) $value);
+        if ($s === '' || $s === '—') {
+            return null;
+        }
+        $num = preg_replace('/[^0-9.\-]/', '', $s);
+        if ($num === '' || $num === '-' || $num === '.' || !is_numeric($num)) {
+            return null;
+        }
+        return round((float) $num, 2);
+    }
+
+    public static function costFormat($value)
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        $n = (float) $value;
+        $decimals = abs($n - round($n)) < 0.005 ? 0 : 2;
+        return '¥' . number_format($n, $decimals, '.', ',');
+    }
+}
