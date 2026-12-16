@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') || 'light dark';
+    } catch (e) {}
+  </script>
+  <title>资产检索 · AMS·OA 工作台</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+      --paper: light-dark(#f5f5f5, #20242f);
+      --surface: light-dark(#ffffff, #2a2f3d);
+      --surface-2: light-dark(#f9f9f8, #323849);
+      --ink: light-dark(#2d3142, #f5f5f5);
+      --muted: light-dark(#4f5d75, #c3c6d1);
+      --soft: light-dark(#63708a, #98a2b8);
+      --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
+      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --accent: light-dark(#bf4520, #f08a59);
+      --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
+      --on-accent: light-dark(#ffffff, #1c2029);
+      --link: light-dark(#2e5aa8, #8fb2e8);
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ul, ol { list-style: none; }
+    a { color: inherit; }
+
+    :where(a, button, input, textarea, select, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 6px;
+      font-size: 13px;
+      text-decoration: none;
+      transform: translateY(-200%);
+    }
+    .skip-link:focus { transform: none; }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* ---------- App header ---------- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      min-height: 64px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand span { color: var(--accent); margin: 0 2px; }
+    .crumb { color: var(--rule-solid); font-size: 18px; }
+    .crumb-current { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .header-spacer { flex: 1 1 auto; }
+    .header-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+      flex: none;
+    }
+    .mode-switch a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .mode-switch a:hover { color: var(--ink); }
+    .mode-switch a[aria-current="page"] {
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 500;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color .15s ease, color .15s ease, background-color .15s ease;
+    }
+    .back-link:hover { border-color: var(--ink); color: var(--ink); background: var(--surface); }
+    .back-link svg { width: 14px; height: 14px; }
+
+    .feishu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .feishu-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+
+    .icon-btn {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .icon-btn:hover { border-color: var(--ink); background: var(--surface); }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .theme-icon.moon { display: none; }
+    .theme-label-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.sun { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.moon { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.sun { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.moon { display: inline; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-light { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-dark { display: inline; }
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 12px;
+      border-left: 1px solid var(--rule);
+      min-width: 0;
+    }
+    .avatar {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .user-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .user-uid { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); white-space: nowrap; }
+
+    /* ---------- Layout ---------- */
+    .wrap {
+      max-width: none;
+      margin: 0;
+      padding: 22px 32px 40px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 8px;
+    }
+
+    /* ---------- Merged search + sheet card ---------- */
+    .sheet-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      padding: 14px 20px;
+    }
+    .search-field { position: relative; flex: 1 1 320px; min-width: 220px; max-width: 560px; }
+    .search-field > svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      color: var(--soft);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px 0 38px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 13.5px;
+      transition: border-color .15s ease;
+    }
+    .search-input:hover { border-color: var(--muted); }
+    .search-input::placeholder { color: var(--soft); }
+    .sheet-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 4px 12px;
+      margin-left: auto;
+      font-size: 12.5px;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .sheet-count { font-size: 12.5px; color: var(--soft); }
+    .sheet-hint { font-size: 12px; color: var(--soft); }
+
+    .fields-bar {
+      padding: 10px 20px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+    }
+    .fields-bar-label { font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .field-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+    .field-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.65;
+      white-space: nowrap;
+    }
+
+    /* ---------- Results: Excel-like sheet ---------- */
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn svg { width: 16px; height: 16px; flex: none; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+    .btn-sm { min-height: 32px; padding: 4px 11px; font-size: 12px; border-radius: 7px; }
+    .btn-sm svg { width: 14px; height: 14px; }
+
+    .sheet-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100vh - 120px);
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      padding: 10px 20px;
+      border-top: 1px solid var(--rule);
+      background: var(--surface-2);
+    }
+    .filter-bar[hidden] { display: none; }
+    .filter-bar-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--soft);
+      white-space: nowrap;
+    }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+    .filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 1px 3px 1px 10px;
+      border: 1px solid var(--accent);
+      border-radius: 999px;
+      background: var(--accent-tint);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.7;
+      max-width: 100%;
+    }
+    .filter-chip strong { font-weight: 600; white-space: nowrap; }
+    .filter-chip .chip-val {
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 240px;
+    }
+    .filter-chip-x {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .filter-chip-x:hover { background: var(--accent); color: var(--on-accent); }
+
+    .sheet-scroll {
+      overflow: auto;
+      max-height: none;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      scrollbar-width: thin;
+      flex: 1 1 auto;
+    }
+    .sheet-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .sheet {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: 100%;
+      -webkit-user-select: none;
+      user-select: none;
+      min-width: 100%;
+      font-size: 13px;
+    }
+    .sheet th, .sheet td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      text-align: left;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .sheet th:last-child, .sheet td:last-child { border-right: 0; }
+    .sheet tbody tr:last-child td { border-bottom: 0; }
+    .sheet td { background: var(--surface); }
+    .sheet thead th {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      padding: 0;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--rule-solid);
+      font-weight: 500;
+    }
+    .sheet th.is-sticky, .sheet td.is-sticky {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+    }
+    .sheet thead th.is-sticky { z-index: 4; }
+    .sheet tbody tr:hover td { background: light-dark(#f2f3f6, #2f3547); }
+    .sheet.has-col-widths { table-layout: fixed; min-width: 100%; }
+    .sheet.has-col-widths td { overflow: hidden; text-overflow: ellipsis; }
+    .sheet.has-col-widths td.cell-wrap-td { white-space: normal; overflow: visible; }
+    .sheet.has-col-widths .cell-wrap { min-width: 0; max-width: none; }
+
+    .th-inner {
+      display: flex;
+      align-items: center;
+      gap: 1px;
+      padding: 4px 2px 4px 10px;
+      min-height: 38px;
+    }
+    .sheet th.is-right .th-inner { justify-content: flex-end; padding-left: 2px; padding-right: 10px; }
+    .sheet th.is-right .th-sort { flex-direction: row-reverse; }
+    .th-sort {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 0;
+      background: transparent;
+      padding: 4px 2px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      border-radius: 4px;
+    }
+    .th-sort:hover { color: var(--accent); }
+    .th-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sort-ind {
+      display: inline-block;
+      width: 11px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      line-height: 1;
+      text-align: center;
+      color: var(--accent);
+    }
+    .th-filter {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .th-filter svg { width: 13px; height: 13px; }
+    .th-filter:hover { border-color: var(--rule-solid); color: var(--ink); background: var(--surface); }
+    .th-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .th-filter.is-active { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .th-filter.is-open { border-color: var(--ink); background: var(--surface); color: var(--ink); }
+
+    .cell-id { font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); }
+    .cell-mono { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+    .cell-cost { font-family: var(--font-mono); font-size: 12px; color: var(--ink); }
+    .sheet td.is-right { text-align: right; }
+    .cell-muted { color: var(--soft); }
+    .cell-masked { color: var(--soft); border-bottom: 1px dashed var(--rule-solid); }
+    .sheet td.cell-wrap-td { white-space: normal; }
+    .cell-wrap { display: block; min-width: 150px; max-width: 200px; line-height: 1.5; overflow-wrap: anywhere; }
+
+    .sheet th.is-sticky-right, .sheet td.is-sticky-right {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      border-left: 1px solid var(--rule);
+    }
+    .sheet thead th.is-sticky-right { z-index: 4; }
+    .sheet td.is-actions { text-align: center; white-space: nowrap; }
+    .sheet td.is-actions .btn-sm { padding: 3px 10px; }
+
+    /* Context menu */
+    .ctx-menu {
+      position: fixed;
+      z-index: 90;
+      min-width: 176px;
+      padding: 5px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 9px;
+      box-shadow: 0 12px 30px rgba(20, 23, 32, 0.22);
+    }
+    .ctx-menu[hidden] { display: none; }
+    .ctx-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      text-align: left;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .ctx-item:hover, .ctx-item:focus-visible { background: var(--surface-2); outline: none; }
+    .ctx-item.is-danger { color: var(--accent); }
+    .ctx-item.is-danger:hover { background: var(--accent-tint); }
+    .ctx-sep { height: 1px; margin: 5px 4px; background: var(--rule); }
+    .ctx-head {
+      padding: 5px 10px 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--soft);
+      white-space: nowrap;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Excel-like selection + grid status */
+    .sheet td.is-sel { background: color-mix(in srgb, var(--accent) 10%, var(--surface)) !important; }
+    .sheet td.is-sel-anchor { box-shadow: inset 0 0 0 2px var(--accent); }
+    .sheet td[data-sheet-cell] { cursor: cell; }
+    .col-letter {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--soft);
+      margin-right: 2px;
+    }
+    .name-box {
+      display: inline-flex;
+      align-items: center;
+      min-width: 64px;
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 7px;
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      justify-content: center;
+    }
+    .grid-status { font-size: 12px; color: var(--soft); white-space: nowrap; }
+
+    /* ---------- Request dialog ---------- */
+    .req-dialog {
+      width: min(480px, calc(100vw - 32px));
+      margin: auto;
+      border: 1px solid var(--rule-solid);
+      border-radius: 12px;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .req-dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
+    .req-body { padding: 22px 24px 20px; }
+    .req-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
+    .req-head h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.8rem; line-height: 1.15; letter-spacing: -0.01em; }
+    .req-head .eyebrow { margin-bottom: 4px; }
+    .req-asset { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); margin-bottom: 12px; font-size: 13px; }
+    .req-asset .mono { font-size: 11.5px; color: var(--soft); }
+    .req-tpls { display: grid; gap: 6px; }
+    .req-tpl {
+      display: flex; align-items: center; gap: 9px; padding: 8px 11px;
+      border: 1px solid var(--rule); border-radius: 8px; background: var(--surface);
+      font-size: 13px; cursor: pointer;
+    }
+    .req-tpl:hover { border-color: var(--rule-solid); }
+    .req-tpl:has(input:checked) { border-color: var(--ink); background: var(--surface-2); }
+    .req-tpl input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .req-empty { font-size: 12.5px; color: var(--soft); padding: 8px 0; }
+    .req-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); }
+
+    .sheet-empty-row td {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--soft);
+      white-space: normal;
+      border-right: 0;
+      background: var(--surface);
+    }
+    .sheet-empty-row strong { display: block; color: var(--ink); font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
+    .sheet-empty-row .btn { margin-top: 12px; }
+
+    .sheet-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding: 11px 20px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-solid);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.65;
+      white-space: nowrap;
+    }
+    .pill-accent { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .pill-dashed { border-color: var(--accent); border-style: dashed; color: var(--accent); }
+    .pill-ok { border-color: var(--rule-solid); background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+    .pill-done { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+    .pill-muted { border-color: var(--rule-solid); color: var(--soft); }
+
+    /* ---------- Column filter panel ---------- */
+    .filter-panel {
+      position: fixed;
+      z-index: 70;
+      width: 268px;
+      padding: 12px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(20, 23, 32, 0.18);
+    }
+    .filter-panel[hidden] { display: none; }
+    .filter-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .filter-panel-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .filter-close {
+      flex: none;
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-close:hover { background: var(--surface); color: var(--ink); }
+    .filter-search {
+      width: 100%;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+    .filter-search:hover { border-color: var(--muted); }
+    .filter-search::placeholder { color: var(--soft); }
+    .filter-all {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--rule);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      margin-bottom: 2px;
+    }
+    .filter-values { max-height: 210px; overflow: auto; padding: 2px 0; scrollbar-width: thin; }
+    .filter-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .filter-value:hover { background: var(--surface-2); }
+    .filter-value input, .filter-all input {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .filter-value .value-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filter-value .value-count { flex: none; font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); }
+    .filter-empty { padding: 12px 6px; font-size: 12px; color: var(--soft); text-align: center; }
+    .filter-empty[hidden] { display: none; }
+    .filter-panel-foot {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+    }
+    .filter-panel-foot .spacer { flex: 1 1 auto; }
+    .link-btn {
+      border: 0;
+      background: none;
+      padding: 4px 2px;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .link-btn:hover { color: var(--accent); }
+    .link-btn:disabled { opacity: 0.4; cursor: not-allowed; text-decoration: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 80;
+      max-width: min(520px, calc(100vw - 32px));
+      padding: 11px 16px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .toast[hidden] { display: none; }
+
+    /* ---------- Footer ---------- */
+    .page-foot {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 20px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 760px) {
+      .wrap { padding: 24px 16px 32px; }
+      .header-inner { padding: 0 16px; gap: 8px; }
+      .crumb, .crumb-current, .feishu-badge, .back-link { display: none; }
+      .mode-switch a { padding: 3px 8px; font-size: 11.5px; }
+      .user-chip { padding-left: 8px; }
+      .user-text { display: none; }
+      .sheet-top, .fields-bar, .filter-bar, .sheet-foot { padding-left: 16px; padding-right: 16px; }
+      .sheet-hint { display: none; }
+      .cell-wrap { min-width: 170px; max-width: 200px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .icon-btn, .back-link, .th-filter, .th-sort, .filter-chip-x, .mode-switch a { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="AMS·OA 工作台">AMS<span>·</span>OA</a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <span class="crumb-current">资产检索</span>
+      <span class="header-spacer"></span>
+      <div class="header-actions">
+        <nav class="mode-switch" aria-label="模式切换">
+          <a href="index.html" aria-current="page">员工模式</a>
+          <a href="admin.html">管理员模式</a>
+        </nav>
+        <a class="back-link" href="index.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>返回工作台</span>
+        </a>
+        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>飞书已登录</span>
+        <button class="icon-btn" id="theme-toggle" type="button">
+          <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+          <span class="visually-hidden theme-label-light">切换到暗色主题</span>
+          <span class="visually-hidden theme-label-dark">切换到亮色主题</span>
+        </button>
+        <div class="user-chip">
+          <span class="avatar" aria-hidden="true">周</span>
+          <span class="user-text">
+            <span class="user-name">周子健</span>
+            <span class="user-uid">ou_7f3c2b9e8a41 · 员工</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="sheet-card" aria-label="资产检索">
+      <div class="sheet-top">
+        <search class="search-field">
+          <label class="visually-hidden" for="asset-query">关键词搜索</label>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+          <input class="search-input" id="asset-query" type="search" name="q" placeholder="搜索资产编号、名称、型号、使用人…" autocomplete="off">
+        </search>
+        <div class="sheet-meta">
+          <span class="sheet-count" id="results-count" aria-live="polite">共 10 条结果</span>
+          <span class="sheet-hint">点击表头排序 · 点击漏斗筛选列值 · 拖动选择区域 · Ctrl+C 复制</span>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="filter-bar" hidden>
+        <span class="filter-bar-label">已筛选</span>
+        <div class="filter-chips" id="filter-chips"></div>
+        <button class="btn btn-sm" type="button" id="clear-filters">清除全部筛选</button>
+      </div>
+
+      <div class="sheet-scroll" id="sheet-scroll" role="region" aria-label="资产检索结果表格（可横向滚动）" tabindex="0">
+        <table class="sheet" id="asset-sheet">
+          <caption class="visually-hidden">资产检索结果，可按列排序并筛选列值；列宽由管理员台账同步</caption>
+          <colgroup id="sheet-colgroup"></colgroup>
+          <thead id="sheet-head"></thead>
+          <tbody id="sheet-body"></tbody>
+        </table>
+      </div>
+
+      <div class="sheet-foot">
+        <span class="name-box" id="emp-name-box" aria-live="polite">A1</span>
+        <span class="grid-status" id="emp-sel-status">点击 / 拖动选择单元格区域 · Ctrl+C 复制选中内容 · Ctrl+A 全选</span>
+        <span id="sheet-foot-info">共 10 条 · 显示 10 列</span>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>AMS·OA 资产检索 · UI 原型（资产数据为演示样例）</span>
+      <span class="mono">prototype / asset-search</span>
+    </footer>
+  </main>
+
+  <!-- 列筛选面板 -->
+  <div class="filter-panel" id="filter-panel" role="dialog" aria-modal="false" aria-labelledby="filter-panel-title" hidden>
+    <div class="filter-panel-head">
+      <span class="filter-panel-title" id="filter-panel-title">筛选</span>
+      <button class="filter-close" id="filter-close" type="button" aria-label="关闭筛选">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="visually-hidden" for="filter-search">搜索筛选值</label>
+    <input class="filter-search" id="filter-search" type="search" placeholder="搜索列值…" autocomplete="off">
+    <label class="filter-all"><input type="checkbox" id="filter-all-checkbox"> 全选</label>
+    <ul class="filter-values" id="filter-values"></ul>
+    <p class="filter-empty" id="filter-empty" hidden>没有匹配的值</p>
+    <div class="filter-panel-foot">
+      <button class="link-btn" id="filter-clear" type="button">清除此列筛选</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="filter-cancel" type="button">取消</button>
+      <button class="btn btn-sm btn-primary" id="filter-apply" type="button">确定</button>
+    </div>
+  </div>
+
+  <!-- 表格右键菜单 -->
+  <div class="ctx-menu" id="asset-ctx-menu" role="menu" aria-label="资产操作" hidden></div>
+
+  <!-- 申请使用对话框 -->
+  <dialog class="req-dialog" id="req-dialog" aria-labelledby="req-dialog-title" closedby="any">
+    <form class="req-body" id="req-form">
+      <div class="req-head">
+        <div>
+          <p class="eyebrow">Request to use</p>
+          <h2 id="req-dialog-title">申请使用</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-req aria-label="关闭申请使用">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="req-asset" id="req-asset"></div>
+      <p class="eyebrow" style="margin-bottom: 6px;">选择 OA 模板</p>
+      <div class="req-tpls" id="req-tpls" role="radiogroup" aria-label="选择 OA 模板"></div>
+      <div class="req-foot">
+        <button class="btn btn-sm" type="button" data-close-req>取消</button>
+        <button class="btn btn-sm btn-primary" type="submit">提交申请</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ---------- Field definitions ---------- */
+    const FIELDS = [
+      { key: 'id',       label: '资产编号',         locked: true },
+      { key: 'status',   label: '使用状态' },
+      { key: 'type',     label: '设备类型' },
+      { key: 'team',     label: '归属团队' },
+      { key: 'user',     label: '使用人' },
+      { key: 'supplier', label: '供应商' },
+      { key: 'cost',     label: '设备成本' },
+      { key: 'serial',   label: '序列号' },
+      { key: 'brand',    label: '品牌' },
+      { key: 'model',    label: '设备型号或配置' },
+      { key: 'inbound',  label: '入库时间' },
+      { key: 'mac',      label: 'MAC地址' },
+      { key: 'note',     label: '备注' }
+    ];
+    const DEFAULT_HIDDEN = ['supplier', 'cost', 'mac'];
+    const STORAGE_KEY = 'ams-asset-visible-fields-v1';
+    const HIDDEN_VALUES_KEY = 'ams-asset-hidden-values-v1';
+    const COL_WIDTHS_KEY = 'ams-asset-col-widths-v1';
+    const MASKED_TEXT = '已隐藏';
+
+    /* ---------- Demo data ---------- */
+    const ASSETS = [
+      {
+        id: 'AMS-LT-0042', name: 'ThinkPad X1 Carbon Gen 12', status: '使用中', type: '笔记本',
+        team: '研发中心', user: '周子健', supplier: '联想', cost: '¥12,800', serial: 'PF4X2K9Q',
+        brand: 'Lenovo', model: 'i7-1365U / 32GB / 1TB SSD', inbound: '2026-10-28',
+        mac: '8C:16:45:A1:2F:7B', note: '已安装开发环境，工位 3F-B12'
+      },
+      {
+        id: 'AMS-MN-0118', name: 'Dell U2723QE 27 英寸显示器', status: '使用中', type: '显示器',
+        team: '研发中心', user: '周子健', supplier: '戴尔', cost: '¥3,299', serial: 'CN0H7F2-74261-3A8L',
+        brand: 'Dell', model: '27 英寸 4K IPS / USB-C 90W', inbound: '2026-09-12',
+        mac: '—', note: '工位 3F-B12'
+      },
+      {
+        id: 'AMS-TS-0007', name: 'iPad Pro 11 英寸 · 测试机', status: '借出', type: '测试机',
+        team: '研发中心', user: '周子健', supplier: '苹果', cost: '¥8,999', serial: 'DMPX3K9LQ1GC',
+        brand: 'Apple', model: 'M4 / 256GB / Wi-Fi', inbound: '2026-08-20',
+        mac: 'A4:83:E7:5C:11:D9', note: '项目演示借用，预计 2026-12-20 归还'
+      },
+      {
+        id: 'AMS-LT-0087', name: 'MacBook Pro 14 · M3', status: '在库', type: '笔记本',
+        team: '研发中心', user: '—', supplier: '苹果', cost: '¥16,999', serial: 'C02XK1L2MD6T',
+        brand: 'Apple', model: 'M3 Pro / 18GB / 512GB', inbound: '2026-11-18',
+        mac: 'A4:83:E7:5C:11:D9', note: '库房 A-01，未领用'
+      },
+      {
+        id: 'AMS-BD-0023', name: '研发区门禁卡', status: '在库', type: '门禁卡',
+        team: '行政部', user: '—', supplier: '定制', cost: '¥15', serial: 'BD-2026-0023',
+        brand: '自定义', model: '13.56MHz IC 卡 / 空白卡', inbound: '2026-08-05',
+        mac: '—', note: '库房 B-02，备用 8 张'
+      },
+      {
+        id: 'AMS-TS-0011', name: 'Android 测试机 · Pixel 8', status: '在库', type: '测试机',
+        team: '测试中心', user: '—', supplier: '谷歌', cost: '¥5,499', serial: '25041FDEE00123',
+        brand: 'Google', model: '8GB / 128GB / Android 15', inbound: '2026-11-20',
+        mac: '3C:28:6D:0B:9E:41', note: '库房 A-02'
+      },
+      {
+        id: 'AMS-WS-0210', name: '戴尔 Precision 3680 工作站', status: '使用中', type: '工作站',
+        team: '数据平台部', user: '李明', supplier: '戴尔', cost: '¥21,500', serial: 'DLP3680X2209',
+        brand: 'Dell', model: 'i9-14900K / 64GB / 2TB', inbound: '2026-07-15',
+        mac: '10:FF:E0:44:7A:02', note: '数据建模与渲染'
+      },
+      {
+        id: 'AMS-PR-0015', name: '便携投影仪', status: '在库', type: '投影仪',
+        team: '行政部', user: '—', supplier: '明基', cost: '¥4,299', serial: 'BQPROJ0015C',
+        brand: 'BenQ', model: '1080P / 3000 流明', inbound: '2026-05-09',
+        mac: '—', note: '2026-12-01 已验收归还'
+      },
+      {
+        id: 'AMS-NW-0033', name: '华三 S5130S 交换机', status: '维修中', type: '网络设备',
+        team: '运维部', user: '张伟', supplier: '华三', cost: '¥2,750', serial: '210235A3X2H192000512',
+        brand: 'H3C', model: '24 口千兆 / 二层网管', inbound: '2026-06-21',
+        mac: '00:23:89:1A:44:C5', note: '部分端口故障，送修中'
+      },
+      {
+        id: 'AMS-LT-0061', name: 'ThinkPad T14 Gen 4', status: '已报废', type: '笔记本',
+        team: '研发中心', user: '—', supplier: '联想', cost: '¥8,600', serial: 'PF3T9M2L',
+        brand: 'Lenovo', model: 'i5-1340P / 16GB / 512GB', inbound: '2024-03-18',
+        mac: '54:E1:AD:22:6B:F0', note: '主板损坏，已走报废流程'
+      }
+    ];
+
+    const STATUS_STYLE = {
+      '在库': 'pill',
+      '使用中': 'pill pill-ok',
+      '借出': 'pill pill-accent',
+      '维修中': 'pill pill-dashed',
+      '已报废': 'pill pill-done'
+    };
+
+    /* ---------- Helpers ---------- */
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+    const showToast = (message) => {
+      toast.textContent = message;
+      toast.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+    };
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+    const fieldLabel = (key) => (FIELDS.find((f) => f.key === key) || { label: key }).label;
+
+    /* ---------- State ---------- */
+    const state = {
+      query: '',
+      visible: new Set(FIELDS.map((f) => f.key)), // keys visible to the current user
+      hiddenValues: {},            // field key -> Set of values hidden from the current user
+      colWidths: null,             // column widths synced from the admin asset ledger
+      columnFilters: new Map(),    // column key -> Set of selected values
+      sortKey: null,
+      sortDir: null                // 'asc' | 'desc'
+    };
+
+    const loadVisible = () => {
+      const allKeys = FIELDS.map((f) => f.key);
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN.includes(k)));
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('bad');
+        const set = new Set(parsed.filter((k) => allKeys.includes(k)));
+        set.add('id');
+        return set;
+      } catch (e) {
+        return new Set(allKeys.filter((k) => k === 'id' || !DEFAULT_HIDDEN.includes(k)));
+      }
+    };
+    state.visible = loadVisible();
+
+    const loadHiddenValues = () => {
+      const allKeys = FIELDS.map((f) => f.key);
+      const map = {};
+      try {
+        const raw = localStorage.getItem(HIDDEN_VALUES_KEY);
+        if (!raw) return map;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return map;
+        allKeys.forEach((key) => {
+          if (Array.isArray(parsed[key]) && parsed[key].length) {
+            map[key] = new Set(parsed[key].map((v) => String(v)));
+          }
+        });
+      } catch (e) { return {}; }
+      return map;
+    };
+    state.hiddenValues = loadHiddenValues();
+
+    const loadColWidths = () => {
+      try {
+        const raw = localStorage.getItem(COL_WIDTHS_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+        const clean = {};
+        Object.keys(parsed).forEach((key) => {
+          const w = Number(parsed[key]);
+          if (Number.isFinite(w) && w > 0) clean[key] = Math.round(w);
+        });
+        return Object.keys(clean).length ? clean : null;
+      } catch (e) { return null; }
+    };
+    state.colWidths = loadColWidths();
+
+    const isFieldVisible = (key) => state.visible.has(key);
+    const visibleKeys = () => FIELDS.filter((f) => isFieldVisible(f.key)).map((f) => f.key);
+    const valueOf = (asset, key) => {
+      const value = asset[key];
+      return (value === undefined || value === null || value === '') ? '—' : String(value);
+    };
+    const isValueHidden = (key, value) => {
+      const set = state.hiddenValues[key];
+      return !!set && set.has(value);
+    };
+    const isCellMasked = (asset, key) => isValueHidden(key, valueOf(asset, key));
+    const displayValueOf = (asset, key) => (isCellMasked(asset, key) ? MASKED_TEXT : valueOf(asset, key));
+    const numericValue = (text) => Number(String(text).replace(/[^\d.-]/g, '')) || 0;
+
+    /* ---------- Theme toggle ---------- */
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    const themeToggle = document.getElementById('theme-toggle');
+    const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const readStoredScheme = () => {
+      try {
+        const v = localStorage.getItem('color-scheme');
+        return v === 'light' || v === 'dark' ? v : null;
+      } catch (e) { return null; }
+    };
+    const writeStoredScheme = (value) => {
+      try {
+        if (value) localStorage.setItem('color-scheme', value);
+        else localStorage.removeItem('color-scheme');
+      } catch (e) {}
+    };
+    const systemScheme = () => (mqDark.matches ? 'dark' : 'light');
+    const renderedScheme = () => readStoredScheme() || systemScheme();
+    const syncMeta = () => { metaScheme.content = readStoredScheme() || 'light dark'; };
+    themeToggle.addEventListener('click', () => {
+      const target = renderedScheme() === 'dark' ? 'light' : 'dark';
+      if (target === systemScheme()) writeStoredScheme(null);
+      else writeStoredScheme(target);
+      syncMeta();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'color-scheme') syncMeta();
+      if (event.key === STORAGE_KEY) { state.visible = loadVisible(); renderAll(); }
+      if (event.key === HIDDEN_VALUES_KEY) { state.hiddenValues = loadHiddenValues(); renderAll(); }
+      if (event.key === COL_WIDTHS_KEY) { state.colWidths = loadColWidths(); renderAll(); }
+    });
+    window.addEventListener('pageshow', syncMeta);
+
+    /* ---------- Keyword search ---------- */
+    const queryInput = document.getElementById('asset-query');
+    queryInput.addEventListener('input', () => {
+      state.query = queryInput.value.trim().toLowerCase();
+      renderAll();
+    });
+
+    /* ---------- Rendering: Excel-like sheet ---------- */
+    const sheetHead = document.getElementById('sheet-head');
+    const sheetBody = document.getElementById('sheet-body');
+    const resultsCount = document.getElementById('results-count');
+    const sheetFootInfo = document.getElementById('sheet-foot-info');
+    const filterBar = document.getElementById('filter-bar');
+    const filterChips = document.getElementById('filter-chips');
+    const clearFiltersBtn = document.getElementById('clear-filters');
+    const sheetScroll = document.getElementById('sheet-scroll');
+    const sheetTable = document.getElementById('asset-sheet');
+    const sheetColgroup = document.getElementById('sheet-colgroup');
+
+    const applySheetColWidths = (keys) => {
+      const widths = state.colWidths;
+      if (!widths) {
+        sheetTable.classList.remove('has-col-widths');
+        sheetTable.style.width = '';
+        sheetTable.style.minWidth = '';
+        sheetColgroup.innerHTML = '';
+        return;
+      }
+      let total = 0;
+      sheetColgroup.innerHTML = keys.map((key) => {
+        const fallback = key === '__actions' ? 104 : 120;
+        const w = Number(widths[key]) > 0 ? Number(widths[key]) : fallback;
+        total += w;
+        return '<col data-col="' + key + '" style="width:' + w + 'px">';
+      }).join('');
+      sheetTable.classList.add('has-col-widths');
+      sheetTable.style.width = '100%';
+      sheetTable.style.minWidth = total + 'px';
+    };
+
+    const assetSearchText = (asset) => {
+      const keys = visibleKeys();
+      const parts = [asset.name].concat(keys.map((key) => displayValueOf(asset, key)));
+      return parts.join(' ').toLowerCase();
+    };
+    /* A masked value must not be discoverable through the keyword search: drop any
+       record whose hidden cell (or name) contains the query but whose visible text does not. */
+    const matchesKeyword = (asset, query) => {
+      const keys = visibleKeys();
+      const visibleText = assetSearchText(asset);
+      if (!visibleText.includes(query)) return false;
+      if (visibleText === assetSearchTextRaw(asset)) return true;
+      const masked = keys.some((key) => isCellMasked(asset, key));
+      if (!masked) return true;
+      return !assetSearchTextRaw(asset).includes(query) || visibleText.split(query).length - 1 >= assetSearchTextRaw(asset).split(query).length - 1;
+    };
+    const assetSearchTextRaw = (asset) => {
+      const keys = visibleKeys();
+      const parts = [asset.name].concat(keys.map((key) => valueOf(asset, key)));
+      return parts.join(' ').toLowerCase();
+    };
+
+    const getFilteredSorted = () => {
+      const keys = visibleKeys();
+      let list = ASSETS.filter((asset) => {
+        if (state.query && !matchesKeyword(asset, state.query)) return false;
+        for (const key of keys) {
+          const selected = state.columnFilters.get(key);
+          if (selected && !selected.has(displayValueOf(asset, key))) return false;
+        }
+        return true;
+      });
+      if (state.sortKey && keys.includes(state.sortKey)) {
+        const key = state.sortKey;
+        const dir = state.sortDir === 'desc' ? -1 : 1;
+        list = list.slice().sort((a, b) => {
+          const va = displayValueOf(a, key);
+          const vb = displayValueOf(b, key);
+          if (key === 'cost') return (numericValue(va) - numericValue(vb)) * dir;
+          return va.localeCompare(vb, 'zh-CN', { numeric: true }) * dir;
+        });
+      }
+      return list;
+    };
+
+    const toggleSort = (key) => {
+      if (state.sortKey !== key) {
+        state.sortKey = key;
+        state.sortDir = 'asc';
+      } else if (state.sortDir === 'asc') {
+        state.sortDir = 'desc';
+      } else {
+        state.sortKey = null;
+        state.sortDir = null;
+      }
+      closeFilterPanel(false);
+      renderTable();
+    };
+
+    const renderHeader = (keys) => {
+      sheetHead.innerHTML = '<tr>' + keys.map((key, idx) => {
+        const field = FIELDS.find((f) => f.key === key);
+        const isFiltered = state.columnFilters.has(key) && state.columnFilters.get(key).size > 0;
+        const sortState = state.sortKey === key ? (state.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+        const classes = ['sheet-th'];
+        if (idx === 0) classes.push('is-sticky');
+        if (key === 'cost') classes.push('is-right');
+        const sortIndicator = sortState === 'ascending' ? '↑' : (sortState === 'descending' ? '↓' : '');
+        return '<th scope="col" class="' + classes.join(' ') + '" data-col="' + key + '" aria-sort="' + sortState + '">' +
+          '<div class="th-inner">' +
+            '<span class="col-letter" aria-hidden="true">' + colLetter(idx) + '</span>' +
+            '<button class="th-sort" type="button" data-sort="' + key + '">' +
+              '<span>' + escapeHtml(field.label) + '</span>' +
+              '<span class="sort-ind" aria-hidden="true">' + sortIndicator + '</span>' +
+            '</button>' +
+            '<button class="th-filter' + (isFiltered ? ' is-active' : '') + '" type="button" data-filter="' + key + '" aria-label="筛选：' + escapeHtml(field.label) + '" aria-haspopup="dialog" aria-expanded="false">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</th>';
+      }).join('') +
+        '<th scope="col" class="sheet-th is-sticky-right" data-col="__actions"><div class="th-inner"><span class="th-sort" style="cursor: default;">操作</span></div></th>' +
+      '</tr>';
+
+      sheetHead.querySelectorAll('[data-sort]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSort(btn.dataset.sort));
+      });
+      sheetHead.querySelectorAll('[data-filter]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          openFilterPanel(btn, btn.dataset.filter);
+        });
+      });
+    };
+
+    const renderCell = (asset, key, isFirst) => {
+      const rawValue = valueOf(asset, key);
+      const masked = isValueHidden(key, rawValue);
+      const value = masked ? MASKED_TEXT : rawValue;
+      const classes = ['sheet-td-wrap'];
+      if (isFirst) classes.push('is-sticky');
+      if (key === 'cost') classes.push('is-right');
+      if (key === 'model' || key === 'note') classes.push('cell-wrap-td');
+      let inner;
+      if (masked) {
+        inner = '<span class="cell-masked">' + escapeHtml(value) + '</span>';
+      } else if (key === 'status') {
+        inner = '<span class="' + (STATUS_STYLE[value] || 'pill') + '">' + escapeHtml(value) + '</span>';
+      } else if (key === 'id') {
+        inner = '<span class="cell-id">' + escapeHtml(value) + '</span>';
+      } else if (key === 'cost') {
+        inner = '<span class="cell-cost">' + escapeHtml(value) + '</span>';
+      } else if (['serial', 'mac', 'inbound'].includes(key)) {
+        inner = '<span class="cell-mono">' + escapeHtml(value) + '</span>';
+      } else if (key === 'model' || key === 'note') {
+        inner = '<span class="cell-wrap">' + escapeHtml(value) + '</span>';
+      } else if (value === '—') {
+        inner = '<span class="cell-muted">—</span>';
+      } else {
+        inner = escapeHtml(value);
+      }
+      return '<td class="' + classes.join(' ') + '" data-sheet-cell="' + key + '">' + inner + '</td>';
+    };
+
+    const renderTable = () => {
+      const keys = visibleKeys();
+      const list = getFilteredSorted();
+      renderHeader(keys);
+      resultsCount.textContent = '共 ' + list.length + ' 条结果' + (state.query ? '（关键词“' + queryInput.value.trim() + '”）' : '');
+      sheetFootInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
+
+      if (list.length === 0) {
+        sheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 1) + '">' +
+          '<strong>未找到匹配的资产</strong>' +
+          '试试调整关键词或表头筛选条件，或清除全部筛选。' +
+          '<br><button class="btn btn-sm" type="button" id="empty-clear">清除全部筛选</button>' +
+        '</td></tr>';
+        const emptyClear = document.getElementById('empty-clear');
+        if (emptyClear) emptyClear.addEventListener('click', () => clearAllFilters(true));
+        applySheetColWidths(keys);
+        return;
+      }
+
+      sheetBody.innerHTML = list.map((asset) => {
+        const tds = keys.map((key, idx) => renderCell(asset, key, idx === 0)).join('');
+        const actionTd = '<td class="sheet-td-wrap is-sticky-right is-actions"><button class="btn btn-sm" type="button" data-request-use="' + escapeHtml(asset.id) + '">申请使用</button></td>';
+        return '<tr data-asset="' + escapeHtml(asset.id) + '">' + tds + actionTd + '</tr>';
+      }).join('');
+      sheetBody.querySelectorAll('[data-request-use]').forEach((btn) => {
+        btn.addEventListener('click', () => openRequestDialog(btn.dataset.requestUse));
+      });
+      applySheetColWidths(keys.concat('__actions'));
+      applyEmpCellSelection();
+    };
+
+    /* ---------- Active column filter chips ---------- */
+    const renderFilterBar = () => {
+      const activeKeys = Array.from(state.columnFilters.keys())
+        .filter((key) => isFieldVisible(key) && state.columnFilters.get(key).size > 0);
+      filterBar.hidden = activeKeys.length === 0;
+      filterChips.innerHTML = activeKeys.map((key) => {
+        const selected = Array.from(state.columnFilters.get(key));
+        const shortText = selected.length <= 2
+          ? selected.join('、')
+          : selected.slice(0, 2).join('、') + ' 等 ' + selected.length + ' 项';
+        return '<span class="filter-chip">' +
+          '<strong>' + escapeHtml(fieldLabel(key)) + '：</strong>' +
+          '<span class="chip-val">' + escapeHtml(shortText) + '</span>' +
+          '<button class="filter-chip-x" type="button" data-clear-filter="' + escapeHtml(key) + '" aria-label="移除 ' + escapeHtml(fieldLabel(key)) + ' 筛选">×</button>' +
+        '</span>';
+      }).join('');
+      filterChips.querySelectorAll('[data-clear-filter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.columnFilters.delete(btn.dataset.clearFilter);
+          closeFilterPanel(false);
+          renderSheet();
+        });
+      });
+    };
+
+    const renderSheet = () => {
+      renderFilterBar();
+      renderTable();
+    };
+
+    const clearAllFilters = (includeQuery) => {
+      state.columnFilters.clear();
+      if (includeQuery) {
+        queryInput.value = '';
+        state.query = '';
+      }
+      closeFilterPanel(false);
+      renderSheet();
+    };
+    clearFiltersBtn.addEventListener('click', () => clearAllFilters(false));
+
+    /* ---------- Column header filter panel ---------- */
+    const filterPanel = document.getElementById('filter-panel');
+    const filterPanelTitle = document.getElementById('filter-panel-title');
+    const filterSearchInput = document.getElementById('filter-search');
+    const filterAllCheckbox = document.getElementById('filter-all-checkbox');
+    const filterValuesEl = document.getElementById('filter-values');
+    const filterEmptyEl = document.getElementById('filter-empty');
+    const filterClearBtn = document.getElementById('filter-clear');
+    const filterApplyBtn = document.getElementById('filter-apply');
+    const filterCancelBtn = document.getElementById('filter-cancel');
+    const filterCloseBtn = document.getElementById('filter-close');
+
+    let filterCtx = null; // { key, button, entries: [{value,count}], pending: Set<string> }
+
+    const getDistinctValues = (key) => {
+      const counts = new Map();
+      ASSETS.forEach((asset) => {
+        const v = displayValueOf(asset, key);
+        counts.set(v, (counts.get(v) || 0) + 1);
+      });
+      const entries = Array.from(counts.entries()).map(([value, count]) => ({ value, count }));
+      if (key === 'status') {
+        const order = ['在库', '使用中', '借出', '维修中', '已报废', '—', MASKED_TEXT];
+        entries.sort((a, b) => order.indexOf(a.value) - order.indexOf(b.value));
+      } else if (key === 'cost') {
+        entries.sort((a, b) => numericValue(a.value) - numericValue(b.value));
+      } else {
+        entries.sort((a, b) => a.value.localeCompare(b.value, 'zh-CN', { numeric: true }));
+      }
+      return entries;
+    };
+
+    const getFilterSearchText = () => filterSearchInput.value.trim().toLowerCase();
+
+    const visibleFilterEntries = () => {
+      if (!filterCtx) return [];
+      const q = getFilterSearchText();
+      return filterCtx.entries.filter((entry) => !q || entry.value.toLowerCase().includes(q));
+    };
+
+    const syncFilterAllCheckbox = () => {
+      if (!filterCtx) return;
+      const visible = visibleFilterEntries();
+      const checkedCount = visible.filter((entry) => filterCtx.pending.has(entry.value)).length;
+      filterAllCheckbox.checked = visible.length > 0 && checkedCount === visible.length;
+      filterAllCheckbox.indeterminate = checkedCount > 0 && checkedCount < visible.length;
+      filterApplyBtn.disabled = filterCtx.pending.size === 0;
+      filterClearBtn.disabled = !state.columnFilters.has(filterCtx.key);
+    };
+
+    const renderFilterValueList = () => {
+      if (!filterCtx) return;
+      const visible = visibleFilterEntries();
+      filterEmptyEl.hidden = visible.length !== 0;
+      filterValuesEl.innerHTML = visible.map((entry) => {
+        const checked = filterCtx.pending.has(entry.value) ? ' checked' : '';
+        return '<li><label class="filter-value">' +
+          '<input type="checkbox" value="' + escapeHtml(entry.value) + '"' + checked + '>' +
+          '<span class="value-text">' + escapeHtml(entry.value) + '</span>' +
+          '<span class="value-count">' + entry.count + '</span>' +
+        '</label></li>';
+      }).join('');
+      syncFilterAllCheckbox();
+    };
+
+    const positionFilterPanel = () => {
+      if (!filterCtx) return;
+      const rect = filterCtx.button.getBoundingClientRect();
+      const panelWidth = filterPanel.offsetWidth;
+      const panelHeight = filterPanel.offsetHeight;
+      const margin = 10;
+      let left = rect.left;
+      if (left + panelWidth > window.innerWidth - margin) left = window.innerWidth - panelWidth - margin;
+      if (left < margin) left = margin;
+      let top = rect.bottom + 6;
+      if (top + panelHeight > window.innerHeight - margin) top = rect.top - panelHeight - 6;
+      if (top < margin) top = margin;
+      filterPanel.style.left = Math.round(left) + 'px';
+      filterPanel.style.top = Math.round(top) + 'px';
+    };
+
+    function closeFilterPanel(restoreFocus) {
+      const btn = filterCtx ? filterCtx.button : null;
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.classList.remove('is-open');
+      }
+      filterPanel.hidden = true;
+      filterPanel.style.visibility = '';
+      filterCtx = null;
+      if (restoreFocus && btn && document.contains(btn)) {
+        btn.focus({ preventScroll: true });
+      }
+    }
+
+    function openFilterPanel(button, key) {
+      if (filterCtx && filterCtx.button === button) {
+        closeFilterPanel(true);
+        return;
+      }
+      if (filterCtx) closeFilterPanel(false);
+
+      const entries = getDistinctValues(key);
+      const active = state.columnFilters.get(key);
+      const pending = active
+        ? new Set(Array.from(active).filter((value) => entries.some((e) => e.value === value)))
+        : new Set(entries.map((e) => e.value));
+
+      filterCtx = { key, button, entries, pending };
+      filterPanelTitle.textContent = '筛选 · ' + fieldLabel(key);
+      filterSearchInput.value = '';
+      button.setAttribute('aria-expanded', 'true');
+      button.classList.add('is-open');
+      filterPanel.hidden = false;
+      filterPanel.style.visibility = 'hidden';
+      renderFilterValueList();
+      positionFilterPanel();
+      filterPanel.style.visibility = 'visible';
+      filterSearchInput.focus({ preventScroll: true });
+    }
+
+    filterSearchInput.addEventListener('input', renderFilterValueList);
+
+    filterValuesEl.addEventListener('change', (event) => {
+      const input = event.target;
+      if (!filterCtx || !input || input.type !== 'checkbox') return;
+      if (input.checked) filterCtx.pending.add(input.value);
+      else filterCtx.pending.delete(input.value);
+      syncFilterAllCheckbox();
+    });
+
+    filterAllCheckbox.addEventListener('change', () => {
+      if (!filterCtx) return;
+      const visible = visibleFilterEntries();
+      const allVisibleChecked = visible.length > 0 && visible.every((entry) => filterCtx.pending.has(entry.value));
+      visible.forEach((entry) => {
+        if (allVisibleChecked) filterCtx.pending.delete(entry.value);
+        else filterCtx.pending.add(entry.value);
+      });
+      renderFilterValueList();
+    });
+
+    filterApplyBtn.addEventListener('click', () => {
+      if (!filterCtx || filterCtx.pending.size === 0) return;
+      const { key, entries, pending } = filterCtx;
+      if (pending.size >= entries.length) state.columnFilters.delete(key);
+      else state.columnFilters.set(key, new Set(pending));
+      closeFilterPanel(false);
+      renderSheet();
+      const newBtn = sheetHead.querySelector('[data-filter="' + key + '"]');
+      if (newBtn) newBtn.focus({ preventScroll: true });
+    });
+
+    filterClearBtn.addEventListener('click', () => {
+      if (!filterCtx) return;
+      const key = filterCtx.key;
+      state.columnFilters.delete(key);
+      closeFilterPanel(false);
+      renderSheet();
+      const newBtn = sheetHead.querySelector('[data-filter="' + key + '"]');
+      if (newBtn) newBtn.focus({ preventScroll: true });
+    });
+
+    filterCancelBtn.addEventListener('click', () => closeFilterPanel(true));
+    filterCloseBtn.addEventListener('click', () => closeFilterPanel(true));
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!filterCtx) return;
+      if (filterPanel.contains(event.target) || filterCtx.button.contains(event.target)) return;
+      closeFilterPanel(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && filterCtx) {
+        event.preventDefault();
+        closeFilterPanel(true);
+      }
+    });
+    window.addEventListener('resize', () => { if (filterCtx) closeFilterPanel(false); });
+    sheetScroll.addEventListener('scroll', () => { if (filterCtx) closeFilterPanel(false); }, { passive: true });
+
+    const renderAll = () => {
+      Array.from(state.columnFilters.keys()).forEach((key) => {
+        if (!isFieldVisible(key)) state.columnFilters.delete(key);
+      });
+      if (state.sortKey && !isFieldVisible(state.sortKey)) {
+        state.sortKey = null;
+        state.sortDir = null;
+      }
+      closeFilterPanel(false);
+      renderSheet();
+    };
+
+    /* ---------- Right-click context menu on asset rows ---------- */
+    const assetCtxMenu = document.getElementById('asset-ctx-menu');
+    let assetCtxId = null;
+    const hideAssetCtxMenu = () => { assetCtxMenu.hidden = true; assetCtxId = null; };
+
+    const copyAssetText = (text, label) => {
+      const done = () => showToast('已复制' + label + '：' + text);
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { showToast('复制失败'); }
+        ta.remove();
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done).catch(fallback);
+      else fallback();
+    };
+
+    const showAssetCtxMenu = (x, y, assetId) => {
+      const asset = ASSETS.find((a) => a.id === assetId);
+      if (!asset) return;
+      assetCtxId = assetId;
+      const tpls = readRequestableTpls();
+      const items = [];
+      tpls.slice(0, 3).forEach((name, idx) => {
+        items.push({ label: (idx === 0 ? '申请使用 · ' : '') + name, act: 'req:' + name });
+      });
+      if (empCellSel.current) items.push({ sep: true });
+      if (empCellSel.current) items.push({ label: '复制选中区域', act: 'copy-sel' });
+      items.push({ sep: true });
+      items.push({ label: '复制资产编号', act: 'copy-id' });
+      items.push({ label: '复制资产名称', act: 'copy-name' });
+      items.push({ label: '复制可见行内容', act: 'copy-row' });
+      assetCtxMenu.innerHTML = '<div class="ctx-head">' + escapeHtml(asset.id) + '</div>' +
+        items.map((it) => it.sep
+          ? '<div class="ctx-sep" role="separator"></div>'
+          : '<button class="ctx-item" type="button" role="menuitem" data-ctx-act="' + escapeHtml(it.act) + '">' + escapeHtml(it.label) + '</button>'
+        ).join('');
+      assetCtxMenu.hidden = false;
+      const rect = assetCtxMenu.getBoundingClientRect();
+      assetCtxMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 10)) + 'px';
+      assetCtxMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 10)) + 'px';
+      assetCtxMenu.querySelectorAll('[data-ctx-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const act = btn.dataset.ctxAct;
+          const id = assetCtxId;
+          hideAssetCtxMenu();
+          const target = ASSETS.find((a) => a.id === id);
+          if (!target) return;
+          if (act.indexOf('req:') === 0) {
+            const tplName = act.slice(4);
+            openRequestDialog(id, tplName);
+          } else if (act === 'copy-sel') {
+            copyEmpSelection();
+          } else if (act === 'copy-id') {
+            copyAssetText(target.id, '资产编号');
+          } else if (act === 'copy-name') {
+            copyAssetText(target.name || target.id, '资产名称');
+          } else if (act === 'copy-row') {
+            const line = visibleKeys().map((key) => displayValueOf(target, key)).join('\t');
+            copyAssetText(line, '行内容');
+          }
+        });
+      });
+    };
+
+    sheetBody.addEventListener('contextmenu', (event) => {
+      const tr = event.target.closest ? event.target.closest('tr[data-asset]') : null;
+      if (!tr) return;
+      event.preventDefault();
+      showAssetCtxMenu(event.clientX, event.clientY, tr.dataset.asset);
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (assetCtxMenu.hidden) return;
+      if (!assetCtxMenu.contains(event.target)) hideAssetCtxMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !assetCtxMenu.hidden) hideAssetCtxMenu();
+    });
+    window.addEventListener('resize', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(); });
+    window.addEventListener('blur', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(); });
+
+    /* ---------- Excel-like read-only grid: range selection, keyboard nav, copy TSV, export ---------- */
+    const colLetter = (idx) => {
+      let n = idx; let out = '';
+      do { out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26) - 1; } while (n >= 0);
+      return out;
+    };
+    const empCellSel = { current: null, dragging: false };
+
+    const empRowIds = () => getFilteredSorted().map((a) => a.id);
+    const empRect = () => {
+      const sel = empCellSel.current;
+      if (!sel) return null;
+      const keys = visibleKeys();
+      const ids = empRowIds();
+      const ci1 = keys.indexOf(sel.a.key), ci2 = keys.indexOf(sel.f.key);
+      const ri1 = ids.indexOf(sel.a.id), ri2 = ids.indexOf(sel.f.id);
+      if (ci1 < 0 || ci2 < 0 || ri1 < 0 || ri2 < 0) return null;
+      return { r1: Math.min(ri1, ri2), r2: Math.max(ri1, ri2), c1: Math.min(ci1, ci2), c2: Math.max(ci1, ci2), keys, ids };
+    };
+
+    const empEnsureVisible = () => {
+      const sel = empCellSel.current && empCellSel.current.f;
+      if (!sel) return;
+      const tr = sheetBody.querySelector('tr[data-asset="' + CSS.escape(sel.id) + '"]');
+      if (!tr) return;
+      const td = tr.querySelector('td[data-sheet-cell="' + sel.key + '"]');
+      if (!td) return;
+      const box = td.getBoundingClientRect();
+      const sc = sheetScroll.getBoundingClientRect();
+      const headH = sheetHead.getBoundingClientRect().height || 0;
+      const stickyLeftW = sheetHead.querySelector('th.is-sticky')?.getBoundingClientRect().width || 0;
+      const stickyRightW = sheetHead.querySelector('th.is-sticky-right')?.getBoundingClientRect().width || 0;
+      if (box.left < sc.left + stickyLeftW) sheetScroll.scrollLeft -= (sc.left + stickyLeftW - box.left + 8);
+      if (box.right > sc.right - stickyRightW) sheetScroll.scrollLeft += (box.right - (sc.right - stickyRightW) + 8);
+      if (box.top < sc.top + headH) sheetScroll.scrollTop -= (sc.top + headH - box.top + 8);
+      if (box.bottom > sc.bottom) sheetScroll.scrollTop += (box.bottom - sc.bottom + 8);
+    };
+
+    const applyEmpCellSelection = () => {
+      sheetBody.querySelectorAll('td').forEach((td) => td.classList.remove('is-sel', 'is-sel-anchor'));
+      const rect = empRect();
+      const nameBox = document.getElementById('emp-name-box');
+      const status = document.getElementById('emp-sel-status');
+      if (!rect) {
+        if (nameBox) nameBox.textContent = '—';
+        if (status) status.textContent = '点击 / 拖动选择单元格区域 · Ctrl+C 复制选中内容 · Ctrl+A 全选';
+        return;
+      }
+      for (let r = rect.r1; r <= rect.r2; r += 1) {
+        const tr = sheetBody.querySelector('tr[data-asset="' + CSS.escape(rect.ids[r]) + '"]');
+        if (!tr) continue;
+        for (let c = rect.c1; c <= rect.c2; c += 1) {
+          const td = tr.querySelector('td[data-sheet-cell="' + rect.keys[c] + '"]');
+          if (!td) continue;
+          td.classList.add('is-sel');
+          if (rect.ids[r] === empCellSel.current.f.id && rect.keys[c] === empCellSel.current.f.key) td.classList.add('is-sel-anchor');
+        }
+      }
+      const addr = colLetter(rect.c1) + (rect.r1 + 1);
+      const addr2 = colLetter(rect.c2) + (rect.r2 + 1);
+      if (nameBox) nameBox.textContent = (rect.r1 === rect.r2 && rect.c1 === rect.c2) ? addr : addr + ':' + addr2;
+      if (status) {
+        const cellCount = (rect.r2 - rect.r1 + 1) * (rect.c2 - rect.c1 + 1);
+        let extra = '';
+        if (rect.keys.slice(rect.c1, rect.c2 + 1).every((k) => k === 'cost')) {
+          let sum = 0; let count = 0;
+          for (let r = rect.r1; r <= rect.r2; r += 1) {
+            const a = ASSETS.find((x) => x.id === rect.ids[r]);
+            if (!a) continue;
+            const v = displayValueOf(a, 'cost');
+            const n = Number(String(v).replace(/[^\d.-]/g, ''));
+            if (Number.isFinite(n) && v !== MASKED_TEXT && String(v).trim() !== '—') { sum += n; count += 1; }
+          }
+          extra = ' · 求和 ' + (count ? '¥' + sum.toLocaleString('zh-CN') : '—') + ' · 计数 ' + count;
+        }
+        status.textContent = '已选 ' + (rect.r2 - rect.r1 + 1) + ' 行 × ' + (rect.c2 - rect.c1 + 1) + ' 列（' + cellCount + ' 个单元格）' + extra;
+      }
+      empEnsureVisible();
+    };
+
+    const setEmpSel = (id, key, extend) => {
+      if (extend && empCellSel.current) empCellSel.current.f = { id, key };
+      else empCellSel.current = { a: { id, key }, f: { id, key } };
+      applyEmpCellSelection();
+    };
+
+    const moveEmpFocus = (keyName, extend) => {
+      const rect = empRect();
+      if (!rect) { const ids = empRowIds(); if (ids.length) setEmpSel(ids[0], visibleKeys()[0], false); return; }
+      const cur = empCellSel.current.f;
+      let r = rect.ids.indexOf(cur.id);
+      let c = rect.keys.indexOf(cur.key);
+      if (keyName === 'ArrowUp') r -= 1;
+      else if (keyName === 'ArrowDown') r += 1;
+      else if (keyName === 'ArrowLeft') c -= 1;
+      else if (keyName === 'ArrowRight' || keyName === 'Tab') c += 1;
+      if (keyName === 'Tab' && !extend) {}
+      r = Math.max(0, Math.min(rect.ids.length - 1, r));
+      c = Math.max(0, Math.min(rect.keys.length - 1, c));
+      const next = { id: rect.ids[r], key: rect.keys[c] };
+      if (extend) { empCellSel.current.f = next; applyEmpCellSelection(); }
+      else { empCellSel.current = { a: next, f: next }; applyEmpCellSelection(); }
+    };
+
+    const empTSV = () => {
+      const rect = empRect();
+      if (!rect) return '';
+      const lines = [];
+      for (let r = rect.r1; r <= rect.r2; r += 1) {
+        const a = ASSETS.find((x) => x.id === rect.ids[r]);
+        if (!a) continue;
+        const cells = [];
+        for (let c = rect.c1; c <= rect.c2; c += 1) cells.push(displayValueOf(a, rect.keys[c]));
+        lines.push(cells.join('\t'));
+      }
+      return lines.join('\n');
+    };
+    const copyEmpSelection = () => {
+      const tsv = empTSV();
+      const rect = empRect();
+      if (!tsv || !rect) return;
+      const done = () => showToast('已复制 ' + (rect.r2 - rect.r1 + 1) + ' 行 ' + (rect.c2 - rect.c1 + 1) + ' 列到剪贴板');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tsv).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = tsv; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); done(); } catch (e) { showToast('复制失败'); }
+          ta.remove();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = tsv; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); done(); } catch (e) { showToast('复制失败'); }
+        ta.remove();
+      }
+    };
+
+    sheetBody.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const td = e.target.closest ? e.target.closest('td[data-sheet-cell]') : null;
+      if (!td) return;
+      const tr = td.closest('tr[data-asset]');
+      if (!tr) return;
+      empCellSel.dragging = true;
+      setEmpSel(tr.dataset.asset, td.dataset.sheetCell, e.shiftKey);
+      if (window.getSelection) window.getSelection().removeAllRanges();
+    });
+    sheetBody.addEventListener('mouseover', (e) => {
+      if (!empCellSel.dragging) return;
+      const td = e.target.closest ? e.target.closest('td[data-sheet-cell]') : null;
+      if (!td) return;
+      const tr = td.closest('tr[data-asset]');
+      if (!tr || !empCellSel.current) return;
+      const cur = empCellSel.current.f;
+      if (cur.id === tr.dataset.asset && cur.key === td.dataset.sheetCell) return;
+      setEmpSel(tr.dataset.asset, td.dataset.sheetCell, true);
+    });
+    document.addEventListener('mouseup', () => { empCellSel.dragging = false; });
+
+    document.addEventListener('keydown', (e) => {
+      const activePanel = document.querySelector('.panel');
+      if (document.querySelector('dialog[open]')) return;
+      const el = e.target;
+      if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (ctrl && (e.key === 'a' || e.key === 'A')) {
+        if (!empCellSel.current) return;
+        e.preventDefault();
+        const ids = empRowIds(); const keys = visibleKeys();
+        if (!ids.length || !keys.length) return;
+        empCellSel.current = { a: { id: ids[0], key: keys[0] }, f: { id: ids[ids.length - 1], key: keys[keys.length - 1] } };
+        applyEmpCellSelection();
+        return;
+      }
+      if (ctrl && (e.key === 'c' || e.key === 'C')) {
+        if (!empCellSel.current) return;
+        e.preventDefault(); copyEmpSelection(); return;
+      }
+      if (!empCellSel.current) {
+        if (e.key.startsWith('Arrow')) { e.preventDefault(); moveEmpFocus(e.key, false); }
+        return;
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); moveEmpFocus(e.key, e.shiftKey); return;
+      }
+      if (e.key === 'Tab') { e.preventDefault(); moveEmpFocus(e.shiftKey ? 'ArrowLeft' : 'ArrowRight', false); return; }
+      if (e.key === 'Escape') { empCellSel.current = null; applyEmpCellSelection(); return; }
+    });
+
+    /* ---------- Request to use: asset row -> OA templates configured by admin ---------- */
+    const OA_TPL_STORAGE_KEY = 'ams-asset-oa-templates-v1';
+    const DEFAULT_REQ_TPLS = ['资产借用申请', '资产归还申请'];
+    const reqDialog = document.getElementById('req-dialog');
+    const reqForm = document.getElementById('req-form');
+    const reqAssetEl = document.getElementById('req-asset');
+    const reqTplsEl = document.getElementById('req-tpls');
+    let reqAssetId = null;
+
+    const readRequestableTpls = () => {
+      try {
+        const raw = localStorage.getItem(OA_TPL_STORAGE_KEY);
+        if (!raw) return DEFAULT_REQ_TPLS.slice();
+        const arr = JSON.parse(raw);
+        const list = Array.isArray(arr) ? arr.filter((n) => typeof n === 'string' && n.trim()) : [];
+        return list.length ? list : DEFAULT_REQ_TPLS.slice();
+      } catch (e) { return DEFAULT_REQ_TPLS.slice(); }
+    };
+
+    function openRequestDialog(assetId, presetTplName) {
+      const asset = ASSETS.find((a) => a.id === assetId);
+      if (!asset) return;
+      reqAssetId = assetId;
+      const visibleParts = [];
+      if (isFieldVisible('type')) visibleParts.push(asset.type);
+      if (isFieldVisible('status')) visibleParts.push(asset.status);
+      if (isFieldVisible('user')) visibleParts.push('使用人 ' + valueOf(asset, 'user'));
+      reqAssetEl.innerHTML = '<strong>' + escapeHtml(asset.name) + '</strong><br><span class="mono">' + escapeHtml(asset.id) + '</span>' +
+        (visibleParts.length ? ' · ' + escapeHtml(visibleParts.join(' · ')) : '');
+      const tpls = readRequestableTpls();
+      const presetIdx = presetTplName ? tpls.indexOf(presetTplName) : -1;
+      const checkedIdx = presetIdx >= 0 ? presetIdx : 0;
+      reqTplsEl.innerHTML = tpls.length
+        ? tpls.map((name, i) =>
+            '<label class="req-tpl"><input type="radio" name="req-tpl" value="' + escapeHtml(name) + '"' + (i === checkedIdx ? ' checked' : '') + '><span>' + escapeHtml(name) + '</span></label>'
+          ).join('')
+        : '<p class="req-empty">管理员尚未配置可申请的 OA 模板。</p>';
+      reqDialog.showModal();
+    }
+    reqDialog.querySelectorAll('[data-close-req]').forEach((btn) => {
+      btn.addEventListener('click', () => reqDialog.close());
+    });
+    reqForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const picked = reqForm.querySelector('input[name="req-tpl"]:checked');
+      if (!picked) { showToast('管理员尚未配置可申请的 OA 模板'); return; }
+      const asset = ASSETS.find((a) => a.id === reqAssetId);
+      reqDialog.close();
+      showToast('已发起「' + picked.value + '」：' + (asset ? asset.id : reqAssetId) + '（原型演示）');
+    });
+
+    /* ---------- Init ---------- */
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

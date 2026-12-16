@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') || 'light dark';
+    } catch (e) {}
+  </script>
+  <title>用户主界面 · AMS·OA 工作台</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', 'SimSun', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+      --paper: light-dark(#f5f5f5, #20242f);
+      --surface: light-dark(#ffffff, #2a2f3d);
+      --surface-2: light-dark(#f9f9f8, #323849);
+      --ink: light-dark(#2d3142, #f5f5f5);
+      --muted: light-dark(#4f5d75, #c3c6d1);
+      --soft: light-dark(#63708a, #98a2b8);
+      --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
+      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --accent: light-dark(#bf4520, #f08a59);
+      --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
+      --on-accent: light-dark(#ffffff, #1c2029);
+      --link: light-dark(#2e5aa8, #8fb2e8);
+    }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
+    html { -webkit-text-size-adjust: 100%; }
+    @media (prefers-reduced-motion: no-preference) {
+      html { scroll-behavior: smooth; }
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ul, ol { list-style: none; }
+    a { color: inherit; }
+
+    :where(a, button, input, textarea, summary):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 6px;
+      font-size: 13px;
+      text-decoration: none;
+      transform: translateY(-200%);
+    }
+    .skip-link:focus { transform: none; }
+
+    .mono { font-family: var(--font-mono); }
+
+    /* ---------- App header ---------- */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--paper) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      min-height: 64px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .brand span { color: var(--accent); margin: 0 2px; }
+    .crumb { color: var(--rule-solid); font-size: 18px; }
+    .crumb-current { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .header-spacer { flex: 1 1 auto; }
+    .header-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+      flex: none;
+    }
+    .mode-switch a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .mode-switch a:hover { color: var(--ink); }
+    .mode-switch a[aria-current="page"] {
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 500;
+    }
+
+    .feishu-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .feishu-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+
+    .icon-btn {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .icon-btn:hover { border-color: var(--ink); background: var(--surface); }
+    .icon-btn svg { width: 17px; height: 17px; }
+    .theme-icon.moon { display: none; }
+    .theme-label-dark { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.sun { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon.moon { display: inline; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-light { display: none; }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-dark { display: inline; }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.sun { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon.moon { display: inline; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-light { display: none; }
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-label-dark { display: inline; }
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-left: 12px;
+      border-left: 1px solid var(--rule);
+      min-width: 0;
+    }
+    .avatar {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .user-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; }
+    .user-uid { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); white-space: nowrap; }
+
+    /* ---------- Layout ---------- */
+    .wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 36px 28px 44px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 8px;
+    }
+
+    .hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 28px;
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2.1rem, 3.4vw + 0.8rem, 3.3rem);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .hero h1 .accent-dot { color: var(--accent); }
+    .hero-sub {
+      margin-top: 10px;
+      max-width: 560px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .hero-sub strong { color: var(--accent); font-weight: 600; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; flex: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn svg { width: 16px; height: 16px; flex: none; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    .btn-primary:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+
+    /* ---------- Card grid ---------- */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 22px 24px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .card-head .eyebrow { margin-bottom: 4px; }
+    .card h2 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+    .card-meta {
+      font-size: 12px;
+      color: var(--soft);
+      white-space: nowrap;
+      padding-top: 4px;
+    }
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+      transition: color .15s ease;
+    }
+    .card-link:hover { color: var(--accent); }
+    .card-link svg { width: 14px; height: 14px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-solid);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.65;
+      white-space: nowrap;
+    }
+    .pill-accent { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .pill-dashed { border-color: var(--accent); border-style: dashed; color: var(--accent); background: transparent; }
+    .pill-ok { border-color: var(--rule-solid); background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
+    .pill-done { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+
+    /* ---------- Devices ---------- */
+    .device-list { margin-top: 2px; }
+    .device {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 0;
+      border-top: 1px solid var(--rule);
+    }
+    .device:first-child { border-top: 0; padding-top: 2px; }
+    .device-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+    .device-icon svg { width: 21px; height: 21px; }
+    .device.is-due .device-icon { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .device-name { font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+    .device-meta {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--soft);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      align-items: center;
+    }
+    .device-meta .sep { color: var(--rule-solid); }
+    .device-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .text-btn {
+      border: 0;
+      background: none;
+      padding: 2px 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      transition: color .15s ease;
+    }
+    .text-btn:hover { color: var(--accent); }
+    .text-btn.accent { color: var(--accent); }
+    .card-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    /* ---------- OA entry ---------- */
+    .oa-tiles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .oa-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+      text-align: left;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .oa-tile:hover { border-color: var(--accent); background: var(--accent-tint); }
+    .oa-tile-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+    }
+    .oa-tile:hover .oa-tile-icon { border-color: var(--accent); color: var(--accent); }
+    .oa-tile-icon svg { width: 18px; height: 18px; }
+    .oa-tile-name { font-size: 14px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+    .oa-tile-desc { font-size: 12px; color: var(--soft); line-height: 1.5; }
+    .oa-note {
+      margin-top: auto;
+      padding-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+    .oa-note .mono { color: var(--soft); }
+
+    /* ---------- OA tickets ---------- */
+    .filter-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+      flex: none;
+    }
+    .filter-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .filter-btn:hover { color: var(--ink); }
+    .filter-btn[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+      font-weight: 500;
+    }
+    .ticket-list { margin-top: 0; }
+    .ticket { border-top: 1px solid var(--rule); }
+    .ticket:first-child { border-top: 0; }
+    .ticket[hidden] { display: none; }
+    .ticket-head {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 0 8px;
+      border: 0;
+      background: none;
+      text-align: left;
+      color: inherit;
+    }
+    .ticket:first-child .ticket-head { padding-top: 2px; }
+    .ticket-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .ticket-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ticket-title { font-size: 14.5px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .type-tag {
+      font-size: 11px;
+      padding: 1px 7px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 4px;
+      color: var(--soft);
+      white-space: nowrap;
+      line-height: 1.6;
+    }
+    .ticket-sub {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      font-size: 11.5px;
+      color: var(--soft);
+    }
+    .ticket-side { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+    .ticket-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--soft);
+      transition: transform .2s ease;
+    }
+    .ticket-head[aria-expanded="true"] .ticket-chevron { transform: rotate(180deg); }
+    @media (prefers-reduced-motion: reduce) {
+      .ticket-chevron, .oa-tile, .btn, .filter-btn, .icon-btn, .text-btn { transition: none; }
+    }
+
+    .ticket-progress {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      padding-bottom: 12px;
+    }
+    .segbar { display: flex; gap: 3px; flex: 1 1 110px; max-width: 200px; min-width: 90px; }
+    .seg { height: 5px; flex: 1; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+    .seg.is-done { background: var(--ink); }
+    .seg.is-current { background: var(--accent); }
+    .ticket-node { font-size: 12px; color: var(--soft); }
+    .ticket-node strong { color: var(--ink); font-weight: 500; }
+    .ticket-node .accent { color: var(--accent); }
+
+    .ticket-panel {
+      margin-bottom: 14px;
+      padding: 14px 16px 15px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .ticket-panel[hidden] { display: none; }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .step { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .step:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      left: 26px;
+      right: -6px;
+      height: 1px;
+      background: var(--rule-solid);
+    }
+    .step.is-done:not(:last-child)::after { background: var(--ink); }
+    .step-dot {
+      position: relative;
+      z-index: 1;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      border: 1.5px solid var(--rule-solid);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--paper);
+      flex: none;
+    }
+    .step-dot svg { width: 10px; height: 10px; }
+    .step.is-done .step-dot { background: var(--ink); border-color: var(--ink); }
+    .step.is-current .step-dot { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 3px var(--surface-2); }
+    .step.is-current .step-dot::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .step.is-rejected .step-dot { border-color: var(--accent); border-style: dashed; color: var(--accent); background: transparent; }
+    .step-name { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+    .step-name .step-state { font-weight: 400; color: var(--soft); }
+    .step.is-todo .step-name { color: var(--soft); font-weight: 500; }
+    .step.is-current .step-state { color: var(--accent); }
+    .step.is-rejected .step-name { color: var(--accent); }
+    .step-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); line-height: 1.4; }
+    .ticket-meta {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px 16px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+    }
+    .ticket-meta dt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--soft);
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .ticket-meta dd { font-size: 12.5px; color: var(--ink); overflow-wrap: anywhere; }
+    .ticket-reject-reason {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-left: 2px solid var(--accent);
+      background: var(--accent-tint);
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ticket-reject-reason strong { color: var(--accent); font-weight: 600; }
+
+    /* ---------- Asset search ---------- */
+    .search-field { position: relative; }
+    .search-field > svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 17px;
+      height: 17px;
+      color: var(--soft);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px 0 38px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 13.5px;
+      transition: border-color .15s ease;
+    }
+    .search-input:hover { border-color: var(--muted); }
+    .search-input::placeholder { color: var(--soft); }
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .chip {
+      min-height: 28px;
+      padding: 3px 11px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      background: transparent;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .chip:hover { border-color: var(--ink); color: var(--ink); }
+    .chip[aria-pressed="true"] {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 500;
+    }
+    .asset-list { margin-top: 10px; }
+    .asset[hidden] { display: none; }
+    .asset {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid var(--rule);
+    }
+    .asset:first-child { border-top: 0; }
+    .asset-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      border: 1px solid var(--rule);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+    }
+    .asset-icon svg { width: 16px; height: 16px; }
+    .asset-name { font-size: 13.5px; font-weight: 600; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
+    .asset-meta { font-size: 11.5px; color: var(--soft); margin-top: 1px; overflow-wrap: anywhere; }
+    .asset-meta .mono { font-size: 11px; }
+    .search-empty {
+      padding: 22px 8px 14px;
+      text-align: center;
+      color: var(--soft);
+      font-size: 13px;
+    }
+    .search-empty strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; font-size: 13.5px; }
+    .search-empty[hidden] { display: none; }
+    .asset-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    /* ---------- Footer ---------- */
+    .page-foot {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 20px;
+      font-size: 12px;
+      color: var(--soft);
+    }
+
+    /* ---------- Dialog ---------- */
+    .oa-dialog {
+      width: min(560px, calc(100vw - 32px));
+      margin: auto;
+      border: 1px solid var(--rule-solid);
+      border-radius: 12px;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .oa-dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
+    .oa-form { padding: 24px 26px 22px; }
+    .dialog-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .dialog-head h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.01em; }
+    .dialog-head .eyebrow { margin-bottom: 4px; }
+    .type-fieldset { border: 0; margin-bottom: 16px; }
+    .type-fieldset legend, .field > label, .field > .field-heading {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .type-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .type-option { position: relative; cursor: pointer; }
+    .type-option input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      cursor: pointer;
+    }
+    .type-option span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 5px 14px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--muted);
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .type-option input:hover + span { border-color: var(--ink); color: var(--ink); }
+    .type-option input:checked + span {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      font-weight: 500;
+    }
+    .type-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field .optional { font-weight: 400; color: var(--soft); font-size: 11px; }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .field textarea { min-height: 86px; }
+    .field input:hover, .field textarea:hover { border-color: var(--muted); }
+    .field input::placeholder, .field textarea::placeholder { color: var(--soft); }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .dialog-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .field .upload-zone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 13px;
+      border: 1px dashed var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 0;
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .field .upload-zone:hover, .field .upload-zone:focus-within { border-color: var(--accent); background: var(--accent-tint); }
+    .field .upload-zone > svg { width: 22px; height: 22px; flex: none; color: var(--soft); }
+    .field .upload-zone:hover > svg { color: var(--accent); }
+    .upload-zone-desc { display: flex; flex-direction: column; min-width: 0; }
+    .upload-zone-desc strong { color: var(--ink); font-weight: 600; font-size: 13px; }
+    .upload-zone-desc span { color: var(--soft); font-size: 11.5px; }
+    .upload-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+    .upload-list:empty { display: none; }
+    .upload-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--surface);
+      font-size: 12px;
+    }
+    .upload-item > svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
+    .upload-item-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+    .upload-item-size { flex: none; font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); }
+    .upload-item-remove {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      border: 0;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .upload-item-remove:hover { background: var(--accent-tint); color: var(--accent); }
+
+    /* ---------- Toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      transform: translateX(-50%);
+      z-index: 60;
+      max-width: min(520px, calc(100vw - 32px));
+      padding: 11px 16px;
+      background: var(--ink);
+      color: var(--paper);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .toast[hidden] { display: none; }
+
+    /* ---------- Responsive ---------- */
+    @media (max-width: 1040px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .span-7, .span-5 { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .wrap { padding: 24px 16px 32px; }
+      .header-inner { padding: 0 16px; gap: 8px; }
+      .crumb, .crumb-current, .feishu-badge { display: none; }
+      .mode-switch a { padding: 3px 8px; font-size: 11.5px; }
+      .user-chip { padding-left: 8px; }
+      .user-text { display: none; }
+      .hero { flex-direction: column; align-items: flex-start; gap: 18px; margin-bottom: 22px; }
+      .card { padding: 18px 16px; }
+      .card-head { flex-wrap: wrap; }
+      .ticket-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .device { grid-template-columns: auto minmax(0, 1fr); }
+      .device-side { grid-column: 2; flex-direction: row; align-items: center; justify-self: start; }
+      .dialog-foot { flex-direction: column-reverse; }
+      .dialog-foot .btn { width: 100%; }
+      .field-row { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
+      .step::after { display: none; }
+      .oa-tiles { grid-template-columns: 1fr; }
+      .ticket-head { align-items: flex-start; }
+      .ticket-meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="AMS·OA 工作台">AMS<span>·</span>OA</a>
+      <span class="crumb" aria-hidden="true">/</span>
+      <span class="crumb-current">工作台</span>
+      <span class="header-spacer"></span>
+      <div class="header-actions">
+        <nav class="mode-switch" aria-label="模式切换">
+          <a href="index.html" aria-current="page">员工模式</a>
+          <a href="admin.html">管理员模式</a>
+        </nav>
+        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>飞书已登录</span>
+        <button class="icon-btn" id="theme-toggle" type="button">
+          <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+          <span class="visually-hidden theme-label-light">切换到暗色主题</span>
+          <span class="visually-hidden theme-label-dark">切换到亮色主题</span>
+        </button>
+        <div class="user-chip">
+          <span class="avatar" aria-hidden="true">周</span>
+          <span class="user-text">
+            <span class="user-name">周子健</span>
+            <span class="user-uid">ou_7f3c2b9e8a41 · 员工</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div>
+        <p class="eyebrow">用户主界面 · User Home</p>
+        <h1 id="hero-title">早上好，周子健<span class="accent-dot" aria-hidden="true">.</span></h1>
+        <p class="hero-sub">2 张 OA 单正在处理中，1 台设备将在 <strong>5 天后</strong> 到期归还。新申请可从「OA 入口」发起。</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-primary" type="button" data-open-oa>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          发起 OA 申请
+        </button>
+        <a class="btn" href="assets.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+          资产检索
+        </a>
+      </div>
+    </section>
+
+    <div class="dashboard">
+      <!-- ============ 1. 已申请使用设备 ============ -->
+      <section class="card span-7" aria-labelledby="devices-title">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">My devices</p>
+            <h2 id="devices-title">已申请使用设备</h2>
+          </div>
+          <span class="card-meta">共 3 台 · 使用中 2 · 即将到期 1</span>
+        </div>
+
+        <ul class="device-list">
+          <li class="device">
+            <span class="device-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>
+            </span>
+            <div>
+              <p class="device-name">ThinkPad X1 Carbon Gen 12</p>
+              <p class="device-meta"><span class="mono">AMS-LT-0042</span><span class="sep" aria-hidden="true">·</span><span>笔记本</span><span class="sep" aria-hidden="true">·</span><span>2026-11-02 领用</span></p>
+            </div>
+            <div class="device-side">
+              <span class="pill pill-ok">使用中</span>
+              <button class="text-btn" type="button" data-demo="设备详情">查看详情</button>
+            </div>
+          </li>
+          <li class="device">
+            <span class="device-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </span>
+            <div>
+              <p class="device-name">Dell U2723QE 27 英寸显示器</p>
+              <p class="device-meta"><span class="mono">AMS-MN-0118</span><span class="sep" aria-hidden="true">·</span><span>显示器</span><span class="sep" aria-hidden="true">·</span><span>工位 3F-B12</span></p>
+            </div>
+            <div class="device-side">
+              <span class="pill pill-ok">使用中</span>
+              <button class="text-btn" type="button" data-demo="设备详情">查看详情</button>
+            </div>
+          </li>
+          <li class="device is-due">
+            <span class="device-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg>
+            </span>
+            <div>
+              <p class="device-name">iPad Pro 11 英寸 · 测试机</p>
+              <p class="device-meta"><span class="mono">AMS-TS-0007</span><span class="sep" aria-hidden="true">·</span><span>项目演示借用</span><span class="sep" aria-hidden="true">·</span><span>2026-12-06 借出</span><span class="sep" aria-hidden="true">·</span><span>2026-12-20 归还</span></p>
+            </div>
+            <div class="device-side">
+              <span class="pill pill-accent">即将到期 · 5 天</span>
+              <button class="text-btn accent" type="button" data-open-oa="资产归还">预约归还</button>
+            </div>
+          </li>
+        </ul>
+
+        <div class="card-foot">
+          <span>到期前 3 天将通过飞书提醒归还</span>
+          <a class="card-link" href="#devices-title" data-demo="全部设备">查看全部设备
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- ============ 3. OA 入口 ============ -->
+      <section class="card span-5" aria-labelledby="oa-entry-title">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">OA entry</p>
+            <h2 id="oa-entry-title">OA 入口</h2>
+          </div>
+          <span class="card-meta">选择类型直接发起</span>
+        </div>
+
+        <div class="oa-tiles">
+          <button class="oa-tile" type="button" data-open-oa="资产借用">
+            <span class="oa-tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            </span>
+            <span class="oa-tile-name">资产借用</span>
+            <span class="oa-tile-desc">笔记本、测试机等设备借用</span>
+          </button>
+          <button class="oa-tile" type="button" data-open-oa="资产归还">
+            <span class="oa-tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>
+            </span>
+            <span class="oa-tile-name">资产归还</span>
+            <span class="oa-tile-desc">预约归还并完成验收</span>
+          </button>
+          <button class="oa-tile" type="button" data-open-oa="权限申请">
+            <span class="oa-tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <span class="oa-tile-name">权限申请</span>
+            <span class="oa-tile-desc">软件、门禁、Windows 域权限</span>
+          </button>
+          <button class="oa-tile" type="button" data-open-oa="数据查询">
+            <span class="oa-tile-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
+            </span>
+            <span class="oa-tile-name">数据查询</span>
+            <span class="oa-tile-desc">门禁数据、监控等脱敏查询</span>
+          </button>
+        </div>
+
+        <div class="oa-note">
+          <span>流程与表单由管理员在 <span class="mono">OA 设计器</span> 中自定义</span>
+          <a class="card-link" href="#oa-tickets">查看我发起的 OA 单
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </section>
+
+      <!-- ============ 2. OA 单进度 ============ -->
+      <section class="card span-7" id="oa-tickets" aria-labelledby="oa-progress-title">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">OA progress</p>
+            <h2 id="oa-progress-title">OA 单进度</h2>
+          </div>
+          <div class="filter-group" role="group" aria-label="按状态筛选 OA 单">
+            <button class="filter-btn" type="button" data-ticket-filter="active" aria-pressed="true">进行中 2</button>
+            <button class="filter-btn" type="button" data-ticket-filter="ended" aria-pressed="false">已结束 2</button>
+          </div>
+        </div>
+
+        <div class="ticket-list">
+          <!-- Ticket 1 -->
+          <article class="ticket" data-status="active">
+            <button class="ticket-head" type="button" aria-expanded="true" aria-controls="ticket-panel-1" data-ticket-toggle>
+              <span class="ticket-main">
+                <span class="ticket-title-row">
+                  <span class="ticket-title">资产借用申请 · iPad Pro 测试机</span>
+                  <span class="type-tag">资产借用</span>
+                </span>
+                <span class="ticket-sub"><span class="mono">OA-20261215-0007</span><span>·</span><span>更新于 12-15 09:05</span></span>
+              </span>
+              <span class="ticket-side">
+                <span class="pill pill-accent">审批中</span>
+                <svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </button>
+            <div class="ticket-progress">
+              <div class="segbar" aria-hidden="true"><span class="seg is-done"></span><span class="seg is-current"></span><span class="seg"></span><span class="seg"></span></div>
+              <span class="ticket-node">当前节点：<strong>负责人审批</strong> · 进度 2 / 4</span>
+            </div>
+            <div class="ticket-panel" id="ticket-panel-1">
+              <ol class="steps">
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">提交申请</span>
+                  <span class="step-time">12-14 10:22</span>
+                </li>
+                <li class="step is-current">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">负责人审批 <span class="step-state">进行中</span></span>
+                  <span class="step-time">待 李明 处理</span>
+                </li>
+                <li class="step is-todo">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">资产执行</span>
+                  <span class="step-time">待处理</span>
+                </li>
+                <li class="step is-todo">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">归档完成</span>
+                  <span class="step-time">待处理</span>
+                </li>
+              </ol>
+              <dl class="ticket-meta">
+                <div><dt>申请人</dt><dd>周子健</dd></div>
+                <div><dt>审批人</dt><dd>李明 · 部门负责人</dd></div>
+                <div><dt>提交时间</dt><dd>2026-12-14 10:22</dd></div>
+                <div><dt>预计归还</dt><dd>2026-12-21</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <!-- Ticket 2 -->
+          <article class="ticket" data-status="active">
+            <button class="ticket-head" type="button" aria-expanded="false" aria-controls="ticket-panel-2" data-ticket-toggle>
+              <span class="ticket-main">
+                <span class="ticket-title-row">
+                  <span class="ticket-title">门禁权限申请 · 研发区门禁</span>
+                  <span class="type-tag">权限申请</span>
+                </span>
+                <span class="ticket-sub"><span class="mono">OA-20261212-0031</span><span>·</span><span>更新于 12-15 09:05</span></span>
+              </span>
+              <span class="ticket-side">
+                <span class="pill pill-ok">待执行</span>
+                <svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </button>
+            <div class="ticket-progress">
+              <div class="segbar" aria-hidden="true"><span class="seg is-done"></span><span class="seg is-done"></span><span class="seg is-current"></span><span class="seg"></span></div>
+              <span class="ticket-node">当前节点：<strong class="accent">执行开通</strong> · 进度 3 / 4</span>
+            </div>
+            <div class="ticket-panel" id="ticket-panel-2" hidden>
+              <ol class="steps">
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">提交申请</span>
+                  <span class="step-time">12-12 14:08</span>
+                </li>
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">负责人审批</span>
+                  <span class="step-time">12-12 16:40</span>
+                </li>
+                <li class="step is-current">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">执行开通 <span class="step-state">进行中</span></span>
+                  <span class="step-time">系统管理员处理</span>
+                </li>
+                <li class="step is-todo">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">归档完成</span>
+                  <span class="step-time">待处理</span>
+                </li>
+              </ol>
+              <dl class="ticket-meta">
+                <div><dt>申请人</dt><dd>周子健</dd></div>
+                <div><dt>审批人</dt><dd>李明 · 部门负责人</dd></div>
+                <div><dt>执行人</dt><dd>系统管理员</dd></div>
+                <div><dt>授权期限</dt><dd>2026-12-15 至 2027-03-15</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <!-- Ticket 3 -->
+          <article class="ticket" data-status="ended" hidden>
+            <button class="ticket-head" type="button" aria-expanded="false" aria-controls="ticket-panel-3" data-ticket-toggle>
+              <span class="ticket-main">
+                <span class="ticket-title-row">
+                  <span class="ticket-title">资产归还申请 · 便携投影仪</span>
+                  <span class="type-tag">资产归还</span>
+                </span>
+                <span class="ticket-sub"><span class="mono">OA-20261128-0012</span><span>·</span><span>完成于 12-01 11:30</span></span>
+              </span>
+              <span class="ticket-side">
+                <span class="pill pill-done">已完成</span>
+                <svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </button>
+            <div class="ticket-progress">
+              <div class="segbar" aria-hidden="true"><span class="seg is-done"></span><span class="seg is-done"></span><span class="seg is-done"></span><span class="seg is-done"></span></div>
+              <span class="ticket-node">归还验收通过 · 进度 4 / 4</span>
+            </div>
+            <div class="ticket-panel" id="ticket-panel-3" hidden>
+              <ol class="steps">
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">提交申请</span>
+                  <span class="step-time">11-28 09:15</span>
+                </li>
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">负责人审批</span>
+                  <span class="step-time">11-28 11:02</span>
+                </li>
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">归还验收</span>
+                  <span class="step-time">12-01 10:48</span>
+                </li>
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">归档完成</span>
+                  <span class="step-time">12-01 11:30</span>
+                </li>
+              </ol>
+              <dl class="ticket-meta">
+                <div><dt>申请人</dt><dd>周子健</dd></div>
+                <div><dt>验收人</dt><dd>王芳 · 资产管理员</dd></div>
+                <div><dt>关联资产</dt><dd>AMS-PR-0015</dd></div>
+                <div><dt>完成时间</dt><dd>2026-12-01 11:30</dd></div>
+              </dl>
+            </div>
+          </article>
+
+          <!-- Ticket 4 -->
+          <article class="ticket" data-status="ended" hidden>
+            <button class="ticket-head" type="button" aria-expanded="false" aria-controls="ticket-panel-4" data-ticket-toggle>
+              <span class="ticket-main">
+                <span class="ticket-title-row">
+                  <span class="ticket-title">数据查询申请 · 上周门禁通行记录</span>
+                  <span class="type-tag">数据查询</span>
+                </span>
+                <span class="ticket-sub"><span class="mono">OA-20261209-0004</span><span>·</span><span>驳回于 12-09 16:20</span></span>
+              </span>
+              <span class="ticket-side">
+                <span class="pill pill-dashed">已驳回</span>
+                <svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </button>
+            <div class="ticket-progress">
+              <div class="segbar" aria-hidden="true"><span class="seg is-done"></span><span class="seg is-current"></span><span class="seg"></span><span class="seg"></span></div>
+              <span class="ticket-node">当前节点：<strong class="accent">负责人审批 · 已驳回</strong> · 可修改后重提</span>
+            </div>
+            <div class="ticket-panel" id="ticket-panel-4" hidden>
+              <ol class="steps">
+                <li class="step is-done">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4L19 6"/></svg></span>
+                  <span class="step-name">提交申请</span>
+                  <span class="step-time">12-09 13:40</span>
+                </li>
+                <li class="step is-rejected">
+                  <span class="step-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+                  <span class="step-name">负责人审批 · 已驳回</span>
+                  <span class="step-time">12-09 16:20</span>
+                </li>
+                <li class="step is-todo">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">数据交付</span>
+                  <span class="step-time">未到达</span>
+                </li>
+                <li class="step is-todo">
+                  <span class="step-dot" aria-hidden="true"></span>
+                  <span class="step-name">归档完成</span>
+                  <span class="step-time">未到达</span>
+                </li>
+              </ol>
+              <p class="ticket-reject-reason"><strong>驳回意见：</strong>查询范围过大，请补充具体用途与有效期后重新提交。</p>
+              <dl class="ticket-meta">
+                <div><dt>申请人</dt><dd>周子健</dd></div>
+                <div><dt>审批人</dt><dd>李明 · 部门负责人</dd></div>
+                <div><dt>提交时间</dt><dd>2026-12-09 13:40</dd></div>
+                <div><dt>操作</dt><dd>修改后重提</dd></div>
+              </dl>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ 4. 资产检索入口 ============ -->
+      <section class="card span-5" id="asset-search" aria-labelledby="asset-search-title">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Asset search</p>
+            <h2 id="asset-search-title">资产检索入口</h2>
+          </div>
+          <a class="card-link" href="assets.html">全部资产
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+
+        <search>
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+            <label class="visually-hidden" for="asset-query">搜索资产</label>
+            <input class="search-input" id="asset-query" type="search" name="q" placeholder="搜索资产编号、名称、分类或使用人" autocomplete="off">
+          </div>
+          <div class="chip-row" role="group" aria-label="按分类筛选资产">
+            <button class="chip" type="button" data-asset-cat="all" aria-pressed="true">全部</button>
+            <button class="chip" type="button" data-asset-cat="笔记本" aria-pressed="false">笔记本</button>
+            <button class="chip" type="button" data-asset-cat="显示器" aria-pressed="false">显示器</button>
+            <button class="chip" type="button" data-asset-cat="测试机" aria-pressed="false">测试机</button>
+            <button class="chip" type="button" data-asset-cat="门禁卡" aria-pressed="false">门禁卡</button>
+          </div>
+        </search>
+
+        <ul class="asset-list" id="asset-list" aria-live="polite">
+          <li class="asset" data-cat="笔记本" data-search="ams-lt-0042 thinkpad x1 carbon gen 12 笔记本 周子健 3f-b12 使用中">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span>
+            <div>
+              <p class="asset-name">ThinkPad X1 Carbon Gen 12</p>
+              <p class="asset-meta"><span class="mono">AMS-LT-0042</span> · 笔记本 · 使用人 周子健</p>
+            </div>
+            <span class="pill pill-ok">使用中</span>
+          </li>
+          <li class="asset" data-cat="笔记本" data-search="ams-lt-0087 macbook pro 14 m3 笔记本 在库 a-01 在库">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span>
+            <div>
+              <p class="asset-name">MacBook Pro 14 · M3</p>
+              <p class="asset-meta"><span class="mono">AMS-LT-0087</span> · 笔记本 · 库房 A-01</p>
+            </div>
+            <span class="pill">在库</span>
+          </li>
+          <li class="asset" data-cat="显示器" data-search="ams-mn-0118 dell u2723qe 27 英寸 显示器 周子健 3f-b12 使用中">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <div>
+              <p class="asset-name">Dell U2723QE 27 英寸显示器</p>
+              <p class="asset-meta"><span class="mono">AMS-MN-0118</span> · 显示器 · 使用人 周子健</p>
+            </div>
+            <span class="pill pill-ok">使用中</span>
+          </li>
+          <li class="asset" data-cat="测试机" data-search="ams-ts-0007 ipad pro 11 测试机 周子健 3f-b12 借出">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+            <div>
+              <p class="asset-name">iPad Pro 11 英寸 · 测试机</p>
+              <p class="asset-meta"><span class="mono">AMS-TS-0007</span> · 测试机 · 借用人 周子健</p>
+            </div>
+            <span class="pill pill-accent">即将到期</span>
+          </li>
+          <li class="asset" data-cat="门禁卡" data-search="ams-bd-0023 研发区门禁卡 门禁卡 在库 库房 b-02">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
+            <div>
+              <p class="asset-name">研发区门禁卡</p>
+              <p class="asset-meta"><span class="mono">AMS-BD-0023</span> · 门禁卡 · 库房 B-02</p>
+            </div>
+            <span class="pill">在库</span>
+          </li>
+          <li class="asset" data-cat="测试机" data-search="ams-ts-0011 android 测试机 pixel 8 测试机 在库 库房 a-02">
+            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+            <div>
+              <p class="asset-name">Android 测试机 · Pixel 8</p>
+              <p class="asset-meta"><span class="mono">AMS-TS-0011</span> · 测试机 · 库房 A-02</p>
+            </div>
+            <span class="pill">在库</span>
+          </li>
+        </ul>
+
+        <p class="search-empty" id="search-empty" hidden><strong>未找到匹配的资产</strong>试试资产编号、名称或使用人，例如 AMS-LT-0042。</p>
+
+        <div class="asset-foot">
+          <span id="asset-count">共 6 条 · 显示前 4 条</span>
+          <a class="card-link" href="assets.html">在资产检索中查看全部
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <footer class="page-foot">
+      <span>AMS·OA 用户主界面 · UI 原型（数据为演示样例，飞书登录与 OA / 资产后端尚未接入）</span>
+      <span class="mono">prototype / user-home</span>
+    </footer>
+  </main>
+
+  <!-- OA 申请对话框 -->
+  <dialog class="oa-dialog" id="oa-dialog" aria-labelledby="oa-dialog-title" closedby="any">
+    <form class="oa-form" id="oa-form">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">New OA request</p>
+          <h2 id="oa-dialog-title">发起 OA 申请</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-dialog aria-label="关闭对话框">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <fieldset class="type-fieldset">
+        <legend>申请类型</legend>
+        <div class="type-options">
+          <label class="type-option"><input type="radio" name="oa-type" value="资产借用" checked><span>资产借用</span></label>
+          <label class="type-option"><input type="radio" name="oa-type" value="资产归还"><span>资产归还</span></label>
+          <label class="type-option"><input type="radio" name="oa-type" value="权限申请"><span>权限申请</span></label>
+          <label class="type-option"><input type="radio" name="oa-type" value="数据查询"><span>数据查询</span></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="oa-subject">申请说明</label>
+        <textarea id="oa-subject" name="subject" rows="3" placeholder="填写用途、期限与范围，例如：项目演示借用 iPad 测试机 7 天"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="oa-asset">关联资产编号 <span class="optional">选填</span></label>
+          <input id="oa-asset" name="asset" placeholder="如 AMS-TS-0007" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="oa-date">预计归还日期 <span class="optional">选填</span></label>
+          <input id="oa-date" name="date" type="date">
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-heading" id="oa-files-heading">图片 / 文件附件 <span class="optional">选填</span></span>
+        <label class="upload-zone">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span class="upload-zone-desc"><strong>点击上传图片或文件</strong><span>支持 JPG / PNG / PDF / Word / Excel，单个文件 ≤ 20MB</span></span>
+          <input class="visually-hidden" id="oa-files" name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" aria-labelledby="oa-files-heading">
+        </label>
+        <ul class="upload-list" id="oa-file-list" aria-live="polite"></ul>
+      </div>
+
+      <div class="dialog-foot">
+        <button class="btn" type="button" data-close-dialog>取消</button>
+        <button class="btn btn-primary" type="submit">提交申请</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+    const showToast = (message) => {
+      toast.textContent = message;
+      toast.hidden = false;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+    };
+
+    /* ---------- Theme toggle (system default, two-state override) ---------- */
+    const metaScheme = document.querySelector('meta[name="color-scheme"]');
+    const themeToggle = document.getElementById('theme-toggle');
+    const mqDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const readStoredScheme = () => {
+      try {
+        const v = localStorage.getItem('color-scheme');
+        return v === 'light' || v === 'dark' ? v : null;
+      } catch (e) { return null; }
+    };
+    const writeStoredScheme = (value) => {
+      try {
+        if (value) localStorage.setItem('color-scheme', value);
+        else localStorage.removeItem('color-scheme');
+      } catch (e) {}
+    };
+    const systemScheme = () => (mqDark.matches ? 'dark' : 'light');
+    const renderedScheme = () => readStoredScheme() || systemScheme();
+    const syncMeta = () => { metaScheme.content = readStoredScheme() || 'light dark'; };
+    themeToggle.addEventListener('click', () => {
+      const target = renderedScheme() === 'dark' ? 'light' : 'dark';
+      if (target === systemScheme()) writeStoredScheme(null);
+      else writeStoredScheme(target);
+      syncMeta();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === 'color-scheme') syncMeta();
+    });
+    window.addEventListener('pageshow', syncMeta);
+
+    /* ---------- OA dialog ---------- */
+    const oaDialog = document.getElementById('oa-dialog');
+    const oaForm = document.getElementById('oa-form');
+    const oaTypeRadios = Array.from(oaForm.querySelectorAll('input[name="oa-type"]'));
+    const oaFilesInput = document.getElementById('oa-files');
+    const oaFileList = document.getElementById('oa-file-list');
+    let oaFiles = [];
+
+    const formatFileSize = (bytes) => {
+      if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+      return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+    };
+
+    const renderOaFiles = () => {
+      oaFileList.replaceChildren();
+      oaFiles.forEach((file, index) => {
+        const li = document.createElement('li');
+        li.className = 'upload-item';
+
+        const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        icon.setAttribute('viewBox', '0 0 24 24');
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+        icon.setAttribute('stroke-width', '1.7');
+        icon.setAttribute('stroke-linecap', 'round');
+        icon.setAttribute('stroke-linejoin', 'round');
+        icon.setAttribute('aria-hidden', 'true');
+        if (file.type.startsWith('image/')) {
+          icon.innerHTML = '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-4-8 6"/>';
+        } else {
+          icon.innerHTML = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>';
+        }
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'upload-item-name';
+        nameEl.textContent = file.name;
+
+        const sizeEl = document.createElement('span');
+        sizeEl.className = 'upload-item-size';
+        sizeEl.textContent = formatFileSize(file.size);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'upload-item-remove';
+        removeBtn.setAttribute('aria-label', '移除附件 ' + file.name);
+        removeBtn.textContent = '✕';
+        removeBtn.addEventListener('click', () => {
+          oaFiles.splice(index, 1);
+          renderOaFiles();
+        });
+
+        li.append(icon, nameEl, sizeEl, removeBtn);
+        oaFileList.append(li);
+      });
+    };
+
+    oaFilesInput.addEventListener('change', () => {
+      const picked = Array.from(oaFilesInput.files || []);
+      if (picked.length) {
+        oaFiles = oaFiles.concat(picked);
+        renderOaFiles();
+      }
+      oaFilesInput.value = '';
+    });
+
+    const openOa = (type) => {
+      if (type) {
+        oaTypeRadios.forEach((radio) => { radio.checked = radio.value === type; });
+      }
+      oaFiles = [];
+      renderOaFiles();
+      oaDialog.showModal();
+      document.getElementById('oa-subject').focus();
+    };
+    document.querySelectorAll('[data-open-oa]').forEach((btn) => {
+      btn.addEventListener('click', () => openOa(btn.dataset.openOa || null));
+    });
+    oaDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
+      btn.addEventListener('click', () => oaDialog.close());
+    });
+    oaForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const type = (oaTypeRadios.find((r) => r.checked) || oaTypeRadios[0]).value;
+      const attachmentNote = oaFiles.length ? '，附件 ' + oaFiles.length + ' 个' : '';
+      oaFiles = [];
+      renderOaFiles();
+      oaDialog.close();
+      showToast('原型演示：' + type + ' 申请已提交（未连接后端' + attachmentNote + '）');
+    });
+
+    /* ---------- Demo-only links & buttons ---------- */
+    document.querySelectorAll('[data-demo]').forEach((el) => {
+      el.addEventListener('click', (event) => {
+        event.preventDefault();
+        showToast('原型演示：' + el.dataset.demo + ' 页面尚未接入');
+      });
+    });
+
+    /* ---------- OA tickets: filter + accordion ---------- */
+    const ticketArticles = Array.from(document.querySelectorAll('.ticket'));
+    const ticketFilterBtns = Array.from(document.querySelectorAll('[data-ticket-filter]'));
+    const ticketToggles = Array.from(document.querySelectorAll('[data-ticket-toggle]'));
+
+    const applyTicketFilter = (status) => {
+      ticketFilterBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.ticketFilter === status)));
+      ticketArticles.forEach((article) => {
+        article.hidden = article.dataset.status !== status;
+      });
+    };
+    ticketFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => applyTicketFilter(btn.dataset.ticketFilter));
+    });
+
+    ticketToggles.forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const willExpand = toggle.getAttribute('aria-expanded') !== 'true';
+        ticketToggles.forEach((other) => {
+          const panel = document.getElementById(other.getAttribute('aria-controls'));
+          const expanded = other === toggle && willExpand;
+          other.setAttribute('aria-expanded', String(expanded));
+          if (panel) panel.hidden = !expanded;
+        });
+      });
+    });
+
+    /* ---------- Asset search: query + category chips ---------- */
+    const assetItems = Array.from(document.querySelectorAll('.asset'));
+    const assetInput = document.getElementById('asset-query');
+    const assetChips = Array.from(document.querySelectorAll('[data-asset-cat]'));
+    const assetCount = document.getElementById('asset-count');
+    const searchEmpty = document.getElementById('search-empty');
+    const MAX_VISIBLE = 4;
+    let activeCat = 'all';
+
+    const applyAssetFilter = () => {
+      const query = assetInput.value.trim().toLowerCase();
+      const matched = assetItems.filter((item) => {
+        const catOk = activeCat === 'all' || item.dataset.cat === activeCat;
+        const queryOk = !query || item.dataset.search.includes(query);
+        return catOk && queryOk;
+      });
+      assetItems.forEach((item) => { item.hidden = true; });
+      matched.slice(0, MAX_VISIBLE).forEach((item) => { item.hidden = false; });
+      searchEmpty.hidden = matched.length !== 0;
+      if (matched.length === 0) {
+        assetCount.textContent = '共 0 条';
+      } else if (matched.length <= MAX_VISIBLE) {
+        assetCount.textContent = '共 ' + matched.length + ' 条';
+      } else {
+        assetCount.textContent = '共 ' + matched.length + ' 条 · 显示前 ' + MAX_VISIBLE + ' 条';
+      }
+    };
+
+    assetInput.addEventListener('input', applyAssetFilter);
+    assetChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        activeCat = chip.dataset.assetCat;
+        assetChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        applyAssetFilter();
+      });
+    });
+
+    /* ---------- Hero search button navigates to the asset search page ---------- */
+
+    applyAssetFilter();
+  })();
+  </script>
+</body>
+</html>
