@@ -2465,6 +2465,8 @@
       // 资产台账需要面板可见后测量自然列宽，初始化可拖拽列宽
       if (id === 'assets' && !adminColWidthsReady) renderAdminSheetTable();
       if (id === 'assets') fitLedgerCard();
+      // 组织管理实时跟随资产管理的归属团队与使用人
+      if (id === 'org') renderOrgAll();
     };
     sideButtons.forEach((btn) => {
       btn.addEventListener('click', () => activatePanel(btn.dataset.panel));
@@ -2496,17 +2498,101 @@
     let activeDept = 'all';
     let memberQueryText = '';
 
-    const uniqueDepts = () => Array.from(new Set(MEMBERS.map((m) => m.dept)));
-    const renderOrgStats = () => {
-      // 组织管理页顶部的总数据已移除，这里只需同步顶部导航上的成员数
-      const orgMeta = document.getElementById('side-meta-org');
-      if (orgMeta) orgMeta.textContent = MEMBERS.length + ' 人';
+    /* 组织管理按资产管理实时派生：归属团队 -> 部门，使用人 -> 成员（已有组织成员保留角色/UID，信息随资产更新） */
+    const orgBlank = (value) => {
+      const s = String(value === undefined || value === null ? '' : value).trim();
+      return s === '' || s === '—' || s === '-';
+    };
+    const memberDeptOrder = Array.from(new Set(MEMBERS.map((m) => String(m.dept || '').trim()).filter(Boolean)));
+    let derivedMemberIndex = null;
+
+    const buildOrgIndex = () => {
+      const userTeams = new Map();
+      const userAssetCount = new Map();
+      const teamAssetCount = new Map();
+      ASSETS.forEach((asset) => {
+        const u = String(asset.user === undefined || asset.user === null ? '' : asset.user).trim();
+        const t = String(asset.team === undefined || asset.team === null ? '' : asset.team).trim();
+        if (!orgBlank(t)) teamAssetCount.set(t, (teamAssetCount.get(t) || 0) + 1);
+        if (orgBlank(u)) return;
+        userAssetCount.set(u, (userAssetCount.get(u) || 0) + 1);
+        if (!orgBlank(t)) {
+          if (!userTeams.has(u)) userTeams.set(u, new Map());
+          const map = userTeams.get(u);
+          map.set(t, (map.get(t) || 0) + 1);
+        }
+      });
+      const primaryTeam = (name) => {
+        const map = userTeams.get(name);
+        if (!map || !map.size) return '';
+        let dept = '';
+        let best = -1;
+        map.forEach((count, team) => {
+          if (count > best) { dept = team; best = count; }
+        });
+        return dept;
+      };
+      const rows = [];
+      const knownNames = new Set();
+      MEMBERS.forEach((m, i) => {
+        const name = String(m.name || '').trim();
+        if (!name) return;
+        knownNames.add(name);
+        rows.push({
+          memberIndex: i,
+          name: name,
+          uid: m.uid || '',
+          dept: primaryTeam(name) || String(m.dept || '').trim() || '未分配',
+          title: m.title || '—',
+          roles: Array.isArray(m.roles) && m.roles.length ? m.roles : ['员工'],
+          status: m.status || '在职',
+          derived: false,
+          assetCount: userAssetCount.get(name) || 0
+        });
+      });
+      derivedMemberIndex = new Map();
+      Array.from(userAssetCount.keys())
+        .filter((name) => !knownNames.has(name))
+        .sort((a, b) => (userAssetCount.get(b) - userAssetCount.get(a)) || a.localeCompare(b, 'zh-CN'))
+        .forEach((name) => {
+          const row = {
+            memberIndex: -1,
+            name: name,
+            uid: '',
+            dept: primaryTeam(name) || '未分配',
+            title: '—',
+            roles: ['员工'],
+            status: '在职',
+            derived: true,
+            assetCount: userAssetCount.get(name)
+          };
+          derivedMemberIndex.set(name, row);
+          rows.push(row);
+        });
+      const deptCounts = new Map();
+      rows.forEach((r) => { deptCounts.set(r.dept, (deptCounts.get(r.dept) || 0) + 1); });
+      const depts = [];
+      const seen = new Set();
+      memberDeptOrder.forEach((d) => {
+        if (deptCounts.has(d) && !seen.has(d)) { seen.add(d); depts.push(d); }
+      });
+      Array.from(deptCounts.keys())
+        .filter((d) => !seen.has(d) && d !== '未分配')
+        .sort((a, b) => (teamAssetCount.get(b) || 0) - (teamAssetCount.get(a) || 0) || a.localeCompare(b, 'zh-CN'))
+        .forEach((d) => { seen.add(d); depts.push(d); });
+      if (deptCounts.has('未分配')) depts.push('未分配');
+      return { rows: rows, depts: depts, deptCounts: deptCounts };
     };
 
-    const renderDeptList = () => {
-      const depts = uniqueDepts();
-      const items = [{ name: 'all', label: '全部成员', count: MEMBERS.length }].concat(
-        depts.map((d) => ({ name: d, label: d, count: MEMBERS.filter((m) => m.dept === d).length }))
+    const rolePills = (roles) => roles.map((role) =>
+      '<span class="role-pill' + (ADMIN_ROLES.includes(role) ? ' is-admin' : '') + '">' + escapeHtml(role) + '</span>'
+    ).join('');
+
+    const renderDeptList = (view) => {
+      view = view || buildOrgIndex();
+      if (activeDept !== 'all' && !view.deptCounts.has(activeDept)) activeDept = 'all';
+      const items = [{ name: 'all', label: '全部成员', count: view.rows.length }].concat(
+        view.depts.map((d) => ({ name: d, label: d, count: view.deptCounts.get(d) || 0 }))
       );
       deptListEl.innerHTML = items.map((item) =>
         '<li><button class="dept-btn" type="button" data-dept="' + escapeHtml(item.name) + '" aria-pressed="' + (activeDept === item.name ? 'true' : 'false') + '">' +
@@ -2517,42 +2603,52 @@
       deptListEl.querySelectorAll('.dept-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeDept = btn.dataset.dept;
-          renderDeptList();
-          renderMembers();
+          renderDeptList(view);
+          renderMembers(view);
         });
       });
     };
 
-    const rolePills = (roles) => roles.map((role) =>
-      '<span class="role-pill' + (ADMIN_ROLES.includes(role) ? ' is-admin' : '') + '">' + escapeHtml(role) + '</span>'
-    ).join('');
-
-    const renderMembers = () => {
+    const renderMembers = (view) => {
+      view = view || buildOrgIndex();
       const q = memberQueryText;
-      const filtered = MEMBERS.filter((m) => {
+      const filtered = view.rows.filter((m) => {
         if (activeDept !== 'all' && m.dept !== activeDept) return false;
         if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + m.title).toLowerCase().includes(q)) return false;
         return true;
       });
       memberCountEl.textContent = '共 ' + filtered.length + ' 人';
       memberEmpty.hidden = filtered.length !== 0;
-      memberTbody.innerHTML = filtered.map((m) => {
-        const idx = MEMBERS.indexOf(m);
+      memberTbody.innerHTML = filtered.map((m, i) => {
         const statusPill = m.status === '在职'
           ? '<span class="pill pill-ok">在职</span>'
           : '<span class="pill pill-soft">离职</span>';
+        const uidText = m.uid && m.uid.indexOf('asset:') !== 0 ? m.uid : '未绑定飞书 UID';
         return '<tr>' +
-          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub">' + escapeHtml(m.uid) + '</div></td>' +
+          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub">' + escapeHtml(uidText) + '</div></td>' +
           '<td>' + escapeHtml(m.dept) + '</td>' +
           '<td class="cell-muted">' + escapeHtml(m.title) + '</td>' +
           '<td><div class="role-pills">' + rolePills(m.roles) + '</div></td>' +
           '<td>' + statusPill + '</td>' +
-          '<td><button class="btn btn-sm" type="button" data-edit-role="' + idx + '">编辑角色</button></td>' +
+          '<td><button class="btn btn-sm" type="button" data-edit-role="' + i + '">编辑角色</button></td>' +
         '</tr>';
       }).join('');
       memberTbody.querySelectorAll('[data-edit-role]').forEach((btn) => {
-        btn.addEventListener('click', () => openRoleDialog(Number(btn.dataset.editRole)));
+        btn.addEventListener('click', () => openRoleDialog(filtered[Number(btn.dataset.editRole)]));
       });
+    };
+
+    const renderOrgStats = () => {
+      const view = buildOrgIndex();
+      const orgMeta = document.getElementById('side-meta-org');
+      if (orgMeta) orgMeta.textContent = view.rows.length + ' 人';
+      return view;
+    };
+
+    const renderOrgAll = () => {
+      const view = renderOrgStats();
+      renderDeptList(view);
+      renderMembers(view);
     };
 
     memberQuery.addEventListener('input', () => {
@@ -2568,7 +2664,7 @@
     const roleOptionsEl = document.getElementById('role-options');
     const roleSubjectEl = document.getElementById('role-dialog-subject');
     const roleCountEl = document.getElementById('role-count');
-    let editingMemberIdx = -1;
+    let editingOrgRow = null;
 
     const updateRoleCount = () => {
       const checked = roleOptionsEl.querySelectorAll('input[name="member-role"]:checked').length;
@@ -2587,13 +2683,13 @@
       }).join('');
       updateRoleCount();
     };
-    const openRoleDialog = (idx) => {
-      editingMemberIdx = idx;
-      const m = MEMBERS[idx];
-      roleSubjectEl.innerHTML = '<span class="cell-strong">' + escapeHtml(m.name) + '</span>' +
-        '<span class="mono">' + escapeHtml(m.uid) + '</span>' +
-        '<span class="cell-muted">' + escapeHtml(m.dept) + ' · ' + escapeHtml(m.title) + '</span>';
-      renderRoleOptions(m.roles);
+    const openRoleDialog = (row) => {
+      if (!row) return;
+      editingOrgRow = row;
+      roleSubjectEl.innerHTML = '<span class="cell-strong">' + escapeHtml(row.name) + '</span>' +
+        '<span class="mono">' + escapeHtml(row.uid && row.uid.indexOf('asset:') !== 0 ? row.uid : '未绑定飞书 UID') + '</span>' +
+        '<span class="cell-muted">' + escapeHtml(row.dept) + ' · ' + escapeHtml(row.title) + '</span>';
+      renderRoleOptions(row.roles);
       roleDialog.showModal();
     };
     roleOptionsEl.addEventListener('change', (event) => {
@@ -2603,17 +2699,33 @@
       btn.addEventListener('click', () => roleDialog.close());
     });
     document.getElementById('save-role').addEventListener('click', () => {
-      if (editingMemberIdx < 0) return;
-      const m = MEMBERS[editingMemberIdx];
+      if (!editingOrgRow) return;
       const selected = ['员工'];
       roleOptionsEl.querySelectorAll('input[name="member-role"]').forEach((input) => {
         if (input.checked && !selected.includes(input.value)) selected.push(input.value);
       });
-      m.roles = ALL_ROLES.filter((r) => selected.includes(r));
+      const roles = ALL_ROLES.filter((r) => selected.includes(r));
+      let m = null;
+      if (!editingOrgRow.derived && editingOrgRow.memberIndex >= 0) m = MEMBERS[editingOrgRow.memberIndex];
+      if (!m) m = MEMBERS.find((x) => x.name === editingOrgRow.name) || null;
+      if (!m) {
+        /* 源自资产「使用人」的成员首次编辑角色时，才落入组织成员表（飞书 UID 待绑定） */
+        m = {
+          name: editingOrgRow.name,
+          uid: 'asset:' + editingOrgRow.name,
+          dept: editingOrgRow.dept === '未分配' ? '' : editingOrgRow.dept,
+          title: editingOrgRow.title === '—' ? '' : editingOrgRow.title,
+          roles: roles,
+          status: editingOrgRow.status || '在职'
+        };
+        MEMBERS.push(m);
+        if (m.dept && !memberDeptOrder.includes(m.dept)) memberDeptOrder.push(m.dept);
+      } else {
+        m.roles = roles;
+      }
       roleDialog.close();
-      renderOrgStats();
-      renderMembers();
-      showToast('已更新 ' + m.name + '（' + m.uid + '）的角色：' + m.roles.join(' / '));
+      renderOrgAll();
+      showToast('已更新 ' + m.name + '（' + (m.uid && m.uid.indexOf('asset:') !== 0 ? m.uid : '未绑定飞书 UID') + '）的角色：' + m.roles.join(' / '));
     });
 
     /* =====================================================
@@ -3794,8 +3906,10 @@
         else {
           const person = findMemberByName(value);
           if (person) {
-            const tip = person.name + ' · ' + person.dept + ' · ' + person.title + ' · ' + person.uid + (person.status === '离职' ? '（离职）' : '');
-            inner = '<span class="pill person-pill" title="' + escapeHtml(tip) + '" data-person-uid="' + escapeHtml(person.uid) + '">' + escapeHtml(person.name) + '</span>';
+            const tipParts = [person.name, person.dept, person.title];
+            if (person.uid && person.uid.indexOf('asset:') !== 0) tipParts.push(person.uid);
+            const tip = tipParts.filter((p) => p && p !== '—').join(' · ') + (person.status === '离职' ? '（离职）' : '');
+            inner = '<span class="pill person-pill" title="' + escapeHtml(tip) + '" data-person-uid="' + escapeHtml(person.uid && person.uid.indexOf('asset:') !== 0 ? person.uid : '') + '">' + escapeHtml(person.name) + '</span>';
           } else {
             inner = '<span class="pill person-pill is-unlinked" title="未关联组织管理中的成员">' + escapeHtml(value) + '</span>';
           }
@@ -3814,6 +3928,7 @@
     const renderAdminSheetTable = () => {
       const keys = ASSET_FIELDS.map((f) => f.key);
       const list = getAdminFilteredSorted();
+      buildOrgIndex();
       adminSheetTable.classList.remove('has-col-widths');
       adminSheetTable.style.width = '';
       adminSheetColgroup.innerHTML = '';
@@ -4129,7 +4244,7 @@
     const personEditorEmpty = document.getElementById('person-editor-empty');
     let personEditorCtx = null;
 
-    const findMemberByName = (name) => MEMBERS.find((m) => m.name === name) || null;
+    const findMemberByName = (name) => MEMBERS.find((m) => m.name === name) || (derivedMemberIndex && derivedMemberIndex.get(name)) || null;
 
     const closePersonEditor = () => {
       personEditorPanel.hidden = true;
@@ -4140,7 +4255,13 @@
       if (!personEditorCtx) return;
       const q = personEditorSearch.value.trim().toLowerCase();
       const sortKey = (m) => (m.status === '在职' ? 0 : 1);
-      const list = MEMBERS.slice().sort((a, b) => sortKey(a) - sortKey(b)).filter((m) => {
+      const base = MEMBERS.slice().sort((a, b) => sortKey(a) - sortKey(b));
+      const seenNames = new Set(base.map((m) => m.name));
+      const derived = [];
+      if (derivedMemberIndex) {
+        derivedMemberIndex.forEach((m) => { if (!seenNames.has(m.name)) derived.push(m); });
+      }
+      const list = base.concat(derived).filter((m) => {
         if (!q) return true;
         return (m.name + ' ' + m.dept + ' ' + m.title + ' ' + m.uid).toLowerCase().includes(q);
       });
@@ -4148,10 +4269,11 @@
       personEditorList.innerHTML = list.map((m) => {
         const isCurrent = m.name === personEditorCtx.current;
         const isLeft = m.status === '离职';
+        const meta = m.dept + (m.title && m.title !== '—' ? ' · ' + m.title : '');
         return '<li><button class="person-item' + (isCurrent ? ' is-current' : '') + (isLeft ? ' is-left' : '') + '" type="button" data-person-name="' + escapeHtml(m.name) + '"' + (isLeft ? ' disabled' : '') + '>' +
           '<span class="person-avatar" aria-hidden="true">' + escapeHtml(m.name.slice(0, 1)) + '</span>' +
-          '<span class="person-info"><span class="person-name">' + escapeHtml(m.name) + (isLeft ? '（离职）' : '') + '</span><span class="person-meta">' + escapeHtml(m.dept + ' · ' + m.title) + '</span></span>' +
-          '<span class="person-uid">' + escapeHtml(m.uid) + '</span>' +
+          '<span class="person-info"><span class="person-name">' + escapeHtml(m.name) + (isLeft ? '（离职）' : '') + '</span><span class="person-meta">' + escapeHtml(meta) + '</span></span>' +
+          '<span class="person-uid">' + escapeHtml(m.uid && m.uid.indexOf('asset:') !== 0 ? m.uid : '未绑定') + '</span>' +
         '</button></li>';
       }).join('');
       personEditorList.querySelectorAll('[data-person-name]').forEach((btn) => {
@@ -4162,7 +4284,7 @@
           const member = findMemberByName(name);
           closePersonEditor();
           applyCellEdits([{ id: assetId, key, value: name }], '');
-          showToast('已关联使用人「' + name + '」' + (member ? '（' + member.dept + ' · ' + member.uid + '）' : ''));
+          showToast('已关联使用人「' + name + '」' + (member ? '（' + member.dept + (member.uid && member.uid.indexOf('asset:') !== 0 ? ' · ' + member.uid : '') + '）' : ''));
         });
       });
     };
@@ -5804,16 +5926,21 @@
     });
 
     /* ---------- Init ---------- */
-    renderOrgStats();
-    renderDeptList();
-    renderMembers();
+    renderOrgAll();
     renderTemplates();
     renderTemplateDetail();
     renderApprovalStats();
     renderApprovals();
     const personDatalist = document.getElementById('admin-person-list');
     if (personDatalist) {
-      const names = MEMBERS.filter((m) => m.status === '在职').map((m) => m.name);
+      const seenNames = new Set();
+      const names = [];
+      MEMBERS.forEach((m) => {
+        if (m.status !== '离职' && m.name && !seenNames.has(m.name)) { seenNames.add(m.name); names.push(m.name); }
+      });
+      if (derivedMemberIndex) {
+        derivedMemberIndex.forEach((m) => { if (!seenNames.has(m.name)) { seenNames.add(m.name); names.push(m.name); } });
+      }
       personDatalist.innerHTML = names.map((n) => '<option value="' + escapeHtml(n) + '"></option>').join('');
     }
     renderVisibleFieldChips();
