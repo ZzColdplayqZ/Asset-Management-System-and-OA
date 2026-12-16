@@ -3623,7 +3623,6 @@
         '</th>';
       }).join('') +
         '<th scope="col" class="sheet-th" data-adm-col="__addcol" aria-label="新增列"><div class="th-inner"><button class="add-col-btn" type="button" data-add-col-inline title="新增列" aria-label="新增列">＋</button></div></th>' +
-        '<th scope="col" class="sheet-th is-sticky-right" data-adm-col="__actions"><div class="th-inner"><span class="th-sort" style="cursor: default;">操作</span></div></th>' +
       '</tr>';
 
       adminSheetHead.querySelectorAll('[data-adm-sort]').forEach((btn) => {
@@ -3641,7 +3640,7 @@
       });
       adminSheetHead.querySelectorAll('th[data-adm-col]').forEach((th) => {
         const col = th.dataset.admCol;
-        if (col === '__check' || col === '__actions') return;
+        if (col === '__check') return;
         th.addEventListener('contextmenu', (event) => {
           event.preventDefault();
           showAdminColMenu(event.clientX, event.clientY, col);
@@ -3671,7 +3670,7 @@
     /* Column resize: drag header edge or use ←/→ keys; widths sync to employee asset search */
     const applyAdminColWidths = () => {
       if (!adminModel || !adminModel.widths) return;
-      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol', '__actions']);
+      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol']);
       adminSheetColgroup.innerHTML = keys.map((key) =>
         '<col data-col="' + key + '" style="width:' + (key === '__addcol' ? 44 : (adminModel.widths[key] || 140)) + 'px">'
       ).join('');
@@ -3714,7 +3713,7 @@
       adminColWidths[key] = width;
       const col = adminSheetColgroup.querySelector('col[data-col="' + key + '"]');
       if (col) col.style.width = width + 'px';
-      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol', '__actions']);
+      const keys = ['__check'].concat(ASSET_FIELDS.map((f) => f.key), ['__addcol']);
       const total = keys.reduce((sum, k) => sum + (k === '__addcol' ? 44 : (adminModel.widths[k] || 0)), 0);
       adminSheetTable.style.width = '100%';
       adminSheetTable.style.minWidth = total + 'px';
@@ -3822,7 +3821,7 @@
       adminSheetInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
 
       if (list.length === 0) {
-        adminSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 4) + '">' +
+        adminSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 3) + '">' +
           '<strong>没有匹配的资产</strong>' +
           '请调整关键词或表头筛选条件，或清除全部筛选。' +
           '<br><button class="btn btn-sm" type="button" id="admin-empty-clear">清除全部筛选</button>' +
@@ -3834,23 +3833,12 @@
       }
 
       adminSheetBody.innerHTML = list.map((asset) => {
-        const idx = ASSETS.indexOf(asset);
         const isSelected = adminAssets.selected.has(asset.id);
         const checkTd = '<td class="sheet-td-wrap is-sticky-check is-check" data-row-num="' + escapeHtml(asset.id) + '"><span class="row-num" aria-hidden="true">' + (list.indexOf(asset) + 1) + '</span><input class="row-check" type="checkbox" data-select-asset="' + escapeHtml(asset.id) + '" aria-label="选择资产 ' + escapeHtml(asset.id) + '"' + (isSelected ? ' checked' : '') + '></td>';
         const tds = keys.map((key, i) => renderAdminAssetCell(asset, key, i === 0, isEmployeeHiddenField(key))).join('');
-        const actionTd = '<td class="sheet-td-wrap is-sticky-right is-actions"><span class="cell-actions">' +
-          '<button class="btn btn-sm" type="button" data-asset-history="' + escapeHtml(asset.id) + '">记录</button>' +
-          '<button class="btn btn-sm" type="button" data-asset-view="' + idx + '">详情</button>' +
-        '</span></td>';
-        return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' + checkTd + tds + '<td class="sheet-td-wrap"></td>' + actionTd + '</tr>';
+        return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' + checkTd + tds + '</tr>';
       }).join('') +
-        '<tr class="add-row-row"><td class="add-row-cell" colspan="' + (keys.length + 4) + '"><button class="add-row-btn" type="button" id="add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
-      adminSheetBody.querySelectorAll('[data-asset-view]').forEach((btn) => {
-        btn.addEventListener('click', () => openAssetDialog(Number(btn.dataset.assetView)));
-      });
-      adminSheetBody.querySelectorAll('[data-asset-history]').forEach((btn) => {
-        btn.addEventListener('click', () => openHistoryDialog(btn.dataset.assetHistory));
-      });
+        '<tr class="add-row-row"><td class="add-row-cell" colspan="' + (keys.length + 3) + '"><button class="add-row-btn" type="button" id="add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
       adminSheetBody.querySelectorAll('[data-select-asset]').forEach((box) => {
         box.addEventListener('change', () => {
           const id = box.dataset.selectAsset;
