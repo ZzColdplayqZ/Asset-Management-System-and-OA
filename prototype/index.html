@@ -1829,7 +1829,7 @@
       if (!assetsData) return;
       const listEl = document.querySelector('.device-list');
       if (!listEl) return;
-      const mine = assetsData.filter((a) => a.user === CURRENT_USER.name);
+      const mine = assetsData.filter((a) => a.user === CURRENT_USER.name && (a.status === '使用中' || a.status === '借出'));
       const dueOf = (a) => {
         if (a.status !== '借出') return null;
         const m = /预计\s*(\d{4}-\d{2}-\d{2})\s*归还/.exec(a.note || '');
