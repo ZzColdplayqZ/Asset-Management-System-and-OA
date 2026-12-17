@@ -1765,6 +1765,10 @@
     .dialog-head h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.01em; }
     .dialog-head .eyebrow { margin-bottom: 4px; }
     .dialog-intro { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .bind-list { display: grid; gap: 10px; max-height: 46vh; overflow-y: auto; margin: 0 0 16px; padding-right: 2px; }
+    .bind-item { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); display: grid; gap: 8px; }
+    .bind-item-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; font-size: 12px; }
+    .bind-select { width: 100%; height: 36px; }
     .dialog-subject {
       display: flex;
       flex-wrap: wrap;
@@ -2542,6 +2546,27 @@
     </div>
   </dialog>
 
+  <!-- 资产导入：使用人同名成员选择绑定对话框 -->
+  <dialog class="dialog" id="asset-bind-dialog" aria-labelledby="asset-bind-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Member binding</p>
+          <h2 id="asset-bind-title">选择要绑定的同名成员</h2>
+        </div>
+        <button class="icon-btn" type="button" id="asset-bind-close" aria-label="关闭同名成员绑定">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">以下导入资产的使用人在组织中存在<strong>同名成员</strong>，请选择要绑定的成员；导入资产的归属团队将按所选成员的部门更新。</p>
+      <ul class="bind-list" id="asset-bind-list"></ul>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" id="asset-bind-cancel">取消导入</button>
+        <button class="btn btn-sm btn-primary" type="button" id="asset-bind-ok">确认绑定并导入</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="api.js"></script>
@@ -2550,8 +2575,15 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
+    const ADMIN_PAGE_ROLES = ['系统管理员', '资产管理员'];
     if (__AMS_S && __AMS_S.session) {
       const su = __AMS_S.session;
+      const suRoles = Array.isArray(su.roles) ? su.roles : [];
+      if (!suRoles.some((r) => ADMIN_PAGE_ROLES.indexOf(r) >= 0)) {
+        // 非系统管理员 / 资产管理员：不允许进入管理员模式
+        window.location.replace('index.html');
+        return;
+      }
       const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
       setUserText('.user-chip .avatar', String(su.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', su.name || '');
@@ -6346,15 +6378,29 @@
       '资产名称': 'name', 'name': 'name', '名称': 'name'
     };
 
-    const appendImportedAssets = (records) => {
+    const normalizeImportRecord = (rec) => {
+      const item = {};
+      Object.keys(rec).forEach((k) => {
+        const key = HEADER_ALIASES[String(k).trim()] || HEADER_ALIASES[String(k).trim().toLowerCase()] || String(k).trim();
+        const val = rec[k] === undefined || rec[k] === null ? '' : String(rec[k]).trim();
+        item[key] = val;
+      });
+      return item;
+    };
+
+    const memberBindLabel = (m) => {
+      const parts = [m.name];
+      if (m.dept) parts.push(m.dept);
+      if (m.phone) parts.push(m.phone);
+      if (m.portalAccount) parts.push(m.portalAccount);
+      else if (m.uid && m.uid.indexOf('asset:') !== 0 && m.uid.indexOf('portal:') !== 0) parts.push(m.uid);
+      return parts.join(' · ');
+    };
+
+    const appendImportedAssets = (records, deptBindings) => {
       let added = 0;
       records.forEach((rec) => {
-        const item = {};
-        Object.keys(rec).forEach((k) => {
-          const key = HEADER_ALIASES[String(k).trim()] || HEADER_ALIASES[String(k).trim().toLowerCase()] || String(k).trim();
-          const val = rec[k] === undefined || rec[k] === null ? '' : String(rec[k]).trim();
-          item[key] = val;
-        });
+        const item = normalizeImportRecord(rec);
         if (!item.id || ASSETS.some((a) => a.id === item.id)) {
           let candidate;
           do {
@@ -6365,6 +6411,9 @@
         }
         const asset = { id: item.id, name: item.name || [item.brand, item.model].filter(Boolean).join(' ').trim() || item.id };
         ASSET_FIELDS.forEach((f) => { asset[f.key] = item[f.key] !== undefined ? item[f.key] : (item[f.label] !== undefined ? item[f.label] : ''); });
+        // 根据使用人姓名匹配到的组织成员部门更新「归属团队」
+        const boundDept = deptBindings && asset.user ? deptBindings[String(asset.user).trim()] : '';
+        if (boundDept) asset.team = boundDept;
         asset.status = asset.status || '在库';
         asset.modifyHistory = [{ time: formatNow(), by: '周子健', field: '导入', before: '—', after: '表格导入' }];
         asset.usageHistory = [];
@@ -6372,6 +6421,90 @@
         added += 1;
       });
       return added;
+    };
+
+    /* 资产导入：按使用人姓名匹配组织成员 → 更新归属团队；唯一命中直接匹配，同名成员弹窗选择绑定 */
+    const assetBindDialog = document.getElementById('asset-bind-dialog');
+    const assetBindList = document.getElementById('asset-bind-list');
+    const assetBindOk = document.getElementById('asset-bind-ok');
+    const assetBindCancel = document.getElementById('asset-bind-cancel');
+    const assetBindClose = document.getElementById('asset-bind-close');
+
+    const importAssetsWithOrgBinding = (records, sourceLabel) => {
+      const normalized = records.map(normalizeImportRecord);
+      const userNames = [];
+      const recordCount = {};
+      normalized.forEach((item) => {
+        const u = String(item.user || '').trim();
+        if (!u || u === '—') return;
+        recordCount[u] = (recordCount[u] || 0) + 1;
+        if (userNames.indexOf(u) < 0) userNames.push(u);
+      });
+      const bindings = {};
+      const ambiguous = [];
+      userNames.forEach((name) => {
+        const ms = MEMBERS.filter((m) => String(m.name || '').trim() === name);
+        if (ms.length === 1) {
+          const dept = String(ms[0].dept || '').trim();
+          if (dept) bindings[name] = dept;
+        } else if (ms.length > 1) {
+          ambiguous.push({ name, members: ms });
+        }
+      });
+
+      const finishImport = (finalBindings, bindNote) => {
+        const added = appendImportedAssets(normalized, finalBindings);
+        renderAssetStats();
+        renderAdminSheet();
+        showToast('已导入 ' + added + ' 条资产' + (bindNote ? '（' + bindNote + '）' : '') + ' · 追加到现有 ' + ASSETS.length + ' 条台账中');
+      };
+
+      if (!ambiguous.length) {
+        const matchedCount = Object.keys(bindings).length;
+        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新归属团队' : '');
+        return;
+      }
+
+      assetBindList.innerHTML = ambiguous.map((a, i) => {
+        const options = ['<option value="">不绑定（保留导入的归属团队）</option>'].concat(a.members.map((m, j) =>
+          '<option value="' + j + '">' + escapeHtml(memberBindLabel(m)) + '</option>'
+        )).join('');
+        return '<li class="bind-item" data-bind-index="' + i + '">' +
+          '<div class="bind-item-head"><span class="cell-strong">使用人：' + escapeHtml(a.name) + '</span>' +
+          '<span class="cell-muted">组织中有 ' + a.members.length + ' 名同名成员 · 本次导入 ' + (recordCount[a.name] || 0) + ' 条使用记录</span></div>' +
+          '<label class="visually-hidden" for="bind-select-' + i + '">选择要绑定的成员</label>' +
+          '<select class="select bind-select" id="bind-select-' + i + '" data-bind-select="' + i + '">' + options + '</select>' +
+        '</li>';
+      }).join('');
+
+      const cleanup = () => {
+        assetBindOk.removeEventListener('click', onOk);
+        assetBindCancel.removeEventListener('click', onCancel);
+        assetBindClose.removeEventListener('click', onCancel);
+      };
+      const onCancel = () => {
+        cleanup();
+        assetBindDialog.close();
+        showToast('已取消导入（未写入任何资产）');
+      };
+      const onOk = () => {
+        assetBindList.querySelectorAll('[data-bind-select]').forEach((sel) => {
+          const idx = Number(sel.dataset.bindSelect);
+          const a = ambiguous[idx];
+          if (!a || sel.value === '') return;
+          const m = a.members[Number(sel.value)];
+          const dept = m ? String(m.dept || '').trim() : '';
+          if (dept) bindings[a.name] = dept;
+        });
+        cleanup();
+        assetBindDialog.close();
+        const matchedCount = Object.keys(bindings).length;
+        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新归属团队' : '');
+      };
+      assetBindOk.addEventListener('click', onOk);
+      assetBindCancel.addEventListener('click', onCancel);
+      assetBindClose.addEventListener('click', onCancel);
+      assetBindDialog.showModal();
     };
 
     importBtn.addEventListener('click', () => importFileInput.click());
@@ -6396,10 +6529,7 @@
                 return obj;
               });
               if (!records.length) { showToast('表格中没有可导入的数据行'); return; }
-              const added = appendImportedAssets(records);
-              renderAssetStats();
-              renderAdminSheet();
-              showToast('已导入 ' + added + ' 条资产（Excel · 追加到现有 ' + ASSETS.length + ' 条台账中）');
+              importAssetsWithOrgBinding(records, 'Excel');
             } catch (err) {
               showToast('Excel 解析失败，请另存为 CSV 后重试');
             }
@@ -6426,10 +6556,7 @@
             });
           }
           if (!records.length) { showToast('表格中没有可导入的数据行'); return; }
-          const added = appendImportedAssets(records);
-          renderAssetStats();
-          renderAdminSheet();
-          showToast('已导入 ' + added + ' 条资产（追加到现有 ' + ASSETS.length + ' 条台账中）');
+          importAssetsWithOrgBinding(records, '表格');
         } catch (err) {
           showToast('导入失败：请检查文件格式（支持 CSV / TSV / JSON）');
         }

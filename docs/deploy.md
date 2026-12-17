@@ -94,6 +94,8 @@ backend/
 - 后端配置（`backend/config.php`）：`auth_required => true`、`portal_origin`、`portal_login_url`、`portal_online_file`（`{"客户端IP":"Portal账号"}`，由定时脚本从 H3C 查询 / Radius 计费 / syslog 生成）、`portal_ticket_ttl`、`session_ttl`。
 - 成员 `portal_account`（拼音/Portal 账号）与 `phone`（入职手机号）字段：可在 `backend/seed-data.php` 初始化，或在管理员端「组织管理 → 编辑角色」对话框维护（重名/重复手机号校验）。
 - Portal 登录页（`deploy/portal/logon.htm`）在「账户」上方新增「入职手机号」输入栏 `PtPhone`，认证成功后 `logonSuccess.htm` 把 `{username, phone}` 一起提交换取票据；AMS 按 **入职手机号优先定位成员并校验用户名一致 → 拼音（Portal 账号）精确 → 姓名 → 拼音自动匹配** 识别成员，手机号/拼音不匹配时拒绝登录并提示。
+- 管理员模式入口仅对拥有「系统管理员」或「资产管理员」角色的登录用户显示，非管理员访问 `admin.html` 会被重定向回员工工作台（前端会话角色判定）。
+- 资产导入（CSV/TSV/JSON/XLSX）按「使用人」姓名匹配组织成员：姓名唯一时直接把资产「归属团队」更新为该成员部门；存在同名成员时弹出对话框选择要绑定的成员后更新归属团队；组织内无该姓名则保留导入的归属团队。
 - 组织管理支持勾选成员批量**改部门/移动、改角色、删除**；支持「下载导入模板」（CSV：姓名,拼音,手机号,部门）与「导入成员」，按 **手机号 → 姓名 → 拼音** 的优先级自动覆盖已有成员，未匹配则新增成员（员工角色）。
 - 账号 ↔ 姓名自动匹配（`backend/src/PortalMatcher.php`）：① Portal 账号精确匹配 → ② 姓名完全相同 → ③ 姓名拼音匹配（无声调全拼，含多音字、ü→lv/lu，去掉账号 @域名/分隔符/结尾数字；完整拼音优先，其次姓名首字母缩写），字典 `backend/data/pinyin.json` 由 pinyin-pro 离线生成；唯一命中自动回填 `portal_account`，多个候选报错并提示管理员手动绑定；资产「使用人」中无成员记录的人按拼音唯一命中会自动补建成员（员工角色）。
 - `auth_required` 默认 true（Portal 认证为 AMS·OA 唯一认证方式，飞书认证已取消）；既有线上 `backend/config.php` 需补充 `portal_origin` / `portal_login_url` / `portal_online_file` 等配置并重载 PHP（改 config.php 即生效，无需重启）。

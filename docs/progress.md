@@ -106,6 +106,8 @@
 - Portal 账号 ↔ 姓名匹配（`backend/src/PortalMatcher.php` + `Store::resolvePortalMember`）：① `members.portal_account` 精确匹配（管理员在「编辑角色」对话框的 Portal 账号输入框维护，重名/重复校验）→ ② 成员姓名与 Portal 账号完全相同 → ③ 姓名无声调拼音（字典 `backend/data/pinyin.json`，由 pinyin-pro 离线生成，含姓氏多音字、多音字候选、ü→lv/lu、首字母缩写优先在完整拼音之后）对比账号（去掉 @域名、分隔符、结尾数字）；唯一命中自动回填 `portal_account`，多个候选（重名）报错并在登录页提示，资产「使用人」中尚未建成员的人会按拼音唯一命中自动补建成员（员工角色、部门取资产最多归属团队）。
 - 入职手机号（2026-12-17）：`members.phone`、`portal_tickets.phone`；Portal 登录页在「账户」上方增加 `PtPhone`（必填，11 位校验），`logonSuccess.htm` 提交 `{username, phone}`；`Store::resolvePortalMember($username, $phone)` 匹配顺序为 入职手机号定位成员并校验用户名一致 → portal_account（拼音）精确 → 姓名 → 拼音自动匹配，手机号与已登记不一致或与用户名不匹配时拒绝登录；在线表 `portal_online.json` 兼容 `"账号"` 与 `{"user","phone"}` 两种格式。
 - 组织管理批量操作与导入导出（2026-12-17）：成员表增加复选框、入职手机号、拼音（Portal 账号）列；勾选后批量改部门/移动、批量改角色、批量删除；「下载导入模板」生成 CSV（姓名,拼音,手机号,部门），「导入成员」解析 CSV/TSV 后按 手机号 → 姓名 → 拼音 优先级自动覆盖已有成员，未命中则新增（uid=import:手机号，员工角色），结果 toast 汇总 更新/新增/跳过 数量。
+- 管理员入口权限（2026-12-17）：只有拥有「系统管理员」或「资产管理员」角色的登录用户可见「管理员模式」入口（`index.html`/`assets.html` 的 mode-switch 中 admin 链接对其它角色隐藏）；直接访问 `admin.html` 时前端检测会话角色，不满足会被重定向回 `index.html`；后端接口仍仅校验已登录，未做细粒度 RBAC。
+- 资产导入组织匹配（2026-12-17）：导入表格（CSV/TSV/JSON/XLSX）时按「使用人」姓名匹配组织成员（`MEMBERS`）——组织内姓名唯一 → 直接匹配并把该资产「归属团队」更新为成员部门；若存在多个同名成员 → 弹出「选择要绑定的同名成员」对话框，逐个下拉选择成员（也可选不绑定），确认后按所选成员部门更新归属团队；组织内无该姓名 → 保留导入的归属团队；取消对话框则不写入任何资产。
 - 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
 
 ## 4. localStorage key 一览

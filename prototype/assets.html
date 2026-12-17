@@ -953,6 +953,11 @@
     const __AMS_S = window.__AMS_STATE__ || null;
     const SESSION_USER = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
     if (SESSION_USER) {
+      const canAdmin = (Array.isArray(SESSION_USER.roles) ? SESSION_USER.roles : []).some((r) => r === '系统管理员' || r === '资产管理员');
+      if (!canAdmin) {
+        const adminLink = document.querySelector('.mode-switch a[href="admin.html"]');
+        if (adminLink) adminLink.remove();
+      }
       const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
       setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', SESSION_USER.name || '');
