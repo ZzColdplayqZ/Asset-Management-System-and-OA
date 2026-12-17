@@ -662,6 +662,59 @@
     }
     .done-toggle:hover { border-color: var(--rule-solid); }
     .done-toggle input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    /* Per-phase progress slider: 计划中 - 完成进度 - 已完成 */
+    .progress-slider {
+      margin-top: 18px;
+      padding: 14px 16px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .progress-slider-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .progress-slider-head label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+    .progress-slider-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .progress-slider input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 24px;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .progress-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--soft);
+      user-select: none;
+    }
+    .progress-ticks span { white-space: nowrap; }
+    .progress-ticks span.is-active { color: var(--accent); font-weight: 600; }
+    .gantt-bar[data-status="doing"] {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 0 var(--p, 50%), color-mix(in srgb, var(--ink) 8%, transparent) var(--p, 50%) 100%);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
     /* Gantt */
     .gantt-figure { margin-top: 22px; }
@@ -1264,12 +1317,12 @@
         <div class="progress-card">
           <div>
             <p class="eyebrow">Delivery progress</p>
-            <p class="progress-copy"><strong id="done-count">3</strong> / 8 阶段已完成<span class="progress-pct" id="done-pct">38%</span></p>
+            <p class="progress-copy">已完成 <strong id="done-count">3</strong> / 8 阶段 · 总进度 <span class="progress-pct" id="done-pct">51%</span></p>
           </div>
-          <progress id="roadmap-progress" max="8" value="3" aria-label="路线图完成进度">38%</progress>
+          <progress id="roadmap-progress" max="100" value="51" aria-label="路线图完成进度">51%</progress>
           <button class="btn" type="button" id="reset-progress" disabled>重置进度</button>
         </div>
-        <p class="phase-status-note"><strong>状态说明：</strong>P0 立项与设计、P1 基础平台与 Portal 认证、P2 资产台账与组织联动已交付；P3 工作流与 OA 审批（设计器与单据落库已完成，审批流自动流转待做）、P7 测试与上线（本地端到端验证与内网部署已完成，UAT 待做）进行中；P4 / P5 / P6 计划中。</p>
+        <p class="phase-status-note"><strong>状态说明：</strong>P0 立项与设计、P1 基础平台与 Portal 认证、P2 资产台账与组织联动已交付；P3 工作流与 OA 审批（设计器与单据落库已完成，审批流自动流转待做）、P7 测试与上线（本地端到端验证与内网部署已完成，UAT 待做）进行中；P4 / P5 / P6 计划中。每项阶段详情底部均可用滑块调整完成进度：<strong>0% 计划中 → 进行中显示完成进度 → 100% 已完成</strong>。</p>
 
         <div class="roadmap-layout">
           <div>
@@ -1339,7 +1392,14 @@
                   <p class="phase-risk">风险：认证方案反复、需求变更频繁。对策：先零成本验证（本地模拟 Portal 设备），锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p0" id="done-p0"> 标记 P0 已完成</label>
+              <div class="progress-slider" data-slider-for="p0">
+                <div class="progress-slider-head">
+                  <label for="prog-p0">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p0-value">0%</span>
+                </div>
+                <input type="range" id="prog-p0" data-progress-phase="p0" min="0" max="100" step="5" value="0" aria-label="P0 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p1" data-phase-panel="p1" hidden>
@@ -1364,7 +1424,14 @@
                   <p class="phase-risk">风险：真实 H3C 设备型号/接口差异、后端无法看到真实客户端 IP（frp TCP 转发）。对策：先用本地模拟 Portal 服务通过端到端验证，再按设备实际地址配置 portal_origin / portal_login_url / portal_online_file。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p1" id="done-p1"> 标记 P1 已完成</label>
+              <div class="progress-slider" data-slider-for="p1">
+                <div class="progress-slider-head">
+                  <label for="prog-p1">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p1-value">0%</span>
+                </div>
+                <input type="range" id="prog-p1" data-progress-phase="p1" min="0" max="100" step="5" value="0" aria-label="P1 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p2" data-phase-panel="p2" hidden>
@@ -1387,7 +1454,14 @@
                   <p class="phase-risk">风险：存量数据字段不规范、导入重名歧义。对策：导入时同名成员弹窗选择绑定；模板列名做别名映射。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p2" id="done-p2"> 标记 P2 已完成</label>
+              <div class="progress-slider" data-slider-for="p2">
+                <div class="progress-slider-head">
+                  <label for="prog-p2">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p2-value">0%</span>
+                </div>
+                <input type="range" id="prog-p2" data-progress-phase="p2" min="0" max="100" step="5" value="0" aria-label="P2 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p3" data-phase-panel="p3" hidden>
@@ -1412,7 +1486,14 @@
                   <p class="phase-risk">风险：高度自定义带来复杂度（字段与节点联动、旧单据兼容）。对策：表单 schema 与流程定义已版本化存储，先按模板 flow 跑通到审批人待办，再补条件分支与动态审批人。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p3" id="done-p3"> 标记 P3 已完成</label>
+              <div class="progress-slider" data-slider-for="p3">
+                <div class="progress-slider-head">
+                  <label for="prog-p3">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p3-value">0%</span>
+                </div>
+                <input type="range" id="prog-p3" data-progress-phase="p3" min="0" max="100" step="5" value="0" aria-label="P3 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p4" data-phase-panel="p4" hidden>
@@ -1434,7 +1515,14 @@
                   <p class="phase-risk">风险：外部系统无接口。对策：开始前确认各系统接口能力，无接口按人工回填 + 审计降级。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p4" id="done-p4"> 标记 P4 已完成</label>
+              <div class="progress-slider" data-slider-for="p4">
+                <div class="progress-slider-head">
+                  <label for="prog-p4">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p4-value">0%</span>
+                </div>
+                <input type="range" id="prog-p4" data-progress-phase="p4" min="0" max="100" step="5" value="0" aria-label="P4 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p5" data-phase-panel="p5" hidden>
@@ -1456,7 +1544,14 @@
                   <p class="phase-risk">风险：范围膨胀。对策：移动端只做审批、扫码、报修、消息四类高频场景。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p5" id="done-p5"> 标记 P5 已完成</label>
+              <div class="progress-slider" data-slider-for="p5">
+                <div class="progress-slider-head">
+                  <label for="prog-p5">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p5-value">0%</span>
+                </div>
+                <input type="range" id="prog-p5" data-progress-phase="p5" min="0" max="100" step="5" value="0" aria-label="P5 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p6" data-phase-panel="p6" hidden>
@@ -1479,7 +1574,14 @@
                   <p class="phase-risk">风险：报表口径不一致、接口鉴权遗漏写操作。对策：在 P0 已确认字段定义；对写接口统一走角色守卫并补自动化用例。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p6" id="done-p6"> 标记 P6 已完成</label>
+              <div class="progress-slider" data-slider-for="p6">
+                <div class="progress-slider-head">
+                  <label for="prog-p6">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p6-value">0%</span>
+                </div>
+                <input type="range" id="prog-p6" data-progress-phase="p6" min="0" max="100" step="5" value="0" aria-label="P6 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
 
             <div class="phase-detail" id="panel-p7" data-phase-panel="p7" hidden>
@@ -1502,7 +1604,14 @@
                   <p class="phase-risk">风险：真实设备换页/在线表格式与模拟环境差异、存量数据质量差。对策：Portal 页与在线表均已参数化配置，先在一个组织试点；存量数据提前一轮试导入并输出清洗清单。</p>
                 </div>
               </div>
-              <label class="done-toggle"><input type="checkbox" data-done-phase="p7" id="done-p7"> 标记 P7 已完成</label>
+              <div class="progress-slider" data-slider-for="p7">
+                <div class="progress-slider-head">
+                  <label for="prog-p7">完成进度</label>
+                  <span class="progress-slider-value" id="prog-p7-value">0%</span>
+                </div>
+                <input type="range" id="prog-p7" data-progress-phase="p7" min="0" max="100" step="5" value="0" aria-label="P7 完成进度（计划中 / 完成进度 / 已完成）">
+                <div class="progress-ticks" aria-hidden="true"><span data-tick="todo">计划中</span><span data-tick="doing">完成进度</span><span data-tick="done">已完成</span></div>
+              </div>
             </div>
           </div>
         </div>
@@ -1873,20 +1982,30 @@
       flowNodes.forEach((node) => node.classList.remove('is-active'));
     });
 
-    /* ---------- Roadmap: phase detail disclosure + progress ---------- */
+    /* ---------- Roadmap: phase detail disclosure + per-phase progress slider ---------- */
     const phaseButtons = Array.from(document.querySelectorAll('.phase-btn[data-phase]'));
     const phasePanels = Array.from(document.querySelectorAll('.phase-detail[data-phase-panel]'));
-    const doneCheckboxes = Array.from(document.querySelectorAll('input[data-done-phase]'));
+    const progressSliders = Array.from(document.querySelectorAll('input[data-progress-phase]'));
     const progressBar = document.getElementById('roadmap-progress');
     const doneCount = document.getElementById('done-count');
     const donePct = document.getElementById('done-pct');
     const resetProgress = document.getElementById('reset-progress');
     const ganttBars = Array.from(document.querySelectorAll('.gantt-bar[data-phase]'));
-    const DONE_KEY = 'ams-oa-roadmap-done-v2';
-    const DEFAULT_DONE = { p0: true, p1: true, p2: true };
+    const PROGRESS_KEY = 'ams-oa-roadmap-progress-v1';
+    const OLD_DONE_KEY = 'ams-oa-roadmap-done-v2';
     const PHASE_IDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
+    /* 默认进度：P0–P2 已完成，P3 / P7 进行中，其余计划中 */
+    const DEFAULT_PROGRESS = { p0: 100, p1: 100, p2: 100, p3: 60, p4: 0, p5: 0, p6: 0, p7: 50 };
+    const STATUS_LABEL = { todo: '计划中', doing: '完成进度', done: '已完成' };
+    const clampPct = (v) => {
+      const n = Math.round(Number(v) || 0);
+      return Math.max(0, Math.min(100, n));
+    };
+    const statusOf = (v) => (v >= 100 ? 'done' : (v <= 0 ? 'todo' : 'doing'));
 
     phaseButtons.forEach((button) => {
+      const weeksEl = button.querySelector('.phase-weeks');
+      if (weeksEl) button.dataset.baseWeeks = weeksEl.textContent.split(' · ')[0].trim();
       button.addEventListener('click', () => {
         const id = button.dataset.phase;
         phaseButtons.forEach((b) => {
@@ -1905,68 +2024,104 @@
       });
     });
 
-    const loadDone = () => {
+    const loadProgress = () => {
+      const clean = {};
       try {
-        const raw = JSON.parse(localStorage.getItem(DONE_KEY) || 'null');
+        const raw = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null');
         if (raw && typeof raw === 'object') {
-          const clean = {};
-          PHASE_IDS.forEach((id) => { if (raw[id] === true) clean[id] = true; });
-          return clean;
+          PHASE_IDS.forEach((id) => { if (raw[id] !== undefined) clean[id] = clampPct(raw[id]); });
+          return Object.assign({}, DEFAULT_PROGRESS, clean);
+        }
+        const old = JSON.parse(localStorage.getItem(OLD_DONE_KEY) || 'null');
+        if (old && typeof old === 'object') {
+          PHASE_IDS.forEach((id) => { clean[id] = old[id] === true ? 100 : 0; });
+          return Object.assign({}, DEFAULT_PROGRESS, clean);
         }
       } catch (e) {}
-      return Object.assign({}, DEFAULT_DONE);
+      return Object.assign({}, DEFAULT_PROGRESS);
     };
-    const saveDone = (done) => {
-      try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {}
+    const saveProgress = (map) => {
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); } catch (e) {}
     };
-    let doneMap = loadDone();
+    let progressMap = loadProgress();
 
     const syncRoadmapUI = () => {
-      let count = 0;
+      let done = 0;
+      let sum = 0;
       PHASE_IDS.forEach((id) => {
-        const isDone = doneMap[id] === true;
-        if (isDone) count += 1;
-        const checkbox = doneCheckboxes.find((c) => c.dataset.donePhase === id);
-        if (checkbox) checkbox.checked = isDone;
+        const value = clampPct(progressMap[id]);
+        const status = statusOf(value);
+        if (status === 'done') done += 1;
+        sum += value;
+
+        const slider = progressSliders.find((el) => el.dataset.progressPhase === id);
+        if (slider && String(slider.value) !== String(value)) slider.value = String(value);
+        const valueEl = document.getElementById('prog-' + id + '-value');
+        if (valueEl) valueEl.textContent = value + '% · ' + STATUS_LABEL[status];
+        const sliderWrap = document.querySelector('.progress-slider[data-slider-for="' + id + '"]');
+        if (sliderWrap) {
+          sliderWrap.setAttribute('data-status', status);
+          sliderWrap.querySelectorAll('.progress-ticks [data-tick]').forEach((tick) => {
+            tick.classList.toggle('is-active', tick.dataset.tick === status);
+          });
+        }
+
         const button = phaseButtons.find((b) => b.dataset.phase === id);
         if (button) {
-          if (isDone) button.setAttribute('data-done', 'true');
+          button.setAttribute('data-status', status);
+          button.setAttribute('data-progress', String(value));
+          if (status === 'done') button.setAttribute('data-done', 'true');
           else button.removeAttribute('data-done');
+          const weeksEl = button.querySelector('.phase-weeks');
+          if (weeksEl) {
+            const base = button.dataset.baseWeeks || '';
+            const label = status === 'doing' ? '完成进度 ' + value + '%' : STATUS_LABEL[status];
+            weeksEl.textContent = base ? base + ' · ' + label : label;
+          }
         }
         const bar = ganttBars.find((b) => b.dataset.phase === id);
         if (bar) {
-          if (isDone) bar.setAttribute('data-done', 'true');
+          bar.setAttribute('data-status', status);
+          bar.setAttribute('data-progress', String(value));
+          bar.style.setProperty('--p', value + '%');
+          if (status === 'done') bar.setAttribute('data-done', 'true');
           else bar.removeAttribute('data-done');
         }
       });
-      const pct = Math.round((count / PHASE_IDS.length) * 100);
-      progressBar.value = count;
-      progressBar.textContent = pct + '%';
-      progressBar.setAttribute('aria-valuetext', count + ' / ' + PHASE_IDS.length + ' 阶段，' + pct + '%');
-      doneCount.textContent = String(count);
-      donePct.textContent = pct + '%';
-      resetProgress.disabled = count === 0;
+
+      const totalPct = Math.round(sum / PHASE_IDS.length);
+      if (progressBar) {
+        progressBar.max = 100;
+        progressBar.value = totalPct;
+        progressBar.textContent = totalPct + '%';
+        progressBar.setAttribute('aria-valuetext', '已完成 ' + done + ' / ' + PHASE_IDS.length + ' 阶段，总进度 ' + totalPct + '%');
+      }
+      if (doneCount) doneCount.textContent = String(done);
+      if (donePct) donePct.textContent = totalPct + '%';
+      if (resetProgress) resetProgress.disabled = !PHASE_IDS.some((id) => clampPct(progressMap[id]) !== DEFAULT_PROGRESS[id]);
     };
 
-    doneCheckboxes.forEach((checkbox) => {
-      checkbox.addEventListener('change', () => {
-        const id = checkbox.dataset.donePhase;
-        if (checkbox.checked) doneMap[id] = true;
-        else delete doneMap[id];
-        saveDone(doneMap);
+    const updatePhaseProgress = (id, rawValue) => {
+      progressMap[id] = clampPct(rawValue);
+      saveProgress(progressMap);
+      syncRoadmapUI();
+    };
+    progressSliders.forEach((slider) => {
+      slider.addEventListener('input', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value));
+      slider.addEventListener('change', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value));
+    });
+
+    if (resetProgress) {
+      resetProgress.addEventListener('click', () => {
+        progressMap = Object.assign({}, DEFAULT_PROGRESS);
+        try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
         syncRoadmapUI();
       });
-    });
-
-    resetProgress.addEventListener('click', () => {
-      doneMap = Object.assign({}, DEFAULT_DONE);
-      try { localStorage.removeItem(DONE_KEY); } catch (e) {}
-      syncRoadmapUI();
-    });
+    }
 
     window.addEventListener('storage', (event) => {
-      if (event.key === DONE_KEY) {
-        doneMap = loadDone();
+      if (event.key === PROGRESS_KEY) {
+        progressMap = loadProgress();
         syncRoadmapUI();
       }
     });
