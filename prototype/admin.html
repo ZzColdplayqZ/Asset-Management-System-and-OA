@@ -1937,7 +1937,7 @@
           <a href="index.html">员工模式</a>
           <a href="admin.html" aria-current="page">管理员模式</a>
         </nav>
-        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>飞书已登录</span>
+        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>Portal 已认证</span>
         <button class="icon-btn" id="theme-toggle" type="button">
           <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
@@ -1948,7 +1948,7 @@
           <span class="avatar" aria-hidden="true">周</span>
           <span class="user-text">
             <span class="user-name">周子健</span>
-            <span class="user-uid">ou_7f3c2b9e8a41 · 系统管理员</span>
+            <span class="user-uid">zhouzijian · 系统管理员</span>
           </span>
         </div>
       </div>
@@ -1970,13 +1970,13 @@
                 <span class="card-meta">点击筛选成员</span>
               </div>
               <ul class="dept-list" id="dept-list"></ul>
-              <p class="id-note"><strong>首次登录引导</strong>：系统尚无超级管理员时，首位飞书登录用户会被引导创建超级管理员；初始化完成后入口关闭，后续角色只能在此处由超管授予或回收。</p>
+              <p class="id-note"><strong>Portal 登录匹配</strong>：优先按成员的「Portal 账号」精确匹配；未填写时按姓名拼音自动匹配（如 李明 → liming / li.ming / lm），唯一命中会自动回填绑定；重名（如 张伟 / 张薇 → zhangwei）或特殊账号请在下方「编辑角色」中手动填写 Portal 账号。</p>
             </div>
 
             <div class="card">
               <div class="card-head">
                 <div>
-                  <p class="eyebrow">Members · Feishu UID</p>
+                  <p class="eyebrow">Members · Portal</p>
                   <h2>成员与角色</h2>
                 </div>
                 <span class="card-meta" id="member-count">共 9 人</span>
@@ -1985,19 +1985,15 @@
                 <div class="search-wrap">
                   <label class="visually-hidden" for="member-query">搜索成员</label>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、飞书 UID、岗位…" autocomplete="off">
+                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、Portal 账号、岗位…" autocomplete="off">
                 </div>
-                <button class="btn btn-sm" type="button" id="sync-feishu">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2M3 12a9 9 0 0 1 15.5-6.2"/><path d="M3 18v-5h5M21 6v5h-5"/></svg>
-                  同步飞书通讯录
-                </button>
               </div>
               <div class="table-scroll">
                 <table class="table-members">
-                  <caption class="visually-hidden">成员列表，包含飞书 UID、部门、岗位、系统角色与状态</caption>
+                  <caption class="visually-hidden">成员列表，包含 Portal 账号、部门、岗位、系统角色与状态</caption>
                   <thead>
                     <tr>
-                      <th scope="col">成员 / 飞书 UID</th>
+                      <th scope="col">成员 / Portal 账号</th>
                       <th scope="col">部门</th>
                       <th scope="col">岗位</th>
                       <th scope="col">系统角色</th>
@@ -2041,7 +2037,7 @@
                 <ul class="arch-list">
                   <li><strong>表单设计</strong><span>单行 / 多行文本、数字、日期、单选、多选、成员、部门、资产选择、图片、附件</span></li>
                   <li><strong>流程设计</strong><span>发起人 → 审批节点 → 条件分支 → 抄送 → 办理 → 结束</span></li>
-                  <li><strong>审批人设置</strong><span>部门负责人 / 直属上级 / 指定成员 / 角色 / 飞书 UID；依次审批 · 会签 · 或签</span></li>
+                  <li><strong>审批人设置</strong><span>部门负责人 / 直属上级 / 指定成员 / 角色 / Portal 账号；依次审批 · 会签 · 或签</span></li>
                   <li><strong>图片与文件上传</strong><span>图片、附件控件，校验格式、大小与数量，随单据归档与留痕</span></li>
                 </ul>
               </div>
@@ -2113,7 +2109,7 @@
             <div id="approval-list"></div>
             <div class="approvals-empty" id="approvals-empty" hidden>
               <strong>暂无待审批单</strong>
-              需要你处理的审批会通过飞书消息卡片提醒。
+              需要你处理的审批会通过消息提醒。
             </div>
           </div>
         </section>
@@ -2201,8 +2197,12 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <p class="dialog-intro">角色在本地 RBAC 中维护并绑定飞书用户 UID；员工为基础角色，其余角色可多选。</p>
+      <p class="dialog-intro">角色在本地 RBAC 中维护并绑定到成员；员工为基础角色，其余角色可多选。</p>
       <div class="dialog-subject" id="role-dialog-subject"></div>
+      <div style="margin-bottom: 14px;">
+        <label for="role-portal-account" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">Portal 账号（登录账号，留空则按姓名拼音自动匹配）</label>
+        <input class="input" id="role-portal-account" type="text" style="width: 100%;" placeholder="如 liming / zhangwei" autocomplete="off">
+      </div>
       <fieldset style="border: 0;">
         <legend class="visually-hidden">选择系统角色</legend>
         <ul class="check-grid" id="role-options"></ul>
@@ -2386,7 +2386,7 @@
       </button>
     </div>
     <label class="visually-hidden" for="person-editor-search">搜索成员</label>
-    <input class="person-search" id="person-editor-search" type="search" placeholder="搜索姓名、部门、岗位或飞书 UID…" autocomplete="off">
+    <input class="person-search" id="person-editor-search" type="search" placeholder="搜索姓名、部门、岗位或 Portal 账号…" autocomplete="off">
     <ul class="person-list" id="person-editor-list"></ul>
     <p class="person-empty" id="person-editor-empty" hidden>没有匹配的成员</p>
     <div class="adm-filter-foot">
@@ -2464,7 +2464,8 @@
       setUserText('.user-chip .avatar', String(su.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', su.name || '');
       const roles = (Array.isArray(su.roles) && su.roles.length ? su.roles : ['员工']).join('/');
-      setUserText('.user-chip .user-uid', su.uid && su.uid.indexOf('asset:') !== 0 ? su.uid + ' · ' + roles : roles);
+      const accountLabel = su.portalAccount ? su.portalAccount + ' · ' + roles : roles;
+      setUserText('.user-chip .user-uid', accountLabel);
     }
     const toast = document.getElementById('toast');
     let toastTimer = null;
@@ -2603,6 +2604,7 @@
           title: m.title || '—',
           roles: Array.isArray(m.roles) && m.roles.length ? m.roles : ['员工'],
           status: m.status || '在职',
+          portalAccount: m.portalAccount || '',
           derived: false,
           assetCount: userAssetCount.get(name) || 0
         });
@@ -2620,6 +2622,7 @@
             title: '—',
             roles: ['员工'],
             status: '在职',
+            portalAccount: '',
             derived: true,
             assetCount: userAssetCount.get(name)
           };
@@ -2671,7 +2674,7 @@
       const q = memberQueryText;
       const filtered = view.rows.filter((m) => {
         if (activeDept !== 'all' && m.dept !== activeDept) return false;
-        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + m.title).toLowerCase().includes(q)) return false;
+        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + m.title + ' ' + (m.portalAccount || '')).toLowerCase().includes(q)) return false;
         return true;
       });
       memberCountEl.textContent = '共 ' + filtered.length + ' 人';
@@ -2680,9 +2683,9 @@
         const statusPill = m.status === '在职'
           ? '<span class="pill pill-ok">在职</span>'
           : '<span class="pill pill-soft">离职</span>';
-        const uidText = m.uid && m.uid.indexOf('asset:') !== 0 ? m.uid : '未绑定飞书 UID';
+        const accountText = m.portalAccount ? 'Portal：' + m.portalAccount : '未配置 Portal 账号（按拼音自动匹配）';
         return '<tr>' +
-          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub">' + escapeHtml(uidText) + '</div></td>' +
+          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub">' + escapeHtml(accountText) + '</div></td>' +
           '<td>' + escapeHtml(m.dept) + '</td>' +
           '<td class="cell-muted">' + escapeHtml(m.title) + '</td>' +
           '<td><div class="role-pills">' + rolePills(m.roles) + '</div></td>' +
@@ -2712,15 +2715,13 @@
       memberQueryText = memberQuery.value.trim().toLowerCase();
       renderMembers();
     });
-    document.getElementById('sync-feishu').addEventListener('click', () => {
-      showToast('原型演示：已触发飞书通讯录同步（未连接飞书开放平台）');
-    });
 
     /* Role dialog */
     const roleDialog = document.getElementById('role-dialog');
     const roleOptionsEl = document.getElementById('role-options');
     const roleSubjectEl = document.getElementById('role-dialog-subject');
     const roleCountEl = document.getElementById('role-count');
+    const rolePortalInput = document.getElementById('role-portal-account');
     let editingOrgRow = null;
 
     const updateRoleCount = () => {
@@ -2744,8 +2745,9 @@
       if (!row) return;
       editingOrgRow = row;
       roleSubjectEl.innerHTML = '<span class="cell-strong">' + escapeHtml(row.name) + '</span>' +
-        '<span class="mono">' + escapeHtml(row.uid && row.uid.indexOf('asset:') !== 0 ? row.uid : '未绑定飞书 UID') + '</span>' +
+        '<span class="mono">' + escapeHtml(row.portalAccount ? 'Portal：' + row.portalAccount : '未配置 Portal 账号') + '</span>' +
         '<span class="cell-muted">' + escapeHtml(row.dept) + ' · ' + escapeHtml(row.title) + '</span>';
+      if (rolePortalInput) rolePortalInput.value = row.portalAccount || '';
       renderRoleOptions(row.roles);
       roleDialog.showModal();
     };
@@ -2762,27 +2764,44 @@
         if (input.checked && !selected.includes(input.value)) selected.push(input.value);
       });
       const roles = ALL_ROLES.filter((r) => selected.includes(r));
+      const portalAccount = rolePortalInput ? rolePortalInput.value.trim() : '';
+      if (portalAccount && !/^[A-Za-z0-9_.@\-]{1,128}$/.test(portalAccount)) {
+        showToast('Portal 账号只能包含字母、数字、下划线、点、@、中划线');
+        if (rolePortalInput) rolePortalInput.focus();
+        return;
+      }
+      if (portalAccount) {
+        const lower = portalAccount.toLowerCase();
+        const clash = MEMBERS.find((x) => x.name !== editingOrgRow.name && String(x.portalAccount || '').toLowerCase() === lower);
+        if (clash) {
+          showToast('Portal 账号「' + portalAccount + '」已被成员 ' + clash.name + ' 使用');
+          if (rolePortalInput) rolePortalInput.focus();
+          return;
+        }
+      }
       let m = null;
       if (!editingOrgRow.derived && editingOrgRow.memberIndex >= 0) m = MEMBERS[editingOrgRow.memberIndex];
       if (!m) m = MEMBERS.find((x) => x.name === editingOrgRow.name) || null;
       if (!m) {
-        /* 源自资产「使用人」的成员首次编辑角色时，才落入组织成员表（飞书 UID 待绑定） */
+        /* 源自资产「使用人」的成员首次编辑时，才落入组织成员表 */
         m = {
           name: editingOrgRow.name,
           uid: 'asset:' + editingOrgRow.name,
           dept: editingOrgRow.dept === '未分配' ? '' : editingOrgRow.dept,
           title: editingOrgRow.title === '—' ? '' : editingOrgRow.title,
           roles: roles,
-          status: editingOrgRow.status || '在职'
+          status: editingOrgRow.status || '在职',
+          portalAccount: portalAccount
         };
         MEMBERS.push(m);
         if (m.dept && !memberDeptOrder.includes(m.dept)) memberDeptOrder.push(m.dept);
       } else {
         m.roles = roles;
+        m.portalAccount = portalAccount;
       }
       roleDialog.close();
       renderOrgAll();
-      showToast('已更新 ' + m.name + '（' + (m.uid && m.uid.indexOf('asset:') !== 0 ? m.uid : '未绑定飞书 UID') + '）的角色：' + m.roles.join(' / '));
+      showToast('已更新 ' + m.name + (portalAccount ? '（Portal 账号：' + portalAccount + '）' : '') + '的角色：' + m.roles.join(' / '));
     });
 
     /* =====================================================
@@ -2793,7 +2812,7 @@
       '图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '支持 JPG / PNG / GIF，最多 9 张，单张 ≤ 10MB' },
       '附件': { accept: '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt', title: '点击或拖拽上传文件', sub: '支持 PDF / Word / Excel / ZIP，最多 20 个，单个 ≤ 20MB' }
     };
-    const APPROVERS = ['部门负责人', '直属上级', '指定成员', '角色：财务', '角色：系统管理员', '飞书 UID'];
+    const APPROVERS = ['部门负责人', '直属上级', '指定成员', '角色：财务', '角色：系统管理员', 'Portal 账号'];
     const APPROVER_MODES = ['或签', '会签', '依次审批'];
     const NODE_META = {
       approval: { kind: '审批节点', cls: 'is-approval' },
@@ -2988,7 +3007,7 @@
       const parts = [];
       parts.push('<div class="flow-card is-fixed">' +
         '<div class="flow-card-head"><span class="flow-kind">发起人</span><span class="flow-fixed-text">申请人提交表单</span></div>' +
-        '<p class="flow-fixed-sub">填写自定义表单并上传图片 / 文件附件 · 以飞书 UID 记录发起人</p>' +
+        '<p class="flow-fixed-sub">填写自定义表单并上传图片 / 文件附件 · 以 Portal 账号记录发起人</p>' +
       '</div>');
 
       tpl.flow.forEach((node, i) => {
@@ -3041,7 +3060,7 @@
       parts.push('<div class="flow-connector" aria-hidden="true"></div>');
       parts.push('<div class="flow-card is-end">' +
         '<div class="flow-card-head"><span class="flow-kind">结束</span><span class="flow-fixed-text">归档并通知相关人</span></div>' +
-        '<p class="flow-fixed-sub">单据、图片 / 文件附件与审批回执归档，通过飞书消息通知申请人、审批人与抄送人</p>' +
+        '<p class="flow-fixed-sub">单据、图片 / 文件附件与审批回执归档，通过消息通知申请人、审批人与抄送人</p>' +
       '</div>');
       oaFlowCanvas.innerHTML = parts.join('');
     };

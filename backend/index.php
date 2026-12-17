@@ -169,10 +169,8 @@ try {
                 if (!$store->verifyPortalOnline($clientIp, $username)) {
                     throw new ApiError('Portal 设备在线记录中未找到该账号（' . $username . '），请重新连接网络完成 Portal 认证', 403);
                 }
-                $member = $store->findMemberByPortalAccount($username);
-                if (!$member) {
-                    throw new ApiError('Portal 账号「' . $username . '」尚未绑定组织成员，请联系管理员在组织管理中配置 Portal 账号', 404);
-                }
+                $resolved = $store->resolvePortalMember($username);
+                $member = $resolved['member'];
                 if ($member['status'] === '离职') {
                     throw new ApiError('账号「' . $username . '」已离职，无法登录', 403);
                 }

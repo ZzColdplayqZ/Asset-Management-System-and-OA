@@ -4,6 +4,8 @@
  * 所有保存操作均在事务中完成，保证前端一次提交的整域数据一致落库。
  */
 
+require_once __DIR__ . '/PortalMatcher.php';
+
 class Store
 {
     const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
@@ -998,6 +1000,131 @@ class Store
             'status' => $r['status'],
             'portalAccount' => (string) $r['portal_account'],
         );
+    }
+
+    /**
+     * Portal 账号 → 成员匹配。
+     * 顺序：portal_account 精确 → 姓名完全相同 → 姓名拼音（含多音字、首字母、ü→v/u，账号去掉域名/分隔符/结尾数字）。
+     * 成员不含资产中出现的「使用人」时，把资产使用人也作为候选；唯一命中会自动补建成员并绑定 portal_account。
+     * 返回 array('member'=>..., 'matchedBy'=>'portal_account|name|pinyin|pinyin_autobind|pinyin_provision')
+     * 重名/多候选时抛 ApiError 列出候选姓名，提示管理员手动维护 Portal 账号。
+     */
+    public function resolvePortalMember($username)
+    {
+        $raw = trim((string) $username);
+        if ($raw === '') {
+            throw new ApiError('缺少 Portal 认证账号');
+        }
+        /* 1) 显式绑定：portal_account 精确匹配 */
+        $m = $this->findMemberByPortalAccount($raw);
+        if ($m) {
+            return array('member' => $m, 'matchedBy' => 'portal_account');
+        }
+        list($loose, $looseNoDigits) = ams_account_keys($raw);
+        $rawLower = strtolower($raw);
+        $nameRaw = preg_replace('/@.*$/', '', $rawLower);
+
+        /* 2) 姓名完全相同（Portal 账号就是中文姓名） */
+        $members = $this->fetchMembers();
+        foreach ($members as $row) {
+            if (strcasecmp(trim($row['name']), $raw) === 0 || strcasecmp(trim($row['name']), $nameRaw) === 0) {
+                return array('member' => $this->bindPortalAccount($row, $raw), 'matchedBy' => 'name');
+            }
+        }
+
+        /* 3) 拼音匹配候选：现有成员（未绑定其他 Portal 账号）+ 资产使用人 */
+        $memberByName = array();
+        foreach ($members as $row) {
+            $memberByName[$row['name']] = $row;
+        }
+        $names = array();
+        foreach ($members as $row) {
+            if ($row['portalAccount'] !== '') {
+                continue; // 已绑定其他 Portal 账号的成员不参与拼音猜测，避免抢绑
+            }
+            $names[$row['name']] = array('exists' => true);
+        }
+        $assetUsers = $this->pdo->query("SELECT user_name, COUNT(*) AS c FROM assets WHERE user_name IS NOT NULL AND user_name <> '' AND user_name <> '—' GROUP BY user_name ORDER BY c DESC")->fetchAll();
+        foreach ($assetUsers as $au) {
+            $n = trim((string) $au['user_name']);
+            if ($n === '' || isset($names[$n])) {
+                continue;
+            }
+            $names[$n] = array('exists' => false);
+        }
+
+        // 先按完整拼音匹配，没有命中再退回姓名首字母缩写；避免 "lm" 过早命中
+        $hits = array();
+        foreach (array('full', 'initials') as $pass) {
+            foreach ($names as $name => $meta) {
+                if (in_array($name, $hits, true)) {
+                    continue;
+                }
+                $keys = ams_pinyin_keys_for_name($name);
+                $list = isset($keys[$pass]) ? $keys[$pass] : array();
+                if (!count($list)) {
+                    continue;
+                }
+                $hit = in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true));
+                if ($hit) {
+                    $hits[] = $name;
+                }
+            }
+            if (count($hits) > 0) {
+                break;
+            }
+        }
+
+        if (count($hits) > 1) {
+            throw new ApiError('Portal 账号「' . $raw . '」可匹配多个成员：' . implode('、', array_slice($hits, 0, 6)) . '，请联系管理员在「组织管理」中填写该成员的 Portal 账号以区分', 409);
+        }
+        if (count($hits) === 0) {
+            throw new ApiError('Portal 账号「' . $raw . '」未匹配到组织成员（未绑定 Portal 账号，且姓名拼音也无法唯一匹配），请联系管理员在「组织管理」中配置 Portal 账号', 404);
+        }
+
+        $name = $hits[0];
+        if (isset($memberByName[$name])) {
+            $member = $this->bindPortalAccount($memberByName[$name], $raw);
+            return array('member' => $member, 'matchedBy' => 'pinyin_autobind');
+        }
+
+        /* 4) 资产使用人命中但成员表还没有：自动补建成员（员工角色，部门取该使用人资产最多的归属团队） */
+        $teamStmt = $this->pdo->prepare("SELECT team, COUNT(*) AS c FROM assets WHERE user_name = ? AND team IS NOT NULL AND team <> '' AND team <> '—' GROUP BY team ORDER BY c DESC LIMIT 1");
+        $teamStmt->execute(array($name));
+        $dept = (string) $teamStmt->fetchColumn();
+        $uid = 'portal:' . ($loose !== '' ? $loose : substr(md5($raw), 0, 10));
+        $check = $this->pdo->prepare('SELECT id FROM members WHERE uid = ?');
+        $check->execute(array($uid));
+        if ($check->fetchColumn()) {
+            $uid = $uid . '_' . substr(md5($raw . microtime(true)), 0, 4);
+        }
+        $ins = $this->pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $maxOrder = (int) $this->pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM members')->fetchColumn();
+        $ins->execute(array($uid, $name, $dept, '', '在职', $raw, $maxOrder + 1));
+        $newId = (int) $this->pdo->lastInsertId();
+        $roleIns = $this->pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, 0)');
+        $roleIns->execute(array($newId, '员工'));
+        $member = $this->findMemberByUid($uid);
+        if (!$member) {
+            throw new ApiError('自动创建成员失败，请联系管理员', 500);
+        }
+        return array('member' => $member, 'matchedBy' => 'pinyin_provision');
+    }
+
+    /** 成员尚未绑定 Portal 账号时写入绑定（不覆盖已有绑定），返回最新成员数据。 */
+    private function bindPortalAccount($member, $username)
+    {
+        $member = is_array($member) ? $member : $this->findMemberByUid((string) $member);
+        if (!$member) {
+            throw new ApiError('成员不存在', 404);
+        }
+        $current = isset($member['portalAccount']) ? (string) $member['portalAccount'] : '';
+        if ($current === '') {
+            $upd = $this->pdo->prepare('UPDATE members SET portal_account = ? WHERE uid = ? AND (portal_account IS NULL OR portal_account = \'\')');
+            $upd->execute(array(trim((string) $username), $member['uid']));
+            $member['portalAccount'] = trim((string) $username);
+        }
+        return $member;
     }
 
     /** 签发一次性票据：绑定 Portal 账号与来源 IP，60 秒有效。 */

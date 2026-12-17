@@ -92,7 +92,9 @@ backend/
 
 - 改造后的 Portal 页面：`deploy/portal/`（`logon.htm`、`logonFail.htm`、`logonSuccess.htm`，GBK 编码，其余沿用 H3C 默认模板）。部署与修改点见 `deploy/portal/README.md`，上线前必须把 `logonSuccess.htm` 中的 `AMS_API` 改为真实 AMS 地址。
 - 后端配置（`backend/config.php`）：`auth_required => true`、`portal_origin`、`portal_login_url`、`portal_online_file`（`{"客户端IP":"Portal账号"}`，由定时脚本从 H3C 查询 / Radius 计费 / syslog 生成）、`portal_ticket_ttl`、`session_ttl`。
-- 成员 `portal_account` 字段：可在 `backend/seed-data.php` 初始化（如 `liming`），或通过成员接口维护；登录时大小写不敏感匹配。
+- 成员 `portal_account` 字段：可在 `backend/seed-data.php` 初始化（如 `liming`），或在管理员端「组织管理 → 编辑角色」对话框的「Portal 账号」输入框维护（重名/重复校验，落库 `members.portal_account`）；登录时大小写不敏感匹配。
+- 账号 ↔ 姓名自动匹配（`backend/src/PortalMatcher.php`）：① Portal 账号精确匹配 → ② 姓名完全相同 → ③ 姓名拼音匹配（无声调全拼，含多音字、ü→lv/lu，去掉账号 @域名/分隔符/结尾数字；完整拼音优先，其次姓名首字母缩写），字典 `backend/data/pinyin.json` 由 pinyin-pro 离线生成；唯一命中自动回填 `portal_account`，多个候选报错并提示管理员手动绑定；资产「使用人」中无成员记录的人按拼音唯一命中会自动补建成员（员工角色）。
+- `auth_required` 默认 true（Portal 认证为 AMS·OA 唯一认证方式，飞书认证已取消）；既有线上 `backend/config.php` 需补充 `portal_origin` / `portal_login_url` / `portal_online_file` 等配置并重载 PHP（改 config.php 即生效，无需重启）。
 - 新增表：`portal_tickets`、`sessions`；未登录且 `auth_required=true` 时 `state` 不返回业务数据，写接口返回 401，页面自动跳 `prototype/login.html`。
 - **已有数据库增量升级**（不要用 `seed.php --fresh`，会清空业务数据）：`mysql -u asset_oa -p asset_oa < backend/migrations/20261217_portal_sso.sql`（新增 `members.portal_account`、两张表，并按姓名回填示例账号，按实际账号修改 UPDATE 语句）。
 - 升级后执行 `php backend/seed.php`（无参数）可确保表结构存在，但不会覆盖已有数据。

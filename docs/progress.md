@@ -102,7 +102,9 @@
 - 在线表核验：`portal_online_file`（JSON `{"IP":"账号"}`），本地由模拟 Portal 服务写入；生产需用 H3C 查询 / RADIUS / syslog 定时生成；`portal_skip_online_check` 仅供本地无设备模拟时使用。
 - 前端：`prototype/api.js` 启动检测未登录跳 `prototype/login.html?next=...`，暴露 `AMS.session`；三个页面顶栏/头像/问候语与员工端 `CURRENT_USER`、申请单申请人改为会话用户；`login.html` 展示失败原因与「前往 Portal 认证」入口。
 - 配置项（`backend/config.example.php`）：`auth_required`、`portal_origin`（CORS 允许的 Portal 来源）、`portal_login_url`、`portal_online_file`、`portal_ticket_ttl`、`session_cookie`、`session_ttl`。
-- 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改。
+- 认证模式：飞书认证因涉及组织过多已取消（前端「飞书已登录」「同步飞书通讯录」「飞书 UID」等文案与入口已移除，徽标改为「Portal 已认证」）；`auth_required` 默认 true，AMS·OA 只保留 Portal 认证。
+- Portal 账号 ↔ 姓名匹配（`backend/src/PortalMatcher.php` + `Store::resolvePortalMember`）：① `members.portal_account` 精确匹配（管理员在「编辑角色」对话框的 Portal 账号输入框维护，重名/重复校验）→ ② 成员姓名与 Portal 账号完全相同 → ③ 姓名无声调拼音（字典 `backend/data/pinyin.json`，由 pinyin-pro 离线生成，含姓氏多音字、多音字候选、ü→lv/lu、首字母缩写优先在完整拼音之后）对比账号（去掉 @域名、分隔符、结尾数字）；唯一命中自动回填 `portal_account`，多个候选（重名）报错并在登录页提示，资产「使用人」中尚未建成员的人会按拼音唯一命中自动补建成员（员工角色、部门取资产最多归属团队）。
+- 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
 
 ## 4. localStorage key 一览
 

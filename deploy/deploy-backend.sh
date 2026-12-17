@@ -97,6 +97,15 @@ return array(
     'db_pass' => '${SAFE_PASS}',
     'upload_dir' => '${BACKEND_DIR}/storage/uploads',
     'max_upload_bytes' => 20 * 1024 * 1024,
+    // Portal 认证模式（H3C Portal 自定义页面 deploy/portal/）
+    'auth_required' => true,
+    'portal_origin' => getenv('AMS_PORTAL_ORIGIN') !== false ? getenv('AMS_PORTAL_ORIGIN') : '*',
+    'portal_login_url' => getenv('AMS_PORTAL_LOGIN_URL') !== false ? getenv('AMS_PORTAL_LOGIN_URL') : '',
+    'portal_online_file' => '${BACKEND_DIR}/storage/portal_online.json',
+    'portal_ticket_ttl' => 60,
+    'session_cookie' => 'ams_session',
+    'session_ttl' => 28800,
+    'portal_skip_online_check' => false,
 );
 PHPEOF
   echo "==> 已生成 ${BACKEND_DIR}/config.php"

@@ -973,7 +973,7 @@
           <a href="index.html" aria-current="page">员工模式</a>
           <a href="admin.html">管理员模式</a>
         </nav>
-        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>飞书已登录</span>
+        <span class="feishu-badge"><span class="dot" aria-hidden="true"></span>Portal 已认证</span>
         <button class="icon-btn" id="theme-toggle" type="button">
           <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
@@ -984,7 +984,7 @@
           <span class="avatar" aria-hidden="true">周</span>
           <span class="user-text">
             <span class="user-name">周子健</span>
-            <span class="user-uid">ou_7f3c2b9e8a41 · 员工</span>
+            <span class="user-uid">zhouzijian · 员工</span>
           </span>
         </div>
       </div>
@@ -1064,7 +1064,7 @@
         </ul>
 
         <div class="card-foot">
-          <span>到期前 3 天将通过飞书提醒归还</span>
+          <span>到期前 3 天将提醒归还</span>
           <a class="card-link" href="#devices-title" data-demo="全部设备">查看全部设备
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
@@ -1431,7 +1431,7 @@
     </div>
 
     <footer class="page-foot">
-      <span>AMS·OA 用户主界面 · UI 原型（数据为演示样例，飞书登录与 OA / 资产后端尚未接入）</span>
+      <span>AMS·OA 用户主界面 · Portal 认证登录</span>
       <span class="mono">prototype / user-home</span>
     </footer>
   </main>
@@ -1691,7 +1691,7 @@
       setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', SESSION_USER.name || '');
       const roleText = (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
-      const uidText = SESSION_USER.uid && SESSION_USER.uid.indexOf('asset:') !== 0 ? SESSION_USER.uid + ' · ' + roleText : roleText;
+      const uidText = SESSION_USER.portalAccount ? SESSION_USER.portalAccount + ' · ' + roleText : roleText;
       setUserText('.user-chip .user-uid', uidText);
       const subEl = document.querySelector('.hero-sub');
       if (subEl && subEl.textContent.indexOf('周子健') >= 0) {
