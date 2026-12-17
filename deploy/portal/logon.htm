@@ -16,11 +16,30 @@
                     oPtUser.focus();
                     return false;
                  }
+                var oPtPhone = document.getElementById('PtPhone');
+                if (oPtPhone) {
+                    var phoneDigits = String(oPtPhone.value || '').replace(/\D/g, '');
+                    if (phoneDigits.length === 13 && phoneDigits.indexOf('86') === 0) { phoneDigits = phoneDigits.slice(2); }
+                    if (phoneDigits === "") {
+                        alert("请输入入职手机号。");
+                        oPtPhone.focus();
+                        return false;
+                    }
+                    if (!/^1\d{10}$/.test(phoneDigits)) {
+                        alert("入职手机号格式不正确，请输入 11 位手机号。");
+                        oPtPhone.focus();
+                        return false;
+                    }
+                 }
                  return true;
             }
             function onUserClick(){
                 var oPtUser = document.getElementById('PtUser');
                 oPtUser.focus();
+            }
+            function onPhoneClick(){
+                var oPtPhone = document.getElementById('PtPhone');
+                if (oPtPhone) { oPtPhone.focus(); }
             }
             function onPwClick(){
                 var oPtPwd = document.getElementById('PtPwd');
@@ -32,6 +51,12 @@
                 try {
                     var el = document.getElementById('PtUser');
                     if (el) { sessionStorage.setItem('ams_portal_user', String(el.value || '').trim()); }
+                    var ph = document.getElementById('PtPhone');
+                    if (ph) {
+                        var digits = String(ph.value || '').replace(/\D/g, '');
+                        if (digits.length === 13 && digits.indexOf('86') === 0) { digits = digits.slice(2); }
+                        sessionStorage.setItem('ams_portal_phone', digits);
+                    }
                 } catch (e) {}
                 return true;
             }
@@ -82,6 +107,14 @@
                     <div class="table">
                         <table class="contain">
                             <tbody>
+                                <tr class="form-group">
+                                    <td class="input-group td1" onclick="onPhoneClick()">
+                                        <span class="text-title"><nobr>入职手机号</nobr></span>
+                                    </td>
+                                    <td class="input-group td2">
+                                        <input type="text" maxLength=33 id="PtPhone" name="PtPhone" inputmode="numeric" autocomplete="off"/>
+                                    </td>
+                                </tr>
                                 <tr class="form-group">
                                     <td class="input-group td1" onclick="onUserClick()">
                                         <span class="text-title"><nobr>账户</nobr></span>

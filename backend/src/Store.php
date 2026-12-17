@@ -43,9 +43,27 @@ class Store
             // 无 ALTER 权限或 members 表尚未创建：忽略
         }
         try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'phone'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE members ADD COLUMN phone VARCHAR(32) NULL COMMENT '入职手机号' AFTER portal_account, ADD KEY idx_members_phone (phone)");
+                // 首次加列时回填演示手机号（按实际数据修改）
+                $phones = array(
+                    '周子健' => '13800000001', '李明' => '13800000002', '王芳' => '13800000003', '张伟' => '13800000004',
+                    '陈晨' => '13800000005', '赵磊' => '13800000006', '孙丽' => '13800000007', '刘洋' => '13800000008', '何静' => '13800000009',
+                );
+                $upd = $this->pdo->prepare('UPDATE members SET phone = ? WHERE name = ? AND (phone IS NULL OR phone = \'\')');
+                foreach ($phones as $name => $ph) {
+                    $upd->execute(array($ph, $name));
+                }
+            }
+        } catch (Exception $e) {
+            // 忽略
+        }
+        try {
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS portal_tickets (
                 ticket VARCHAR(64) NOT NULL,
                 username VARCHAR(128) NOT NULL,
+                phone VARCHAR(32) NOT NULL DEFAULT '',
                 client_ip VARCHAR(64) NOT NULL DEFAULT '',
                 created_at DATETIME NOT NULL,
                 expires_at DATETIME NOT NULL,
@@ -53,6 +71,14 @@ class Store
                 PRIMARY KEY (ticket),
                 KEY idx_portal_tickets_expires (expires_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            try {
+                $col = $this->pdo->query("SHOW COLUMNS FROM portal_tickets LIKE 'phone'")->fetch();
+                if (!$col) {
+                    $this->pdo->exec("ALTER TABLE portal_tickets ADD COLUMN phone VARCHAR(32) NOT NULL DEFAULT '' AFTER username");
+                }
+            } catch (Exception $e) {
+                // 忽略
+            }
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
                 session_id VARCHAR(64) NOT NULL,
                 member_uid VARCHAR(64) NOT NULL,
@@ -88,7 +114,7 @@ class Store
 
     public function fetchMembers()
     {
-        $rows = $this->pdo->query('SELECT id, uid, name, dept, title, status, portal_account FROM members ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $rows = $this->pdo->query('SELECT id, uid, name, dept, title, status, portal_account, phone FROM members ORDER BY sort_order ASC, id ASC')->fetchAll();
         $roleMap = array();
         $roleRows = $this->pdo->query('SELECT member_id, role FROM member_roles ORDER BY sort_order ASC')->fetchAll();
         foreach ($roleRows as $rr) {
@@ -104,6 +130,7 @@ class Store
                 'roles' => isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工'),
                 'status' => $r['status'],
                 'portalAccount' => (string) $r['portal_account'],
+                'phone' => (string) $r['phone'],
             );
         }
         return $out;
@@ -297,11 +324,12 @@ class Store
         $pdo->beginTransaction();
         try {
             $keep = array();
-            $upsert = $pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), dept = VALUES(dept), title = VALUES(title), status = VALUES(status), portal_account = VALUES(portal_account), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, phone, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), dept = VALUES(dept), title = VALUES(title), status = VALUES(status), portal_account = VALUES(portal_account), phone = VALUES(phone), sort_order = VALUES(sort_order)');
             $findId = $pdo->prepare('SELECT id FROM members WHERE uid = ?');
             $delRoles = $pdo->prepare('DELETE FROM member_roles WHERE member_id = ?');
             $insRole = $pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, ?)');
             $seenPortal = array();
+            $seenPhone = array();
             foreach ($members as $i => $m) {
                 if (!is_array($m)) {
                     continue;
@@ -328,9 +356,16 @@ class Store
                 if ($portalAccount !== '') {
                     $lowerPortal = strtolower($portalAccount);
                     if (isset($seenPortal[$lowerPortal])) {
-                        throw new ApiError('Portal 账号重复：' . $portalAccount);
+                        throw new ApiError('Portal 账号（拼音）重复：' . $portalAccount);
                     }
                     $seenPortal[$lowerPortal] = true;
+                }
+                $phone = isset($m['phone']) ? self::normPhone($m['phone']) : '';
+                if ($phone !== '') {
+                    if (isset($seenPhone[$phone])) {
+                        throw new ApiError('入职手机号重复：' . $phone);
+                    }
+                    $seenPhone[$phone] = true;
                 }
                 $upsert->execute(array(
                     $uid,
@@ -339,6 +374,7 @@ class Store
                     isset($m['title']) ? (string) $m['title'] : '',
                     $status,
                     $portalAccount,
+                    $phone,
                     (int) $i,
                 ));
                 $keep[$uid] = true;
@@ -999,26 +1035,120 @@ class Store
             'roles' => $roles,
             'status' => $r['status'],
             'portalAccount' => (string) $r['portal_account'],
+            'phone' => (string) $r['phone'],
         );
     }
 
+    /** 手机号归一化：去除非数字，去掉 +86/86 前缀，保留 11 位大陆手机号；其它长度原样返回。 */
+    public static function normPhone($raw)
+    {
+        $s = preg_replace('/\D+/', '', (string) $raw);
+        if (strlen($s) === 13 && strpos($s, '86') === 0) {
+            $s = substr($s, 2);
+        }
+        return $s;
+    }
+
+    /** 按入职手机号查找成员（手机号已归一化为 11 位数字）。 */
+    public function findMembersByPhone($phone)
+    {
+        $phone = self::normPhone($phone);
+        if ($phone === '') {
+            return array();
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM members WHERE phone = ? ORDER BY id ASC');
+        $stmt->execute(array($phone));
+        $out = array();
+        foreach ($stmt->fetchAll() as $r) {
+            $out[] = $this->memberRowToArray($r);
+        }
+        return $out;
+    }
+
+    /** 判断成员是否与 Portal 用户名一致（用于手机号定位到成员后的二次校验）。 */
+    private function memberMatchesUsername($member, $raw)
+    {
+        $acct = isset($member['portalAccount']) ? trim((string) $member['portalAccount']) : '';
+        if ($acct !== '') {
+            return strcasecmp($acct, $raw) === 0;
+        }
+        $name = isset($member['name']) ? trim((string) $member['name']) : '';
+        if ($name !== '' && strcasecmp($name, $raw) === 0) {
+            return true;
+        }
+        list($loose, $looseNoDigits) = ams_account_keys($raw);
+        if ($loose === '') {
+            return false;
+        }
+        $keys = ams_pinyin_keys_for_name($name);
+        foreach (array('full', 'initials') as $pass) {
+            $list = isset($keys[$pass]) ? $keys[$pass] : array();
+            if (in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 绑定入职手机号：成员未填则写入；已填且不一致则拒绝登录。返回最新成员数据。 */
+    private function bindPhone($member, $phone)
+    {
+        $phone = self::normPhone($phone);
+        if ($phone === '') {
+            return $member;
+        }
+        $current = isset($member['phone']) ? self::normPhone($member['phone']) : '';
+        if ($current !== '' && $current !== $phone) {
+            throw new ApiError('入职手机号与成员「' . $member['name'] . '」已登记的手机号不一致，请核对后重试', 401);
+        }
+        if ($current === '') {
+            $upd = $this->pdo->prepare('UPDATE members SET phone = ? WHERE uid = ? AND (phone IS NULL OR phone = \'\')');
+            $upd->execute(array($phone, $member['uid']));
+            $member['phone'] = $phone;
+        }
+        return $member;
+    }
+
     /**
-     * Portal 账号 → 成员匹配。
-     * 顺序：portal_account 精确 → 姓名完全相同 → 姓名拼音（含多音字、首字母、ü→v/u，账号去掉域名/分隔符/结尾数字）。
-     * 成员不含资产中出现的「使用人」时，把资产使用人也作为候选；唯一命中会自动补建成员并绑定 portal_account。
-     * 返回 array('member'=>..., 'matchedBy'=>'portal_account|name|pinyin|pinyin_autobind|pinyin_provision')
-     * 重名/多候选时抛 ApiError 列出候选姓名，提示管理员手动维护 Portal 账号。
+     * Portal 登录（用户名 + 入职手机号）→ 成员匹配。
+     * 顺序：
+     *   0) 入职手机号定位成员 → 校验 Portal 用户名与该成员一致（手机号优先，作为主识别媒介）
+     *   1) portal_account 精确匹配 → 校验/绑定手机号
+     *   2) 姓名完全相同（Portal 账号就是中文姓名）
+     *   3) 姓名拼音（完整拼音优先，其次首字母；多音字、ü→v/u；账号去掉域名/分隔符/结尾数字）
+     * 返回 array('member'=>..., 'matchedBy'=>'phone|portal_account|name|pinyin_autobind|pinyin_provision')
+     * 重名/多候选或手机号与用户名不一致时抛 ApiError 提示。
      */
-    public function resolvePortalMember($username)
+    public function resolvePortalMember($username, $phone = '')
     {
         $raw = trim((string) $username);
         if ($raw === '') {
             throw new ApiError('缺少 Portal 认证账号');
         }
+        $phoneNorm = self::normPhone($phone);
+        if ($phoneNorm !== '' && !preg_match('/^1\d{10}$/', $phoneNorm)) {
+            throw new ApiError('入职手机号格式不正确（应为 11 位手机号）', 400);
+        }
+
+        /* 0) 入职手机号 + Portal 用户名共同识别 */
+        if ($phoneNorm !== '') {
+            $byPhone = $this->findMembersByPhone($phoneNorm);
+            if (count($byPhone) > 1) {
+                throw new ApiError('入职手机号「' . $phoneNorm . '」对应多个成员（' . implode('、', array_map(function ($x) { return $x['name']; }, array_slice($byPhone, 0, 6))) . '），请联系管理员核对手机号', 409);
+            }
+            if (count($byPhone) === 1) {
+                $m = $byPhone[0];
+                if (!$this->memberMatchesUsername($m, $raw)) {
+                    throw new ApiError('入职手机号与 Portal 用户名不匹配，请核对入职手机号后重试（登录人需使用报名时登记的手机号）', 401);
+                }
+                return array('member' => $this->bindPortalAccount($m, $raw), 'matchedBy' => 'phone');
+            }
+        }
+
         /* 1) 显式绑定：portal_account 精确匹配 */
         $m = $this->findMemberByPortalAccount($raw);
         if ($m) {
-            return array('member' => $m, 'matchedBy' => 'portal_account');
+            return array('member' => $this->bindPhone($m, $phoneNorm), 'matchedBy' => 'portal_account');
         }
         list($loose, $looseNoDigits) = ams_account_keys($raw);
         $rawLower = strtolower($raw);
@@ -1028,6 +1158,7 @@ class Store
         $members = $this->fetchMembers();
         foreach ($members as $row) {
             if (strcasecmp(trim($row['name']), $raw) === 0 || strcasecmp(trim($row['name']), $nameRaw) === 0) {
+                $row = $this->bindPhone($row, $phoneNorm);
                 return array('member' => $this->bindPortalAccount($row, $raw), 'matchedBy' => 'name');
             }
         }
@@ -1084,7 +1215,8 @@ class Store
 
         $name = $hits[0];
         if (isset($memberByName[$name])) {
-            $member = $this->bindPortalAccount($memberByName[$name], $raw);
+            $member = $this->bindPhone($memberByName[$name], $phoneNorm);
+            $member = $this->bindPortalAccount($member, $raw);
             return array('member' => $member, 'matchedBy' => 'pinyin_autobind');
         }
 
@@ -1098,9 +1230,9 @@ class Store
         if ($check->fetchColumn()) {
             $uid = $uid . '_' . substr(md5($raw . microtime(true)), 0, 4);
         }
-        $ins = $this->pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $ins = $this->pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, phone, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $maxOrder = (int) $this->pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM members')->fetchColumn();
-        $ins->execute(array($uid, $name, $dept, '', '在职', $raw, $maxOrder + 1));
+        $ins->execute(array($uid, $name, $dept, '', '在职', $raw, $phoneNorm !== '' ? $phoneNorm : null, $maxOrder + 1));
         $newId = (int) $this->pdo->lastInsertId();
         $roleIns = $this->pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, 0)');
         $roleIns->execute(array($newId, '员工'));
@@ -1127,21 +1259,23 @@ class Store
         return $member;
     }
 
-    /** 签发一次性票据：绑定 Portal 账号与来源 IP，60 秒有效。 */
-    public function createPortalTicket($username, $clientIp)
+    /** 签发一次性票据：绑定 Portal 账号、入职手机号与来源 IP，60 秒有效。 */
+    public function createPortalTicket($username, $clientIp, $phone = '')
     {
         $username = trim((string) $username);
         if ($username === '') {
             throw new ApiError('缺少 Portal 认证账号');
         }
+        $phoneNorm = self::normPhone($phone);
         $pdo = $this->pdo;
         $ticket = bin2hex(random_bytes(16));
         $now = time();
         $ttl = (int) ams_config()['portal_ticket_ttl'];
-        $ins = $pdo->prepare('INSERT INTO portal_tickets (ticket, username, client_ip, created_at, expires_at, used) VALUES (?, ?, ?, ?, ?, 0)');
+        $ins = $pdo->prepare('INSERT INTO portal_tickets (ticket, username, phone, client_ip, created_at, expires_at, used) VALUES (?, ?, ?, ?, ?, ?, 0)');
         $ins->execute(array(
             $ticket,
             $username,
+            $phoneNorm,
             (string) $clientIp,
             date('Y-m-d H:i:s', $now),
             date('Y-m-d H:i:s', $now + $ttl),
@@ -1151,10 +1285,10 @@ class Store
         } catch (Exception $e) {
             // 清理失败不影响主流程
         }
-        return array('ticket' => $ticket, 'username' => $username, 'expiresIn' => $ttl);
+        return array('ticket' => $ticket, 'username' => $username, 'phone' => $phoneNorm, 'expiresIn' => $ttl);
     }
 
-    /** 消费一次性票据：校验存在、未使用、未过期、来源 IP 一致，返回 Portal 账号。 */
+    /** 消费一次性票据：校验存在、未使用、未过期、来源 IP 一致，返回 array('username'=>..., 'phone'=>...)。 */
     public function consumePortalTicket($ticket, $clientIp)
     {
         $ticket = trim((string) $ticket);
@@ -1182,11 +1316,14 @@ class Store
         if ($upd->rowCount() !== 1) {
             throw new ApiError('ticket 已使用', 401);
         }
-        return $t['username'];
+        return array(
+            'username' => $t['username'],
+            'phone' => isset($t['phone']) ? (string) $t['phone'] : '',
+        );
     }
 
-    /** 核验 Portal 设备在线表：该来源 IP 当前在线账号必须等于声明的账号（本地用 JSON 文件模拟设备查询）。 */
-    public function verifyPortalOnline($clientIp, $username)
+    /** 核验 Portal 设备在线表：该来源 IP 当前在线账号（及手机号，若设备记录提供）必须与声明一致。 */
+    public function verifyPortalOnline($clientIp, $username, $phone = null)
     {
         $cfg = ams_config();
         $file = $cfg['portal_online_file'];
@@ -1198,8 +1335,23 @@ class Store
         if (!is_array($data)) {
             return false;
         }
-        $online = isset($data[$clientIp]) ? (string) $data[$clientIp] : '';
-        return $online !== '' && strcasecmp($online, (string) $username) === 0;
+        if (!isset($data[$clientIp])) {
+            return false;
+        }
+        $record = $data[$clientIp];
+        // 兼容两种格式： "liming"  或  {"user":"liming","phone":"13800000002"}
+        if (is_array($record)) {
+            $onlineUser = isset($record['user']) ? (string) $record['user'] : '';
+            $onlinePhone = isset($record['phone']) ? self::normPhone($record['phone']) : '';
+            if ($onlineUser === '' || strcasecmp($onlineUser, (string) $username) !== 0) {
+                return false;
+            }
+            if ($onlinePhone !== '' && $phone !== null && self::normPhone($phone) !== '' && self::normPhone($phone) !== $onlinePhone) {
+                return false;
+            }
+            return true;
+        }
+        return strcasecmp((string) $record, (string) $username) === 0;
     }
 
     public function createSession($member, $portalAccount, $clientIp)

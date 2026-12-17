@@ -17,13 +17,15 @@ CREATE TABLE `members` (
   `dept` VARCHAR(100) NOT NULL DEFAULT '',
   `title` VARCHAR(120) NOT NULL DEFAULT '',
   `status` VARCHAR(20) NOT NULL DEFAULT '在职',
-  `portal_account` VARCHAR(128) NULL COMMENT 'Portal 认证账号（与网络准入账号一致，用于单点登录绑定）',
+  `portal_account` VARCHAR(128) NULL COMMENT 'Portal 认证账号（拼音，与网络准入账号一致，用于单点登录绑定）',
+  `phone` VARCHAR(32) NULL COMMENT '入职手机号（Portal 登录识别媒介之一）',
   `sort_order` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_members_uid` (`uid`),
-  KEY `idx_members_portal` (`portal_account`)
+  KEY `idx_members_portal` (`portal_account`),
+  KEY `idx_members_phone` (`phone`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `member_roles` (
@@ -196,6 +198,7 @@ DROP TABLE IF EXISTS `portal_tickets`;
 CREATE TABLE `portal_tickets` (
   `ticket` VARCHAR(64) NOT NULL,
   `username` VARCHAR(128) NOT NULL COMMENT 'Portal 认证账号',
+  `phone` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '入职手机号（登录页填写）',
   `client_ip` VARCHAR(64) NOT NULL DEFAULT '',
   `created_at` DATETIME NOT NULL,
   `expires_at` DATETIME NOT NULL,

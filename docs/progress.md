@@ -104,6 +104,8 @@
 - 配置项（`backend/config.example.php`）：`auth_required`、`portal_origin`（CORS 允许的 Portal 来源）、`portal_login_url`、`portal_online_file`、`portal_ticket_ttl`、`session_cookie`、`session_ttl`。
 - 认证模式：飞书认证因涉及组织过多已取消（前端「飞书已登录」「同步飞书通讯录」「飞书 UID」等文案与入口已移除，徽标改为「Portal 已认证」）；`auth_required` 默认 true，AMS·OA 只保留 Portal 认证。
 - Portal 账号 ↔ 姓名匹配（`backend/src/PortalMatcher.php` + `Store::resolvePortalMember`）：① `members.portal_account` 精确匹配（管理员在「编辑角色」对话框的 Portal 账号输入框维护，重名/重复校验）→ ② 成员姓名与 Portal 账号完全相同 → ③ 姓名无声调拼音（字典 `backend/data/pinyin.json`，由 pinyin-pro 离线生成，含姓氏多音字、多音字候选、ü→lv/lu、首字母缩写优先在完整拼音之后）对比账号（去掉 @域名、分隔符、结尾数字）；唯一命中自动回填 `portal_account`，多个候选（重名）报错并在登录页提示，资产「使用人」中尚未建成员的人会按拼音唯一命中自动补建成员（员工角色、部门取资产最多归属团队）。
+- 入职手机号（2026-12-17）：`members.phone`、`portal_tickets.phone`；Portal 登录页在「账户」上方增加 `PtPhone`（必填，11 位校验），`logonSuccess.htm` 提交 `{username, phone}`；`Store::resolvePortalMember($username, $phone)` 匹配顺序为 入职手机号定位成员并校验用户名一致 → portal_account（拼音）精确 → 姓名 → 拼音自动匹配，手机号与已登记不一致或与用户名不匹配时拒绝登录；在线表 `portal_online.json` 兼容 `"账号"` 与 `{"user","phone"}` 两种格式。
+- 组织管理批量操作与导入导出（2026-12-17）：成员表增加复选框、入职手机号、拼音（Portal 账号）列；勾选后批量改部门/移动、批量改角色、批量删除；「下载导入模板」生成 CSV（姓名,拼音,手机号,部门），「导入成员」解析 CSV/TSV 后按 手机号 → 姓名 → 拼音 优先级自动覆盖已有成员，未命中则新增（uid=import:手机号，员工角色），结果 toast 汇总 更新/新增/跳过 数量。
 - 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
 
 ## 4. localStorage key 一览

@@ -81,9 +81,14 @@
             var statusEl = document.getElementById('ams-status');
             function setStatus(text) { if (statusEl) { statusEl.textContent = text; } }
             var user = '';
-            try { user = sessionStorage.getItem('ams_portal_user') || ''; } catch (e) {}
+            var phone = '';
+            try { user = sessionStorage.getItem('ams_portal_user') || ''; phone = sessionStorage.getItem('ams_portal_phone') || ''; } catch (e) {}
             if (!user) {
                 setStatus('未获取到 Portal 账号，请返回重新认证。');
+                return;
+            }
+            if (!phone) {
+                setStatus('未获取到入职手机号，请返回重新认证。');
                 return;
             }
             var xhr = new XMLHttpRequest();
@@ -101,7 +106,7 @@
                 }
             };
             xhr.onerror = function () { setStatus('无法连接 AMS·OA 服务，请确认内网可访问后重试。'); };
-            xhr.send(JSON.stringify({ username: user }));
+            xhr.send(JSON.stringify({ username: user, phone: phone }));
         })();
         </script>
 </body>

@@ -152,8 +152,9 @@ try {
         case 'auth.portal_ticket':
             $body = ams_read_json_body();
             $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            $phone = isset($body['phone']) ? trim((string) $body['phone']) : '';
             $clientIp = ams_client_ip();
-            $ticket = $store->createPortalTicket($username, $clientIp);
+            $ticket = $store->createPortalTicket($username, $clientIp, $phone);
             // 调用方（Portal 成功页）据此拼装 auth.portal_login 地址
             $basePath = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])) : '/backend';
             $ticket['loginUrl'] = rtrim($basePath, '/') . '/index.php?action=auth.portal_login&ticket=' . rawurlencode($ticket['ticket']);
@@ -165,11 +166,13 @@ try {
             $next = ams_safe_next(isset($_GET['next']) ? $_GET['next'] : '', '../prototype/index.html');
             $clientIp = ams_client_ip();
             try {
-                $username = $store->consumePortalTicket($ticketValue, $clientIp);
-                if (!$store->verifyPortalOnline($clientIp, $username)) {
+                $cred = $store->consumePortalTicket($ticketValue, $clientIp);
+                $username = $cred['username'];
+                $phone = $cred['phone'];
+                if (!$store->verifyPortalOnline($clientIp, $username, $phone)) {
                     throw new ApiError('Portal 设备在线记录中未找到该账号（' . $username . '），请重新连接网络完成 Portal 认证', 403);
                 }
-                $resolved = $store->resolvePortalMember($username);
+                $resolved = $store->resolvePortalMember($username, $phone);
                 $member = $resolved['member'];
                 if ($member['status'] === '离职') {
                     throw new ApiError('账号「' . $username . '」已离职，无法登录', 403);
