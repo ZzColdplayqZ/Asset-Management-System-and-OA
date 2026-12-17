@@ -17,6 +17,53 @@ class Store
     public function __construct($pdo)
     {
         $this->pdo = $pdo;
+        $this->ensureAuthSchema();
+    }
+
+    /** 增量补齐 Portal 登录所需的列/表（已有库自动升级，免手动迁移；无 DDL 权限时忽略，需执行 migrations SQL）。 */
+    private function ensureAuthSchema()
+    {
+        try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'portal_account'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE members ADD COLUMN portal_account VARCHAR(128) NULL COMMENT 'Portal 认证账号' AFTER status, ADD KEY idx_members_portal (portal_account)");
+                // 首次加列时按姓名回填演示账号（按实际 Portal 账号修改：后台成员数据或 migrations SQL）
+                $backfill = array(
+                    '周子健' => 'zhouzijian', '李明' => 'liming', '王芳' => 'wangfang', '张伟' => 'zhangwei',
+                    '陈晨' => 'chenchen', '赵磊' => 'zhaolei', '孙丽' => 'sunli', '刘洋' => 'liuyang', '何静' => 'hejing',
+                );
+                $upd = $this->pdo->prepare('UPDATE members SET portal_account = ? WHERE name = ? AND (portal_account IS NULL OR portal_account = \'\')');
+                foreach ($backfill as $name => $acct) {
+                    $upd->execute(array($acct, $name));
+                }
+            }
+        } catch (Exception $e) {
+            // 无 ALTER 权限或 members 表尚未创建：忽略
+        }
+        try {
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS portal_tickets (
+                ticket VARCHAR(64) NOT NULL,
+                username VARCHAR(128) NOT NULL,
+                client_ip VARCHAR(64) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used TINYINT(1) NOT NULL DEFAULT 0,
+                PRIMARY KEY (ticket),
+                KEY idx_portal_tickets_expires (expires_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
+                session_id VARCHAR(64) NOT NULL,
+                member_uid VARCHAR(64) NOT NULL,
+                portal_account VARCHAR(128) NOT NULL DEFAULT '',
+                client_ip VARCHAR(64) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL,
+                expires_at DATETIME NOT NULL,
+                PRIMARY KEY (session_id),
+                KEY idx_sessions_expires (expires_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        } catch (Exception $e) {
+            // 无 CREATE 权限：忽略
+        }
     }
 
     /* ==================== 读取整域状态 ==================== */
