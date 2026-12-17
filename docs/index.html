@@ -592,6 +592,10 @@
     }
     .phase-btn[data-done="true"] .phase-check { display: inline; }
     .phase-btn[data-done="true"] .phase-code { color: var(--accent); }
+    .phase-btn[data-status="done"] .phase-code { color: var(--accent); }
+    .phase-btn[data-status="doing"] .phase-weeks { color: var(--accent); font-weight: 500; }
+    .phase-status-note { font-size: 12px; color: var(--soft); margin-top: 10px; line-height: 1.6; }
+    .phase-status-note strong { color: var(--ink); font-weight: 500; }
 
     .phase-detail {
       background: var(--surface);
@@ -840,7 +844,7 @@
           <div>
             <p class="eyebrow">Asset Management System &amp; OA · Development Blueprint</p>
             <h1 id="hero-title">资产管理系统与 OA<br><em>系统流程图 · 开发路线图</em></h1>
-            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档。OA 流程支持高度自定义，用户统一通过飞书登录并以飞书用户 UID 作为唯一标识；管理员身份采用首次登录引导创建超级管理员 + 本地 RBAC 授权，并给出 14 周、8 个阶段的迭代路线。</p>
+            <p class="lede">把原流程图中混杂的“页面跳转、模块包含、业务流程”拆成清晰的业务闭环与系统分层：补齐驳回重提、分类执行与归档。OA 流程支持高度自定义；认证方式因涉及组织过多，已由飞书 OAuth 调整为 <strong>H3C Portal 自定义页面认证</strong>（入职手机号 + 用户名 → 一次性票据 → 本地会话）并绑定组织成员与本地 RBAC。当前原型、PHP + MySQL 后端、Portal 认证与内网部署均已落地，路线图已按实际进度更新。</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#flow">查看业务流程</a>
               <a class="btn" href="#roadmap">查看开发路线图</a>
@@ -853,11 +857,13 @@
               <li><span class="fact-k">业务域</span><span class="fact-v">工作台 · 流程与审批 OA · 资产域 AMS</span></li>
               <li><span class="fact-k">角色</span><span class="fact-v">员工 · 负责人 · 资产管理员 · 系统管理员 · 审计员</span></li>
               <li><span class="fact-k">终端</span><span class="fact-v">Web 门户 + 移动端 H5 / 小程序 / APP</span></li>
-              <li><span class="fact-k">登录方式</span><span class="fact-v">飞书 OAuth 登录（唯一入口）</span></li>
-              <li><span class="fact-k">用户标识</span><span class="fact-v">飞书用户 UID（唯一区分用户）</span></li>
-              <li><span class="fact-k">管理员判定</span><span class="fact-v">首次登录引导创建超级管理员 + 本地 RBAC 角色授权</span></li>
+              <li><span class="fact-k">认证方式</span><span class="fact-v">H3C Portal 自定义页面认证（入职手机号 + 用户名 → 一次性票据）</span></li>
+              <li><span class="fact-k">用户标识</span><span class="fact-v">入职手机号 + 用户名（拼音）绑定本地组织成员</span></li>
+              <li><span class="fact-k">管理员判定</span><span class="fact-v">本地 RBAC 角色授权（系统管理员 / 资产管理员可见管理员模式）</span></li>
               <li><span class="fact-k">流程定制</span><span class="fact-v">OA 高度自定义：表单设计器 + 流程设计器</span></li>
+              <li><span class="fact-k">当前进度</span><span class="fact-v">P0–P2 已完成 · P3 / P7 进行中（原型 + PHP/MySQL 后端 + 内网部署）</span></li>
               <li><span class="fact-k">迭代周期</span><span class="fact-v">14 周 · 8 个阶段（P0–P7，部分并行）</span></li>
+              <li><span class="fact-k">技术栈</span><span class="fact-v">PHP 8 + MySQL（宝塔 Nginx）+ 原生 HTML/CSS/JS 页面</span></li>
               <li><span class="fact-k">仓库</span><span class="fact-v"><a href="https://github.com/ZzColdplayqZ/Asset-Management-System-and-OA" target="_blank" rel="noopener noreferrer">Asset-Management-System-and-OA ↗</a></span></li>
             </ul>
           </aside>
@@ -869,7 +875,7 @@
         <div class="section-head">
           <p class="eyebrow">01 · Architecture</p>
           <h2 id="arch-title">完整系统视图：五层架构与功能域</h2>
-          <p class="section-lede">所有角色统一通过飞书登录，以飞书用户 UID 区分用户，经 Web 与移动端进入工作台；流程域高度自定义，负责审批闭环；资产域负责台账与实物流转；执行层负责对接外部系统或人工回填。点击任意模块查看职责与所属阶段。</p>
+          <p class="section-lede">所有角色统一通过 Portal 认证登录（入职手机号 + 用户名，绑定本地组织成员），经 Web 与移动端进入工作台；流程域高度自定义，负责审批闭环；资产域负责台账与实物流转；执行层负责对接外部系统或人工回填。点击任意模块查看职责与所属阶段。</p>
         </div>
 
         <div class="stack" aria-label="系统分层架构">
@@ -879,10 +885,10 @@
             <div class="layer-index">L1</div>
             <div class="layer-meta">
               <h3>接入层</h3>
-              <p>飞书登录 + Web 门户 + 移动端</p>
+              <p>Portal 认证 + Web 门户 + 移动端</p>
             </div>
             <div class="layer-modules">
-              <button class="chip" type="button" data-module="feishu" aria-pressed="false">飞书登录 <span class="chip-sub">UID 唯一标识</span></button>
+              <button class="chip" type="button" data-module="portal" aria-pressed="false">Portal 认证 <span class="chip-sub">手机号 + 用户名</span></button>
               <button class="chip" type="button" data-module="web" aria-pressed="true">Web 门户 <span class="chip-sub">桌面优先</span></button>
               <button class="chip" type="button" data-module="mobile" aria-pressed="false">移动端 <span class="chip-sub">H5 / 小程序 / APP</span></button>
             </div>
@@ -936,7 +942,7 @@
               <p>身份、权限、配置与容灾</p>
             </div>
             <div class="layer-modules">
-              <button class="chip" type="button" data-module="org" aria-pressed="false">飞书通讯录与用户</button>
+              <button class="chip" type="button" data-module="org" aria-pressed="false">组织成员与导入</button>
               <button class="chip" type="button" data-module="rbac" aria-pressed="false">RBAC + 数据权限</button>
               <button class="chip" type="button" data-module="dict" aria-pressed="false">数据字典</button>
               <button class="chip" type="button" data-module="backup" aria-pressed="false">备份恢复</button>
@@ -951,15 +957,15 @@
               <span class="pill pill-accent" id="module-phase">P1 · P3</span>
             </div>
             <h3 id="module-title">Web 门户</h3>
-            <p class="module-desc" id="module-desc">统一入口，经飞书登录后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局。</p>
+            <p class="module-desc" id="module-desc">统一入口，经 Portal 认证后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局。</p>
           </div>
           <div>
             <ul class="feature-list" id="module-features">
-              <li>飞书登录：扫码或飞书客户端内授权，自动创建 / 关联系统用户</li>
+              <li>Portal 认证：入职手机号 + 用户名绑定组织成员，一次性票据换本地会话</li>
               <li>员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产</li>
               <li>审批人：待办 / 已办、驳回重提、转交、加签、催办</li>
-              <li>资产管理员：台账、入库出库、盘点、报表导出</li>
-              <li>系统管理员：流程与表单设计、飞书通讯录、角色权限、审计日志</li>
+              <li>资产管理员：台账、导入导出、组织联动、批量操作</li>
+              <li>系统管理员：流程与表单设计、组织成员导入、角色权限（仅管理员角色可见管理端入口）</li>
             </ul>
           </div>
         </div>
@@ -1251,60 +1257,61 @@
       <section class="block" id="roadmap" aria-labelledby="roadmap-title">
         <div class="section-head">
           <p class="eyebrow">04 · Roadmap</p>
-          <h2 id="roadmap-title">开发路线图：14 周、8 个阶段</h2>
-          <p class="section-lede">P0–P7 按依赖顺序推进，P5–P7 与前一阶段有并行重叠。点击阶段查看任务、交付物与风险；勾选“已完成”可在本地跟踪进度（数据仅保存在当前浏览器）。</p>
+          <h2 id="roadmap-title">开发路线图：8 个阶段与当前进度</h2>
+          <p class="section-lede">按 14 周、8 个阶段推进（P0–P7，部分并行）。截至 2026-12，原型三页（员工工作台 / 员工资产检索 / 管理员控制台）、PHP + MySQL 后端、Portal 认证与内网部署已落地，路线图已按实际进度更新：<strong>P0–P2 已完成，P3 / P7 进行中</strong>，其余阶段按依赖顺序推进。点击阶段查看任务、交付物与风险；勾选“已完成”可在本地跟踪进度（数据仅保存在当前浏览器）。</p>
         </div>
 
         <div class="progress-card">
           <div>
             <p class="eyebrow">Delivery progress</p>
-            <p class="progress-copy"><strong id="done-count">0</strong> / 8 阶段已完成<span class="progress-pct" id="done-pct">0%</span></p>
+            <p class="progress-copy"><strong id="done-count">3</strong> / 8 阶段已完成<span class="progress-pct" id="done-pct">38%</span></p>
           </div>
-          <progress id="roadmap-progress" max="8" value="0" aria-label="路线图完成进度">0%</progress>
+          <progress id="roadmap-progress" max="8" value="3" aria-label="路线图完成进度">38%</progress>
           <button class="btn" type="button" id="reset-progress" disabled>重置进度</button>
         </div>
+        <p class="phase-status-note"><strong>状态说明：</strong>P0 立项与设计、P1 基础平台与 Portal 认证、P2 资产台账与组织联动已交付；P3 工作流与 OA 审批（设计器与单据落库已完成，审批流自动流转待做）、P7 测试与上线（本地端到端验证与内网部署已完成，UAT 待做）进行中；P4 / P5 / P6 计划中。</p>
 
         <div class="roadmap-layout">
           <div>
             <ol class="phase-list" aria-label="开发阶段">
               <li>
-                <button class="phase-btn" type="button" data-phase="p0" aria-expanded="true" aria-controls="panel-p0">
-                  <span class="phase-code">P0</span><span class="phase-name">立项与设计</span><span class="phase-weeks">第 1 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p0" data-status="done" aria-expanded="true" aria-controls="panel-p0">
+                  <span class="phase-code">P0</span><span class="phase-name">立项与设计</span><span class="phase-weeks">第 1 周 · 已完成</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p1" aria-expanded="false" aria-controls="panel-p1">
-                  <span class="phase-code">P1</span><span class="phase-name">基础平台</span><span class="phase-weeks">第 2–3 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p1" data-status="done" aria-expanded="false" aria-controls="panel-p1">
+                  <span class="phase-code">P1</span><span class="phase-name">基础平台与 Portal 认证</span><span class="phase-weeks">第 2–3 周 · 已完成</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p2" aria-expanded="false" aria-controls="panel-p2">
-                  <span class="phase-code">P2</span><span class="phase-name">资产台账与流转</span><span class="phase-weeks">第 4–6 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p2" data-status="done" aria-expanded="false" aria-controls="panel-p2">
+                  <span class="phase-code">P2</span><span class="phase-name">资产台账与组织联动</span><span class="phase-weeks">第 4–6 周 · 已完成</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p3" aria-expanded="false" aria-controls="panel-p3">
-                  <span class="phase-code">P3</span><span class="phase-name">工作流与 OA 审批</span><span class="phase-weeks">第 7–9 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p3" data-status="doing" aria-expanded="false" aria-controls="panel-p3">
+                  <span class="phase-code">P3</span><span class="phase-name">工作流与 OA 审批</span><span class="phase-weeks">第 7–9 周 · 进行中</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p4" aria-expanded="false" aria-controls="panel-p4">
-                  <span class="phase-code">P4</span><span class="phase-name">权限与数据申请集成</span><span class="phase-weeks">第 10–11 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p4" data-status="todo" aria-expanded="false" aria-controls="panel-p4">
+                  <span class="phase-code">P4</span><span class="phase-name">权限与数据申请集成</span><span class="phase-weeks">第 10–11 周 · 计划中</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p5" aria-expanded="false" aria-controls="panel-p5">
-                  <span class="phase-code">P5</span><span class="phase-name">移动端</span><span class="phase-weeks">第 11–12 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p5" data-status="todo" aria-expanded="false" aria-controls="panel-p5">
+                  <span class="phase-code">P5</span><span class="phase-name">移动端</span><span class="phase-weeks">第 11–12 周 · 计划中</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p6" aria-expanded="false" aria-controls="panel-p6">
-                  <span class="phase-code">P6</span><span class="phase-name">盘点、报表与加固</span><span class="phase-weeks">第 12–13 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p6" data-status="todo" aria-expanded="false" aria-controls="panel-p6">
+                  <span class="phase-code">P6</span><span class="phase-name">盘点、报表与加固</span><span class="phase-weeks">第 12–13 周 · 计划中</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
               <li>
-                <button class="phase-btn" type="button" data-phase="p7" aria-expanded="false" aria-controls="panel-p7">
-                  <span class="phase-code">P7</span><span class="phase-name">测试与上线</span><span class="phase-weeks">第 13–14 周</span><span class="phase-check">✓ 已完成</span>
+                <button class="phase-btn" type="button" data-phase="p7" data-status="doing" aria-expanded="false" aria-controls="panel-p7">
+                  <span class="phase-code">P7</span><span class="phase-name">测试与上线</span><span class="phase-weeks">第 13–14 周 · 进行中</span><span class="phase-check">✓ 已完成</span>
                 </button>
               </li>
             </ol>
@@ -1314,22 +1321,22 @@
             <div class="phase-detail" id="panel-p0" data-phase-panel="p0">
               <p class="eyebrow">P0 · Phase detail</p>
               <h3>立项与设计</h3>
-              <p class="phase-window">第 1 周 · 约 1 周</p>
+              <p class="phase-window">第 1 周 · 已完成（状态：已完成）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
                     <li>仓库初始化：README、docs/、分支策略、Issue / PR 模板与 CI</li>
-                    <li>确认需求范围、角色权限矩阵与 MVP 边界</li>
-                    <li>创建飞书开放平台自建应用：申请 OAuth 登录、通讯录、消息相关权限并配置回调地址</li>
-                    <li>梳理 OA 高度自定义边界：表单字段与控件能力、流程节点类型与审批规则</li>
-                    <li>输出原型线框与关键交互；完成技术选型 ADR 与数据库 ER 设计（用户表以飞书 UID 为业务主键）</li>
+                    <li>确认需求范围、角色权限矩阵与 MVP 边界：资产 13 个内置字段、OA 高度自定义（表单 + 流程设计器）</li>
+                    <li>输出原型线框与关键交互：员工工作台（index.html）、员工资产检索（assets.html）、管理员控制台（admin.html）</li>
+                    <li>技术选型与 ER 设计：最终采用 PHP 8 + MySQL（宝塔 Nginx）后端与原生 HTML/CSS/JS 页面（无构建依赖）</li>
+                    <li>认证方案变更：飞书 OAuth 因涉及组织过多在联调阶段标记为不可行，改为 H3C Portal 自定义页面认证方案</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">架构文档、ER 图与原型评审通过，需求范围冻结；飞书应用已创建并具备所需权限。</p>
-                  <p class="phase-risk">风险：飞书应用权限审批周期长、需求变更频繁。对策：P0 即提交应用权限申请；锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
+                  <p class="phase-outcome">需求范围与原型评审通过；系统流程图、数据模型与认证方案确定（Portal 认证 → 一次性票据 → 本地会话）。</p>
+                  <p class="phase-risk">风险：认证方案反复、需求变更频繁。对策：先零成本验证（本地模拟 Portal 设备），锁定 MVP 范围，后续变更统一走 Issue 评估。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p0" id="done-p0"> 标记 P0 已完成</label>
@@ -1337,24 +1344,24 @@
 
             <div class="phase-detail" id="panel-p1" data-phase-panel="p1" hidden>
               <p class="eyebrow">P1 · Phase detail</p>
-              <h3>基础平台</h3>
-              <p class="phase-window">第 2–3 周 · 约 2 周</p>
+              <h3>基础平台与 Portal 认证</h3>
+              <p class="phase-window">第 2–3 周 · 已完成（状态：已完成）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>飞书 OAuth 2.0 登录、会话与登出；用户表以飞书用户 UID 为唯一标识</li>
-                    <li>首次登录引导：系统检测到尚无超级管理员时，引导首位飞书登录用户创建超级管理员（二次确认），完成后关闭入口</li>
-                    <li>飞书通讯录同步（部门树、人员、岗位、离职状态，定时 + 事件回调）</li>
-                    <li>菜单、数据字典与系统角色维护</li>
-                    <li>RBAC 角色菜单接口权限 + 数据范围权限</li>
-                    <li>统一响应与异常处理、操作审计日志、前端工程骨架</li>
+                    <li>PHP + MySQL 后端：backend/index.php（state / members / templates / approvals / assets / config / requests / uploads / auth 接口）、Store.php、schema.sql（12 张表）、seed.php 与迁移脚本</li>
+                    <li>Portal 认证链路：H3C 自定义登录页（入职手机号 + 用户名 + 密码）→ 设备 logon.cgi → logonSuccess.htm 申请一次性票据 → 登录落地页自动换会话 → 员工主页</li>
+                    <li>成员匹配：入职手机号优先定位成员并校验用户名一致；其次拼音（Portal 账号）→ 姓名 → 姓名拼音自动匹配，重名/不一致拒绝并提示；在线表核验来源 IP 账号</li>
+                    <li>组织管理：成员、角色、Portal 账号（拼音）、入职手机号的维护；批量改部门/移动、改角色、删除；CSV 模板下载与导入（按 手机号 → 姓名 → 拼音 优先级覆盖）</li>
+                    <li>权限入口：仅「系统管理员 / 资产管理员」可见管理员模式入口；其他角色访问 admin.html 被重定向回员工工作台</li>
+                    <li>部署：内网 Ubuntu 24 + 宝塔 Nginx（18082）+ frp 公网入口（121.40.174.152:18082）+ Git 部署与自动同步</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">可通过飞书登录，用户以飞书 UID 唯一标识；首次登录可引导创建超级管理员；不同角色看到不同菜单，数据范围正确隔离。</p>
-                  <p class="phase-risk">风险：飞书回调域名 / 网络与权限配置阻塞登录联调；角色边界不清。对策：优先打通测试环境飞书登录联调；先落地角色-权限矩阵再开发菜单与接口鉴权。</p>
+                  <p class="phase-outcome">Portal 认证成功后可自动跳转并登录绑定账号；成员按入职手机号/拼音/姓名匹配；组织管理支持批量操作与导入；管理员入口按角色控制。</p>
+                  <p class="phase-risk">风险：真实 H3C 设备型号/接口差异、后端无法看到真实客户端 IP（frp TCP 转发）。对策：先用本地模拟 Portal 服务通过端到端验证，再按设备实际地址配置 portal_origin / portal_login_url / portal_online_file。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p1" id="done-p1"> 标记 P1 已完成</label>
@@ -1362,21 +1369,22 @@
 
             <div class="phase-detail" id="panel-p2" data-phase-panel="p2" hidden>
               <p class="eyebrow">P2 · Phase detail</p>
-              <h3>资产台账与流转</h3>
-              <p class="phase-window">第 4–6 周 · 约 3 周</p>
+              <h3>资产台账与组织联动</h3>
+              <p class="phase-window">第 4–6 周 · 已完成（状态：已完成）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>资产分类、台账档案（一物一码 / 二维码）、库房与位置</li>
-                    <li>入库、领用、借用、归还验收、调拨、维修、报废</li>
-                    <li>资产检索、扫码查看、基础报表与导出</li>
+                    <li>资产台账（Excel 风格）：13 个内置字段 + 自定义列与字段类型覆盖、单元格直接编辑、选区/复制粘贴、列宽拖拽、排序与列筛选、行内新增与插入、修改/使用历史</li>
+                    <li>导入导出：CSV / TSV / JSON / XLSX 导入，XLSX 导出；导入时按「使用人」姓名匹配组织成员并将归属团队更新为成员部门，同名成员弹窗选择绑定</li>
+                    <li>员工端资产检索：可见字段 / 值级隐藏 / 列宽由管理员配置，员工行内「申请使用」发起真实 OA 申请单</li>
+                    <li>组织联动：组织管理按资产归属团队与使用人实时派生部门与成员；顶部统计条、资产台账卡片整屏自适应、卡片内滚动</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">资产全流程可走通，状态与经办人全程可追溯，归还必须验收。</p>
-                  <p class="phase-risk">风险：状态机被旁路。对策：所有状态变更只能通过业务服务与审批工单触发。</p>
+                  <p class="phase-outcome">资产全流程台账可用，导入后自动更新归属团队，员工与管理员看到同一份 MySQL 数据，刷新不丢失。</p>
+                  <p class="phase-risk">风险：存量数据字段不规范、导入重名歧义。对策：导入时同名成员弹窗选择绑定；模板列名做别名映射。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p2" id="done-p2"> 标记 P2 已完成</label>
@@ -1385,22 +1393,23 @@
             <div class="phase-detail" id="panel-p3" data-phase-panel="p3" hidden>
               <p class="eyebrow">P3 · Phase detail</p>
               <h3>工作流与 OA 审批</h3>
-              <p class="phase-window">第 7–9 周 · 约 3 周</p>
+              <p class="phase-window">第 7–9 周 · 进行中（状态：进行中）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>可视化表单设计器：自定义字段、控件、校验规则、布局与条件显隐</li>
-                    <li>可视化流程设计器：节点、条件分支、会签 / 或签 / 依次审批、动态审批人（角色 / 部门负责人 / 指定飞书用户）</li>
-                    <li>流程模板与 schema 版本化管理：发布 / 停用，旧单据按发起时版本流转</li>
-                    <li>审批办理、撤回 / 催办 / 转交 / 加签、驳回后修改重提</li>
-                    <li>待办 / 已办 / 我发起的 / 抄送我的；飞书消息（机器人 / 消息卡片）与站内信通知</li>
+                    <li>已完成：可视化表单设计器（字段改名、12 种控件切换、必填、上移/下移/删除，图片/附件上传预览）</li>
+                    <li>已完成：可视化流程设计器（发起人 → 审批 / 条件分支 / 抄送 / 办理节点 → 结束，节点标题、审批人、审批方式可编辑，上下移/删除）</li>
+                    <li>已完成：OA 模板列表、保存草稿 / 发布（升版本）/ 停用，版本快照写入 oa_template_versions；审批单（我的审批：同意 / 驳回 / 转交 + 审批历史）与员工 OA 单（index.html）落库</li>
+                    <li>已完成：员工发起 OA 申请（类型、说明、关联资产、日期、附件上传）写入 oa_requests / attachments 并即时显示在「OA 单进度」</li>
+                    <li>待完成：按模板 flow 自动流转（或签 / 会签 / 依次审批）、驳回后修改重提、撤回 / 催办 / 加签、审批结果与员工 OA 单状态联动回写</li>
+                    <li>待完成：站内通知 / 邮件 / 可选飞书消息卡片通知申请人、审批人与执行人</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">管理员可零代码新增或调整审批类型（表单 + 流程）；借用 / 归还 / 权限工单完成审批闭环，驳回可重提，单据状态可追踪。</p>
-                  <p class="phase-risk">风险：高度自定义带来复杂度（字段与节点联动、旧单据兼容、配置错误）。对策：先原型验证会签、条件分支与驳回重提；表单 schema 与流程定义必须版本化并支持校验预览。</p>
+                  <p class="phase-outcome">管理员可零代码调整审批模板（表单 + 流程）；员工发起申请、管理员审批、员工查看进度形成闭环，驳回可重提。</p>
+                  <p class="phase-risk">风险：高度自定义带来复杂度（字段与节点联动、旧单据兼容）。对策：表单 schema 与流程定义已版本化存储，先按模板 flow 跑通到审批人待办，再补条件分支与动态审批人。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p3" id="done-p3"> 标记 P3 已完成</label>
@@ -1409,7 +1418,7 @@
             <div class="phase-detail" id="panel-p4" data-phase-panel="p4" hidden>
               <p class="eyebrow">P4 · Phase detail</p>
               <h3>权限与数据申请集成</h3>
-              <p class="phase-window">第 10–11 周 · 约 2 周</p>
+              <p class="phase-window">第 10–11 周 · 计划中（状态：计划中）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
@@ -1422,7 +1431,7 @@
                 <div>
                   <h4>交付与验收</h4>
                   <p class="phase-outcome">审批通过后产生可追踪的执行记录 / 回执，敏感查询全程可审计。</p>
-                  <p class="phase-risk">风险：外部系统无接口。对策：P4 开始前确认各系统接口能力，无接口按人工回填 + 审计降级。</p>
+                  <p class="phase-risk">风险：外部系统无接口。对策：开始前确认各系统接口能力，无接口按人工回填 + 审计降级。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p4" id="done-p4"> 标记 P4 已完成</label>
@@ -1431,12 +1440,12 @@
             <div class="phase-detail" id="panel-p5" data-phase-panel="p5" hidden>
               <p class="eyebrow">P5 · Phase detail</p>
               <h3>移动端</h3>
-              <p class="phase-window">第 11–12 周 · 约 2 周（与 P4 / P6 并行）</p>
+              <p class="phase-window">第 11–12 周 · 计划中（与 P4 / P6 并行；状态：计划中）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>响应式 H5 或小程序 / APP 壳工程，飞书工作台内免登并复用后端接口</li>
+                    <li>响应式 H5 适配（当前三个页面已做卡片自适应与内部滚动，真机竖屏效果待验证）</li>
                     <li>移动审批：待办、同意 / 驳回、查看单据与附件</li>
                     <li>扫码查资产 / 盘点、拍照报修、消息推送</li>
                   </ul>
@@ -1453,20 +1462,21 @@
             <div class="phase-detail" id="panel-p6" data-phase-panel="p6" hidden>
               <p class="eyebrow">P6 · Phase detail</p>
               <h3>盘点、报表与加固</h3>
-              <p class="phase-window">第 12–13 周 · 约 2 周</p>
+              <p class="phase-window">第 12–13 周 · 计划中（状态：计划中）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
                     <li>盘点任务、盘盈盘亏差异记录、库存与到期预警</li>
                     <li>统计报表：资产分布、借用逾期、权限到期、审批时效</li>
-                    <li>性能优化、越权与敏感数据安全测试、备份恢复演练</li>
+                    <li>细粒度 RBAC：后端接口按角色校验（当前仅校验已登录）、操作审计日志只追加不可篡改</li>
+                    <li>性能优化、越权与敏感数据安全测试、备份恢复演练（Docker Compose / 定时备份）</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">盘点报告与报表可导出，安全检查通过，备份可恢复。</p>
-                  <p class="phase-risk">风险：报表口径不一致。对策：在 P0 即确认统计口径与字段定义。</p>
+                  <p class="phase-outcome">盘点报告与报表可导出，接口级权限与审计生效，备份可恢复。</p>
+                  <p class="phase-risk">风险：报表口径不一致、接口鉴权遗漏写操作。对策：在 P0 已确认字段定义；对写接口统一走角色守卫并补自动化用例。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p6" id="done-p6"> 标记 P6 已完成</label>
@@ -1475,20 +1485,21 @@
             <div class="phase-detail" id="panel-p7" data-phase-panel="p7" hidden>
               <p class="eyebrow">P7 · Phase detail</p>
               <h3>测试与上线</h3>
-              <p class="phase-window">第 13–14 周 · 约 1–2 周</p>
+              <p class="phase-window">第 13–14 周 · 进行中（状态：进行中）</p>
               <div class="detail-cols">
                 <div>
                   <h4>主要任务</h4>
                   <ul class="task-list">
-                    <li>集成测试与 UAT、缺陷收敛</li>
-                    <li>存量资产与人员数据初始化导入、用户培训文档</li>
-                    <li>Docker Compose 部署、运维手册与监控告警</li>
+                    <li>已完成：本地无头 Chrome 端到端验证——Portal SSO 全链路（认证 → 跳转 → 自动登录 → 刷新保持 → 退出 / 401 / 票据重放 / 未绑定 / 在线核验失败）、拼音与手机号匹配、成员批量操作与模板导入、角色可见性、资产导入同名绑定</li>
+                    <li>已完成：内网 Ubuntu 24 部署（宝塔 Nginx 18082 + PHP-FPM + MySQL：asset_oa）与 frp 公网转发，Git 自动同步到站点；数据库字段自动增量升级</li>
+                    <li>待完成：真实 H3C Portal 页面部署与设备联调、存量资产与人员数据清洗导入、UAT 与缺陷收敛</li>
+                    <li>待完成：用户培训文档、运维手册与监控告警</li>
                   </ul>
                 </div>
                 <div>
                   <h4>交付与验收</h4>
-                  <p class="phase-outcome">试运行上线，关键流程通过 UAT，缺陷收敛到可接受范围。</p>
-                  <p class="phase-risk">风险：存量数据质量差。对策：提前一轮试导入并输出清洗清单。</p>
+                  <p class="phase-outcome">试运行上线，Portal 认证与核心台账流程通过 UAT，缺陷收敛到可接受范围。</p>
+                  <p class="phase-risk">风险：真实设备换页/在线表格式与模拟环境差异、存量数据质量差。对策：Portal 页与在线表均已参数化配置，先在一个组织试点；存量数据提前一轮试导入并输出清洗清单。</p>
                 </div>
               </div>
               <label class="done-toggle"><input type="checkbox" data-done-phase="p7" id="done-p7"> 标记 P7 已完成</label>
@@ -1497,7 +1508,7 @@
         </div>
 
         <figure class="gantt-figure">
-          <figcaption class="gantt-caption">各阶段周次分布（共 14 周，后段并行推进）</figcaption>
+          <figcaption class="gantt-caption">各阶段周次分布（共 14 周，后段并行推进；颜色深浅表示勾选完成状态）</figcaption>
           <div class="gantt-scroll">
             <div class="gantt" role="list" aria-label="开发阶段周次甘特图">
               <div class="gantt-header" aria-hidden="true">
@@ -1511,12 +1522,12 @@
                 <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p0" style="grid-column: 1 / span 1">P0</span></div>
               </div>
               <div class="gantt-row" role="listitem">
-                <span class="gantt-row-label">P1 基础平台</span>
-                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p1" style="grid-column: 2 / span 2">P1 基础平台</span></div>
+                <span class="gantt-row-label">P1 基础平台与 Portal 认证</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p1" style="grid-column: 2 / span 2">P1 平台与认证</span></div>
               </div>
               <div class="gantt-row" role="listitem">
-                <span class="gantt-row-label">P2 资产台账与流转</span>
-                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p2" style="grid-column: 4 / span 3">P2 台账与流转</span></div>
+                <span class="gantt-row-label">P2 资产台账与组织联动</span>
+                <div class="gantt-track" aria-hidden="true"><span class="gantt-bar" data-phase="p2" style="grid-column: 4 / span 3">P2 台账与组织</span></div>
               </div>
               <div class="gantt-row" role="listitem">
                 <span class="gantt-row-label">P3 工作流与 OA 审批</span>
@@ -1560,12 +1571,12 @@
           <article class="note-card note-md">
             <span class="note-tag">Workflow engine</span>
             <h3>高度自定义流程的设计约束</h3>
-            <p>OA 流程需高度自定义：表单 schema 与流程定义必须版本化，旧单据永远按发起时的版本流转；字段与节点联动、动态审批人（按角色 / 部门负责人 / 指定飞书 UID）需有校验与预览。Flowable / Camunda 需先做会签、或签、驳回重提的原型验证，若团队偏 Node / Python，需评估 Camunda 8 或自研状态机。</p>
+            <p>OA 流程需高度自定义：表单 schema 与流程定义必须版本化（已落 oa_templates + oa_template_versions 版本快照），旧单据永远按发起时的版本流转；字段与节点联动、动态审批人（按角色 / 部门负责人 / 指定成员 / Portal 账号）需有校验与预览。审批流引擎可自研状态机，或在需要时评估 Flowable / Camunda。</p>
           </article>
           <article class="note-card note-sm">
-            <span class="note-tag">Feishu UID</span>
-            <h3>飞书登录与 UID 标识</h3>
-            <p>登录只走飞书 OAuth 2.0，不维护本地密码；用户主键与全链路引用统一用飞书用户 UID（明确统一使用 open_id 还是 user_id，建议同时保存 union_id 以便跨应用）。删除 / 离职用户仅做禁用，保留审批与审计关联；通讯录同步失败时要有兜底。</p>
+            <span class="note-tag">Portal SSO</span>
+            <h3>Portal 认证与账号标识</h3>
+            <p>认证采用 H3C Portal 自定义页面：登录页填写「入职手机号 + 用户名 + 密码」，设备 logon.cgi 认证成功后由成功页申请一次性票据（60 秒、绑定来源 IP、只能用一次），AMS 后端核验票据与设备在线表后按 <strong>入职手机号 → 拼音（Portal 账号）→ 姓名 → 拼音自动匹配</strong> 绑定组织成员并写入 HttpOnly 会话 Cookie。飞书 OAuth 因涉及组织过多已标记不可行；Portal 账号（拼音）与入职手机号在组织管理中维护并可批量导入，重名/不一致时拒绝登录并提示管理员绑定。</p>
           </article>
           <article class="note-card note-md">
             <span class="note-tag">Sensitive data</span>
@@ -1574,13 +1585,13 @@
           </article>
           <article class="note-card note-sm">
             <span class="note-tag">Admin bootstrap</span>
-            <h3>首次登录引导创建超级管理员</h3>
-            <p>系统检测到尚无超级管理员时，第一位通过飞书登录的用户被引导设为超级管理员（需二次确认），初始化完成后入口关闭且不再自动授予；后续管理员角色只能由超级管理员在本地 RBAC 中授予或回收。</p>
+            <h3>管理员入口与角色授权</h3>
+            <p>当前原型阶段由种子数据内置系统管理员；正式实现时按「首次登录引导」：系统检测到尚无超级管理员时，第一位通过 Portal 认证登录的用户被引导设为超级管理员（需二次确认），初始化完成后入口关闭。管理员模式入口仅对「系统管理员 / 资产管理员」角色显示，其他角色访问 admin.html 会被重定向回员工工作台；后续管理员角色只能由超级管理员在本地 RBAC 中授予或回收。</p>
           </article>
           <article class="note-card note-md">
             <span class="note-tag">Permission</span>
             <h3>本地 RBAC 角色授权与审计</h3>
-            <p>管理员判定以本地 RBAC 为唯一依据：以飞书 UID 关联用户与角色（超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工），支持多角色与数据范围。鉴权分两层：服务端按 UID 查角色生成会话，后端接口每次调用都校验；操作审计日志只追加、不可篡改。</p>
+            <p>管理员判定以本地 RBAC 为唯一依据：以 Portal 账号绑定的组织成员关联角色（超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工），支持多角色与数据范围。目前前端已按会话角色控制管理端入口、后端已校验登录（未登录 401）；<strong>后端按角色校验各写接口</strong>与操作审计日志（只追加、不可篡改）列入 P6 待办。</p>
           </article>
           <article class="note-card note-md">
             <span class="note-tag">Repository</span>
@@ -1589,7 +1600,7 @@
           </article>
         </div>
 
-        <p class="tech-strip"><strong>建议技术选型（待 ADR 确认）：</strong>Spring Boot 3 + MyBatis-Plus + Flowable + MySQL / PostgreSQL + Redis；Vue 3 + Vite + Element Plus；飞书开放平台（OAuth 2.0 登录、通讯录同步、消息卡片）；OA 高度自定义采用自研可视化表单 / 流程设计器 + 流程引擎；移动端 uni-app；部署 Docker Compose。如团队偏 Node / Python，需同步调整审批流引擎方案。</p>
+        <p class="tech-strip"><strong>实际技术栈（已落地）：</strong>后端 PHP 8 + PDO MySQL（宝塔 Nginx + PHP-FPM，数据库 asset_oa，12 张表）；前端为原生 HTML / CSS / JS 单文件页面（无构建依赖，SheetJS 通过 CDN 动态加载并降级）；认证为 H3C Portal 自定义页面（GBK）+ 一次性票据 + 本地会话（sessions 表，HttpOnly Cookie）；成员匹配内置离线拼音字典（pinyin-pro 生成）支持多音字/首字母/ü→lv/lu；部署在 Ubuntu 24 内网服务器（宝塔 Nginx 18082）经 frp 暴露到公网，Git 部署并定时自动同步。后续阶段可评估前端框架化与流程引擎选型（Flowable / Camunda / 自研状态机）。</p>
       </section>
     </div>
   </main>
@@ -1659,30 +1670,30 @@
 
     /* ---------- Architecture layer modules ---------- */
     const MODULES = {
-      feishu: {
-        layer: 'L1 接入层', phase: 'P1', title: '飞书登录',
-        desc: '唯一登录入口：通过飞书开放平台 OAuth 2.0 完成授权，以飞书用户 UID 作为系统内用户的唯一标识，并同步通讯录与发送消息。',
-        features: ['飞书 OAuth 登录：扫码 / 飞书客户端内授权，自动建号与会话管理', '用户唯一标识：以飞书用户 UID 关联申请人、审批人、执行人及全部审批记录', '飞书通讯录同步：姓名、部门、岗位、在职状态（定时 + 事件回调）', '飞书消息通知：审批待办、审批结果、到期提醒通过飞书机器人 / 消息卡片触达']
+      portal: {
+        layer: 'L1 接入层', phase: 'P1', title: 'Portal 认证',
+        desc: '登录入口：H3C Portal 自定义登录页填写「入职手机号 + 用户名」，设备 logon.cgi 认证成功后跳转成功页申请一次性票据，AMS 后端核验票据与设备在线表后按入职手机号 → 拼音（Portal 账号）→ 姓名 → 拼音自动匹配组织成员并建立会话。',
+        features: ['登录页：入职手机号（必填，11 位校验）+ 用户名（拼音/账号）+ 密码，认证仍由 H3C 设备 logon.cgi 完成', '一次性票据：60 秒有效、绑定来源 IP、只能使用一次，防重放', '会话：sessions 表 + HttpOnly/SameSite=Lax Cookie（ams_session），未登录访问页面跳登录页、写接口 401', '成员匹配：入职手机号优先定位成员并校验用户名一致；其次拼音（Portal 账号）/姓名/拼音自动匹配，重名时拒绝并提示管理员绑定', '飞书 OAuth 因涉及组织过多已标记不可行，不再作为认证入口']
       },
       web: {
         layer: 'L1 接入层', phase: 'P1 · P3', title: 'Web 门户',
-        desc: '统一入口，经飞书登录后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局。',
-        features: ['飞书登录：扫码或飞书客户端内授权，自动创建 / 关联系统用户', '员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产', '审批人：待办 / 已办、驳回重提、转交、加签、催办', '资产管理员：台账、入库出库、盘点、报表导出', '系统管理员：流程与表单设计、飞书通讯录、角色权限、审计日志']
+        desc: '统一入口，经 Portal 认证后按角色进入工作台，面向员工、审批人、资产管理员、系统管理员和审计员；桌面端优先，兼顾响应式布局；管理员模式入口只对系统管理员与资产管理员显示。',
+        features: ['Portal 认证：入职手机号 + 用户名绑定组织成员，一次性票据换本地会话', '员工：提交借用 / 归还 / 权限 / 数据查询申请，查看进度与我的资产', '审批人：待办 / 已办、驳回重提、转交、加签、催办', '资产管理员：台账、导入导出、组织联动、批量操作', '系统管理员：流程与表单设计、组织成员导入、角色权限（仅管理员角色可见管理端入口）']
       },
       mobile: {
         layer: 'L1 接入层', phase: 'P5', title: '移动端',
-        desc: '全角色移动端（飞书工作台 H5 / 小程序 / APP），在飞书内免登并复用后端接口，补齐移动审批、扫码、报修与推送；入库出库仍以 PC + 扫码枪为主。',
-        features: ['飞书工作台 H5 免登：基于飞书 UID 识别身份与会话', '移动审批：待办提醒、同意 / 驳回、查看单据附件', '扫码：扫资产二维码查看台账、发起盘点', '现场：拍照报修、上传故障描述', '消息：飞书消息卡片 / 推送通知审批结果与到期提醒']
+        desc: '全角色移动端（H5 / 小程序 / APP），复用 Portal 认证与后端接口，补齐移动审批、扫码、报修与推送；入库出库仍以 PC + 扫码枪为主。',
+        features: ['移动端适配：当前页面已响应式（卡片自适应一屏、卡片内滚动），真机与小程序壳待做', '移动审批：待办提醒、同意 / 驳回、查看单据附件', '扫码：扫资产二维码查看台账、发起盘点', '现场：拍照报修、上传故障描述', '消息：推送通知审批结果与到期提醒']
       },
       workbench: {
         layer: 'L2 核心业务域', phase: 'P1 · P3', title: '工作台',
-        desc: '每个角色经飞书登录后的统一工作入口，以飞书 UID 识别当前用户，聚合待办、消息与个人资产。',
-        features: ['待办 / 已办 / 我发起的 / 抄送我的', '我的资产：在借资产、归属与到期提醒', '飞书消息与站内通知中心', '全局资产检索入口']
+        desc: '每个角色经 Portal 认证后的统一工作入口，以 Portal 账号绑定的组织成员识别当前用户，聚合待办、消息与个人资产。',
+        features: ['待办 / 已办 / 我发起的 / 抄送我的', '我的资产：在借资产、归属与到期提醒', '消息与站内通知中心', '全局资产检索入口']
       },
       oa: {
         layer: 'L2 核心业务域', phase: 'P3', title: '流程与审批 OA',
         desc: '高度自定义的流程与审批域：管理员可通过可视化设计器搭建表单、流程节点与审批规则，无需改代码即可新增或调整审批类型；承载借用、归还、权限、数据查询全部工单。',
-        features: ['可视化表单设计器：自定义字段、控件、校验、布局与条件显隐', '可视化流程设计器：节点、条件分支、会签 / 或签 / 依次审批、动态审批人（角色 / 部门负责人 / 指定飞书用户）', '流程模板与 schema 版本化：发布 / 停用，旧单据按发起时版本流转', '审批办理：同意、驳回、转交、加签、撤回、催办；驳回后回到申请人修改重提', '单据状态机可追踪，审批通过后直达资产 / 权限 / 数据对应执行环节']
+        features: ['可视化表单设计器：自定义字段、12 种控件（含图片/附件）、必填校验，已实现', '可视化流程设计器：审批 / 条件分支 / 抄送 / 办理节点，或签 / 会签 / 依次审批，动态审批人（角色 / 部门负责人 / 指定成员 / Portal 账号），已实现设计器', '模板与版本：发布升版本、版本快照入库（oa_template_versions），旧单据按发起时版本流转', '审批办理：同意 / 驳回 / 转交已落库；按模板 flow 自动流转、驳回重提、加签 / 撤回 / 催办待实现', '员工发起 OA 申请（含附件上传）已写入 oa_requests / attachments；管理员审批结果与员工 OA 单联动回写待实现']
       },
       ams: {
         layer: 'L2 核心业务域', phase: 'P2 · P6', title: '资产域 AMS',
@@ -1711,8 +1722,8 @@
       },
       messaging: {
         layer: 'L3 执行与集成', phase: 'P3 · P5', title: '消息通道',
-        desc: '统一消息发送通道，以飞书消息为主，替代原流程中单一的“抄送”动作。',
-        features: ['飞书机器人 / 消息卡片、站内信、邮件、APP 推送', '模板可配置，按事件触发；接收人按飞书 UID 精确定向', '通知申请人、审批人与执行人']
+        desc: '统一消息发送通道，替代原流程中单一的“抄送”动作（飞书消息不再作为认证前提，可作可选通知渠道）。',
+        features: ['站内信、邮件、APP 推送，可选飞书机器人 / 消息卡片', '模板可配置，按事件触发；接收人按成员 / Portal 账号定向', '通知申请人、审批人与执行人']
       },
       data: {
         layer: 'L4 数据与审计', phase: 'P1–P6', title: '业务库与附件',
@@ -1730,14 +1741,14 @@
         features: ['资产分布、状态与盘点差异报表', '逾期未还、即将到期权限预警', '导出 Excel / PDF']
       },
       org: {
-        layer: 'L5 系统管理', phase: 'P1', title: '飞书通讯录与用户',
-        desc: '以飞书用户 UID 为主键维护系统用户，定时与事件回调同步飞书通讯录的组织架构、部门与岗位关系。',
-        features: ['用户主键：飞书用户 UID（open_id / user_id），不依赖本地账号', '通讯录同步：部门树、人员、岗位、在职 / 离职状态', '系统角色与数据范围在本地扩展，不改动飞书组织数据', '离职 / 调岗事件触发权限回收与待办转交', '首次登录引导：尚无超级管理员时，首位飞书登录用户被引导设为超级管理员，初始化完成后入口关闭']
+        layer: 'L5 系统管理', phase: 'P1', title: '组织成员与导入',
+        desc: '以本地组织成员表维护成员、部门、岗位与角色，成员通过 Portal 账号（拼音）与入职手机号与认证账号绑定；组织部门/成员按资产归属团队与使用人实时派生。',
+        features: ['成员字段：姓名、拼音（Portal 账号）、入职手机号、部门、岗位、角色、在职状态', '批量操作：勾选成员批量改部门/移动、批量改角色、批量删除', '模板导入导出：下载 CSV 模板（姓名,拼音,手机号,部门），导入按 手机号 → 姓名 → 拼音 优先级自动覆盖，未命中则新增', '组织联动：资产导入按使用人姓名匹配成员并更新归属团队；同名成员弹窗选择绑定', '登录匹配：入职手机号优先，其次拼音（Portal 账号）/姓名/拼音自动匹配并回填']
       },
       rbac: {
         layer: 'L5 系统管理', phase: 'P1', title: 'RBAC + 数据权限',
-        desc: '管理员判定的唯一依据：本地 RBAC 以飞书 UID 关联用户与角色，角色授予、数据范围与二次确认由服务端校验。',
-        features: ['角色体系：超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工（一人可多角色）', '角色-菜单-接口权限矩阵；后端每次接口调用按 UID 查角色校验，不依赖前端隐藏', '按部门与本人的数据权限范围', '超级管理员可授予 / 回收管理员角色，敏感操作需二次确认并写入审计']
+        desc: '管理员判定的唯一依据：本地 RBAC 以 Portal 账号绑定的组织成员关联角色，角色授予、数据范围与二次确认由服务端校验。',
+        features: ['角色体系：超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工（一人可多角色）', '已实现：前端按 Portal 会话角色隐藏管理员模式入口，非「系统管理员 / 资产管理员」访问 admin.html 被重定向回员工工作台', '待实现：后端每次接口调用按角色校验（当前仅校验已登录）、按部门与本人的数据权限范围', '超级管理员可授予 / 回收管理员角色，敏感操作需二次确认并写入审计']
       },
       dict: {
         layer: 'L5 系统管理', phase: 'P1', title: '数据字典',
@@ -1777,13 +1788,13 @@
 
     /* ---------- Business flow stepper + playback ---------- */
     const FLOW_STEPS = [
-      { n: 1, title: '提交申请', role: '角色：申请人（员工，飞书登录）', desc: '员工经飞书登录后在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），按可自定义的表单填写字段后提交；系统以飞书用户 UID 关联申请人，生成单据并进入负责人待办。' },
+      { n: 1, title: '提交申请', role: '角色：申请人（员工，Portal 认证登录）', desc: '员工经 Portal 认证登录后在 Web 端或移动端选择申请类型（借用、归还、权限、数据查询），按可自定义的表单填写字段后提交；系统以 Portal 账号绑定的组织成员关联申请人，生成单据并进入负责人待办。' },
       { n: 2, title: '负责人审批', role: '角色：部门负责人（按流程配置）', desc: '负责人可同意、驳回，或转交、加签、催办；审批节点与规则由流程设计器自定义配置；驳回时单据回到申请人处修改后重新提交，审批过程与意见全程留痕。' },
       { n: 3, title: '按类型分派', role: '角色：系统（流程引擎）', desc: '审批通过后按申请单类型自动分派到对应执行队列：资产类交资产管理员，权限类交系统管理员，数据类交数据负责人。' },
       { n: 4, title: '资产类执行', role: '角色：资产管理员', desc: '根据单据执行出库并登记借用人、预计归还日；到期自动提醒；归还时验收并回写资产台账状态。' },
       { n: 5, title: '权限类执行', role: '角色：系统管理员 / 集成接口', desc: '对接门禁、AD / 域控、软件权限系统自动开通；无接口时人工执行并回填结果，记录授权期限并在到期时回收。' },
       { n: 6, title: '数据类执行', role: '角色：数据负责人 / 执行人', desc: '按审批通过的范围、用途与有效期交付脱敏结果，全程记录查看与导出审计日志，到期自动失效。' },
-      { n: 7, title: '通知与归档', role: '角色：系统', desc: '通过飞书消息（机器人 / 消息卡片）、站内信或 APP 推送通知申请人、审批人与执行人；单据、回执与审计记录归档，可检索追溯。' }
+      { n: 7, title: '通知与归档', role: '角色：系统', desc: '通过站内信、邮件、APP 推送（可选飞书消息卡片）通知申请人、审批人与执行人；单据、回执与审计记录归档，可检索追溯。' }
     ];
 
     const flowCard = document.getElementById('flow-card');
@@ -1871,7 +1882,8 @@
     const donePct = document.getElementById('done-pct');
     const resetProgress = document.getElementById('reset-progress');
     const ganttBars = Array.from(document.querySelectorAll('.gantt-bar[data-phase]'));
-    const DONE_KEY = 'ams-oa-roadmap-done-v1';
+    const DONE_KEY = 'ams-oa-roadmap-done-v2';
+    const DEFAULT_DONE = { p0: true, p1: true, p2: true };
     const PHASE_IDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
 
     phaseButtons.forEach((button) => {
@@ -1895,13 +1907,14 @@
 
     const loadDone = () => {
       try {
-        const raw = JSON.parse(localStorage.getItem(DONE_KEY) || '{}');
-        const clean = {};
+        const raw = JSON.parse(localStorage.getItem(DONE_KEY) || 'null');
         if (raw && typeof raw === 'object') {
+          const clean = {};
           PHASE_IDS.forEach((id) => { if (raw[id] === true) clean[id] = true; });
+          return clean;
         }
-        return clean;
-      } catch (e) { return {}; }
+      } catch (e) {}
+      return Object.assign({}, DEFAULT_DONE);
     };
     const saveDone = (done) => {
       try { localStorage.setItem(DONE_KEY, JSON.stringify(done)); } catch (e) {}
@@ -1929,7 +1942,7 @@
       const pct = Math.round((count / PHASE_IDS.length) * 100);
       progressBar.value = count;
       progressBar.textContent = pct + '%';
-      progressBar.setAttribute('aria-valuetext', count + ' / 8 阶段，' + pct + '%');
+      progressBar.setAttribute('aria-valuetext', count + ' / ' + PHASE_IDS.length + ' 阶段，' + pct + '%');
       doneCount.textContent = String(count);
       donePct.textContent = pct + '%';
       resetProgress.disabled = count === 0;
@@ -1946,7 +1959,7 @@
     });
 
     resetProgress.addEventListener('click', () => {
-      doneMap = {};
+      doneMap = Object.assign({}, DEFAULT_DONE);
       try { localStorage.removeItem(DONE_KEY); } catch (e) {}
       syncRoadmapUI();
     });
