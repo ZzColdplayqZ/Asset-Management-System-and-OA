@@ -1,0 +1,147 @@
+<!DOCTYPE HTML>
+<html>
+    <head>
+        <title>修改密码</title>
+        <meta http-equiv=Content-Type content="text/html; charset=GBK">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0">
+        <link href="common.css" type="text/css" rel=stylesheet>
+        <link rel="shortcut icon" href="favicon.ico" mce_href="favicon.ico" type="image/x-icon">
+		<script src="js/jquery.min.js" type="text/javascript"></script>
+        <script type="text/javascript" language="javascript" src="pt_private.js"></script>
+        <script type="text/javascript">
+            function checkvalue(){
+                var oPtUser = document.getElementById('PtUser');
+                if (!oPtUser.value) { alert("请输入您的账户。"); oPtUser.focus(); return false; }
+                var oPtPwd = document.getElementById('PtOldPwd');
+                if(oPtPwd.value ==""){
+                    alert("请输入您的旧密码。");
+                    oPtPwd.focus();
+                    return false;
+                 }
+                var oPtNew = document.getElementById('PtNewPwd');
+                if (!oPtNew.value) { alert("请输入新密码。"); oPtNew.focus(); return false; }
+                var oPtRe = document.getElementById('PtReNewPwd');
+                if (oPtNew.value != oPtRe.value) { alert("两次输入的新密码不一致。"); oPtRe.focus(); return false; }
+                return true;
+            }
+            function onAcctClick(){
+                var el = document.getElementById('PtUser');
+                if (el) { el.focus(); }
+            }
+            function onOldPwdClick(){
+                var oPtOldPwd = document.getElementById('PtOldPwd');
+                oPtOldPwd.focus();
+            }
+            function onNewPwdClick(){
+            	  var oPtNewPwd = document.getElementById('PtNewPwd');
+                oPtNewPwd.focus();
+            }
+            function onReNewPwdClick(){
+            	  var oPtReNewPwd = document.getElementById('PtReNewPwd');
+                oPtReNewPwd.focus();
+            }
+            $(document).ready(function(){
+                $("#btn_pt_modify").click(function(){
+                    if (!checkvalue()) { return; }
+                    $.ajax({
+                        cache: true,
+                        type: "POST",
+                        url: 'logon.cgi',
+                        data: $('#loginForm').serialize(),
+                        async: false,                    
+                        success: function (data) {
+                            if("object" == typeof(data)) {
+                                if((0 == data.errCode) || ("modifyFail.htm" != data.redirect)) {
+                                    window.location.replace(data.redirect);
+                                } else {
+                                    $("#modifyInfo").empty().append(data.errInfo);
+                                }
+                            } else {
+                                var newDoc = document.open("text/html", "replace");
+                                newDoc.write(data);
+                                newDoc.close();
+                            }
+                        },
+                        error: function (request) {
+                        }
+                    });
+                });
+            });
+        </script>
+    </head>
+
+    <body class="bg">
+        <div class="login-block">
+            <div class="log">
+                <div class="content">
+                    <div class="logo">
+                        <span class="logo-icon"></span> 
+                    </div>
+                    <div class="information">
+                        <p name="modifyInfo" id="modifyInfo"></p>
+                    </div>
+                    <form  class="login"  name="loginForm" id="loginForm" onsubmit="return checkvalue();">
+                    <div class="table">
+                        <table class="contain">
+                            <tbody>
+                                <tr class="form-group">
+                                    <td class="input-group td1" onclick="onAcctClick()">
+                                        <span class="text-title"><nobr>账户</nobr></span>
+                                    </td>
+                                    <td class="input-group td2">
+                                        <input type="text" maxLength=253 id="PtUser" name="PtUser" autocomplete="off"/>
+                                    </td>
+                                </tr>
+                                <tr class="form-group">
+                                    <td class="input-group td1" onclick="onOldPwdClick()">
+                                        <span class="text-title"><nobr>旧密码</nobr></span>
+                                    </td>
+                                    <td class="input-group td2">
+                                        <input type="password" maxLength=63 id="PtOldPwd" name="PtOldPwd"/>
+                                    </td>
+                                </tr>
+                                <tr class="form-group">
+                                    <td class="input-group td1" onclick="onNewPwdClick()">
+                                        <span class="text-title"><nobr>新密码</nobr></span>
+                                    </td>
+                                    <td class="input-group td2">
+                                        <input type="password" maxLength=63 id="PtNewPwd" name="PtNewPwd"/>
+                                    </td>
+                                </tr>
+                                <tr class="form-group">
+                                    <td class="input-group td1" onclick="onReNewPwdClick()">
+                                        <span class="text-title"><nobr>确认新密码</nobr></span>
+                                    </td>
+                                    <td class="input-group td2">
+                                        <input type="password" maxLength=63 id="PtReNewPwd" name="PtReNewPwd"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-action">
+                        <input type="hidden" name="PtButton" value="Modify">
+                        <input type="hidden" name="PtIsJson" value="True">
+                        <button class="btn login-btn" id="btn_pt_modify" type="button">
+                            <span>修改</span>
+                        </button>
+                    </div>
+                </form>
+                    <form method ="get" action="logon.htm" class="btn-form login">
+                    <div class="form-action">
+                        <input type="hidden" name="PtButton" value="Exit">
+                        <button class="btn login-btn" type="submit">
+                            <span>退出</span>
+                        </button>
+                    </div> 
+                    </form>
+                </div>
+                <div class="copy-right">
+                  <script type="text/javascript">
+                      document.write('<p>版权所有&copy;&nbsp;2004-' + new Date().getFullYear() + '&nbsp;新华三技术有限公司，保留一切权利。'+'</p>');
+                  </script>
+                </div>
+            </div>
+        </div>      
+    </body>
+</html>
