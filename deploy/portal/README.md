@@ -9,7 +9,7 @@
 |---|---|
 | `logon.htm` | 表单提交前把 `PtUser` 写入 `sessionStorage.ams_portal_user`（新增 `savePortalUser()`），认证仍提交给设备 `logon.cgi` |
 | `logonFail.htm` | 同上，保证失败页重试时记住最新用户名，并修正 `action="logon.cgi "` 多余空格 |
-| `logonSuccess.htm` | 认证成功后读取 `ams_portal_user`，跨域 `POST <AMS>/backend/index.php?action=auth.portal_ticket` 换取一次性票据，再 `location.replace` 到 `auth.portal_login&ticket=...`，由 AMS 后端核验在线记录、匹配组织成员、建立会话并 302 到 `/prototype/index.html` |
+| `logonSuccess.htm` | 认证成功后读取 `ams_portal_user`，跨域 `POST <AMS>/backend/index.php?action=auth.portal_ticket` 换取一次性票据，再 `location.replace` 到 `<AMS_LOGIN_URL>?ticket=...&next=/prototype/index.html`（即 `/prototype/login.html`）；`login.html` 检测到 `ticket` 后跳到 `auth.portal_login&ticket=...&next=...`，由 AMS 后端核验在线记录、匹配组织成员、建立会话并 302 到 `/prototype/index.html`；失败则回到 `login.html?error=...` 显示原因 |
 
 其余文件（`common.css`、`background-logon.jpg`、`logo-red-small.png`、`js/`、`logoffSuccess.htm`、`online.htm`、`modify*.htm`、`Busy.htm`、`portal_pageinfo.txt`）沿用 H3C 默认模板，未改动。
 
@@ -18,8 +18,9 @@
 `logonSuccess.htm` 里的两个变量（文件为 GBK 编码，用支持 GBK 的编辑器或 `sed` 修改后重新上传）：
 
 ```js
-var AMS_API = 'http://ams.oa.local:8766/backend/index.php'; // 改成 AMS 的对外/内网地址，例如 http://192.168.1.87:18082/backend/index.php
-var AMS_NEXT = '/prototype/index.html';                     // 登录成功后跳转的站内路径
+var AMS_API = 'http://121.40.174.152:18082/backend/index.php';        // AMS 后端 API 地址
+var AMS_LOGIN_URL = 'http://121.40.174.152:18082/prototype/login.html'; // 登录落地页（认证成功后带 ticket 跳到该页并自动完成登录）
+var AMS_NEXT = '/prototype/index.html';                                // 登录成功后跳转的站内路径
 ```
 
 AMS 侧 `backend/config.php`（或环境变量）需配置：

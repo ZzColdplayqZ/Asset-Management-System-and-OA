@@ -96,7 +96,7 @@
 
 ## 3.2 Portal 认证 → AMS·OA 登录（2026-12-17 新增）
 
-- 登录链路：H3C Portal 登录页（`deploy/portal/logon.htm`，GBK）→ 设备 `logon.cgi` 认证 → `logonSuccess.htm` 从 `sessionStorage.ams_portal_user` 取账号 → `POST auth.portal_ticket` → `GET auth.portal_login?ticket=&next=` → 核验票据 + 在线表 + `members.portal_account` → 写 `sessions` 表、种 `HttpOnly/SameSite=Lax` Cookie `ams_session` → 302 `/prototype/index.html`。
+- 登录链路：H3C Portal 登录页（`deploy/portal/logon.htm`，GBK）→ 设备 `logon.cgi` 认证 → `logonSuccess.htm` 从 `sessionStorage.ams_portal_user` 取账号 → `POST auth.portal_ticket` → 302 到 `<AMS>/prototype/login.html?ticket=...&next=/prototype/index.html` → `login.html` 自动跳到 `GET auth.portal_login?ticket=&next=` → 核验票据 + 在线表 + 成员匹配 → 写 `sessions` 表、种 `HttpOnly/SameSite=Lax` Cookie `ams_session` → 302 `/prototype/index.html`；失败回 `login.html?error=...&next=...` 并显示原因。`deploy/portal/logonSuccess.htm` 默认指向生产 `http://121.40.174.152:18082`。
 - 数据表：`members.portal_account`（Portal 账号，seed 中为拼音：zhouzijian / liming / wangfang / zhangwei / chenchen / zhaolei / sunli / liuyang / hejing）、`portal_tickets`（一次性 ticket，60s、绑定来源 IP）、`sessions`（会话，8h）。
 - 后端接口：`auth.portal_ticket`、`auth.portal_login`、`auth.me`、`auth.logout`；`state` 返回 `session` / `authRequired` / `portalLoginUrl`；开启 `auth_required` 后未登录时 `state` 只返回登录配置，写接口 401（`ams_require_login`）。
 - 在线表核验：`portal_online_file`（JSON `{"IP":"账号"}`），本地由模拟 Portal 服务写入；生产需用 H3C 查询 / RADIUS / syslog 定时生成；`portal_skip_online_check` 仅供本地无设备模拟时使用。
