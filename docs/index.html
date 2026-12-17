@@ -2124,6 +2124,7 @@
       resetProgress.addEventListener('click', () => {
         progressMap = Object.assign({}, DEFAULT_PROGRESS);
         try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
+        saveProgress(progressMap);
         syncRoadmapUI();
       });
     }
