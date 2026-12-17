@@ -181,7 +181,8 @@ try {
                 exit;
             } catch (ApiError $e) {
                 header('Cache-Control: no-store');
-                header('Location: ../prototype/login.html?error=' . rawurlencode($e->getMessage()));
+                $errNext = ams_safe_next(isset($_GET['next']) ? $_GET['next'] : '', '../prototype/index.html');
+                header('Location: ../prototype/login.html?error=' . rawurlencode($e->getMessage()) . '&next=' . rawurlencode($errNext));
                 exit;
             }
             break;

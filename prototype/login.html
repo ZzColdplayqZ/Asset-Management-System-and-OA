@@ -123,6 +123,21 @@
       'use strict';
       var params = new URLSearchParams(location.search);
       var msgEl = document.getElementById('login-msg');
+      var next = params.get('next') || '';
+      var safeNext = function () {
+        return next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 && next.indexOf('\\') < 0 ? next : 'index.html';
+      };
+
+      /* Portal 认证成功后跳到本页并携带一次性 ticket：自动换取会话后进入目标页，失败回到本页显示原因 */
+      var ticket = params.get('ticket') || '';
+      if (ticket) {
+        msgEl.textContent = 'Portal 认证成功，正在登录…';
+        msgEl.hidden = false;
+        location.replace('../backend/index.php?action=auth.portal_login&ticket=' +
+          encodeURIComponent(ticket) + '&next=' + encodeURIComponent(safeNext()));
+        return;
+      }
+
       var reason = params.get('error');
       if (reason) {
         msgEl.textContent = '登录失败：' + reason;
@@ -133,9 +148,8 @@
       }
       var portalLink = document.getElementById('portal-link');
       var retryBtn = document.getElementById('retry-btn');
-      var next = params.get('next') || '';
       retryBtn.addEventListener('click', function () {
-        location.replace(next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : 'index.html');
+        location.replace(safeNext());
       });
       // 读取后端配置的 Portal 登录地址（未登录时 state 只返回登录跳转配置）
       fetch('../backend/index.php?action=state', { credentials: 'same-origin' })
@@ -143,7 +157,7 @@
         .then(function (data) {
           if (data && data.session) {
             // 已是登录状态（例如在另一标签页登录），直接回原页面
-            location.replace(next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : 'index.html');
+            location.replace(safeNext());
             return;
           }
           var url = data && data.portalLoginUrl ? String(data.portalLoginUrl) : '';

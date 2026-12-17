@@ -72,8 +72,10 @@
         <!-- AMS·OA Portal SSO：认证成功后用 Portal 账号向后端换取一次性票据并跳转到 AMS 员工主页 -->
         <script type="text/javascript">
         (function () {
-            /* ===== 按实际环境修改：AMS·OA 后端 API 地址（本地模拟为 http://ams.oa.local:8766；生产为 http://121.40.174.152:18082 或内网域名） ===== */
-            var AMS_API = 'http://ams.oa.local:8766/backend/index.php';
+            /* ===== 按实际环境修改：AMS·OA 后端 API 地址与登录落地页 ===== */
+            var AMS_API = 'http://121.40.174.152:18082/backend/index.php';
+            /* 登录落地页：认证成功后带一次性 ticket 跳到该地址，由 login.html 自动换取会话并进入目标页 */
+            var AMS_LOGIN_URL = 'http://121.40.174.152:18082/prototype/login.html';
             var AMS_NEXT = '/prototype/index.html';
             /* ========================================================================================================== */
             var statusEl = document.getElementById('ams-status');
@@ -93,7 +95,7 @@
                 try { data = JSON.parse(xhr.responseText); } catch (e) {}
                 if (data && data.ok && data.ticket) {
                     setStatus('认证成功，正在进入 AMS·OA ...');
-                    window.location.replace(AMS_API + '?action=auth.portal_login&ticket=' + encodeURIComponent(data.ticket) + '&next=' + encodeURIComponent(AMS_NEXT));
+                    window.location.replace(AMS_LOGIN_URL + '?ticket=' + encodeURIComponent(data.ticket) + '&next=' + encodeURIComponent(AMS_NEXT));
                 } else {
                     setStatus('创建 AMS 登录票据失败：' + ((data && data.error) || ('HTTP ' + xhr.status)) + '，请联系管理员。');
                 }
