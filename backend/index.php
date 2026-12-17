@@ -3,16 +3,20 @@
  * AMS·OA API 入口。
  * 用法：backend/index.php?action=<动作>，POST 请求体为 JSON（上传接口为 multipart/form-data）。
  *
- * GET  action=state            读取整域状态（成员/模板/审批/员工 OA 单/资产/配置）
- * GET  action=health           健康检查
- * GET  action=uploads.get&id=  下载附件
- * POST action=members.save     {members:[...]}
- * POST action=templates.save   {templates:[...]}
- * POST action=approvals.save   {approvals:[...]}
- * POST action=assets.save      {assets:[...]}
- * POST action=config.save      {config:{...}}
- * POST action=requests.create  {type,subject,asset,date,attachments:[...]}
- * POST action=uploads.create   multipart: file
+ * GET  action=state                读取整域状态（成员/模板/审批/员工 OA 单/资产/配置/会话）
+ * GET  action=health               健康检查
+ * GET  action=uploads.get&id=      下载附件
+ * GET  action=auth.me              当前登录用户
+ * GET  action=auth.portal_login&ticket=...   Portal 票据换会话并跳转员工主页
+ * GET  action=auth.logout          退出登录
+ * POST action=auth.portal_ticket   {username}  Portal 认证成功后签发一次性票据
+ * POST action=members.save         {members:[...]}
+ * POST action=templates.save       {templates:[...]}
+ * POST action=approvals.save       {approvals:[...]}
+ * POST action=assets.save          {assets:[...]}
+ * POST action=config.save          {config:{...}}
+ * POST action=requests.create      {type,subject,asset,date,attachments:[...]}
+ * POST action=uploads.create       multipart: file
  */
 
 @ini_set('display_errors', '0');
@@ -20,15 +24,98 @@ error_reporting(E_ALL);
 require_once __DIR__ . '/src/bootstrap.php';
 require_once __DIR__ . '/src/Store.php';
 
+$amsCfg = ams_config();
+
+/* ---- CORS（Portal 页面可能位于设备域名或独立 Portal 站点，与 AMS 不同源） ---- */
+$amsOrigin = isset($_SERVER['HTTP_ORIGIN']) ? (string) $_SERVER['HTTP_ORIGIN'] : '';
+$allowOrigins = array_filter(array_map('trim', explode(',', (string) $amsCfg['portal_origin'])));
+if ($amsOrigin !== '' && (in_array('*', $allowOrigins, true) || in_array($amsOrigin, $allowOrigins, true))) {
+    header('Access-Control-Allow-Origin: ' . (in_array('*', $allowOrigins, true) ? '*' : $amsOrigin));
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type');
+    header('Vary: Origin');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
 }
 
+/** 当前请求来源 IP（真实部署在 Nginx/同机 PHP-FPM 后时 REMOTE_ADDR 即客户端 IP）。 */
+function ams_client_ip()
+{
+    return isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+}
+
+/** 当前会话成员（Cookie 中的 session_id 查库，过期/离职返回 null）。 */
+function ams_current_member($store)
+{
+    $cfg = ams_config();
+    $cookieName = $cfg['session_cookie'];
+    $sid = isset($_COOKIE[$cookieName]) ? (string) $_COOKIE[$cookieName] : '';
+    return $store->getSessionMember($sid);
+}
+
+/** 强制登录（auth_required 开启时）。 */
+function ams_require_login($store)
+{
+    $cfg = ams_config();
+    $member = ams_current_member($store);
+    if ($cfg['auth_required'] && !$member) {
+        throw new ApiError('未登录或会话已过期', 401);
+    }
+    return $member;
+}
+
+function ams_set_session_cookie($sid, $ttl)
+{
+    $cfg = ams_config();
+    $cookieName = $cfg['session_cookie'];
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie($cookieName, $sid, array(
+            'expires' => time() + $ttl,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+            // 内网 HTTP 部署时不加 secure；启用 HTTPS 后可打开
+            'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+        ));
+    } else {
+        setcookie($cookieName, $sid, time() + $ttl, '/', '', false, true);
+    }
+}
+
+function ams_clear_session_cookie()
+{
+    $cfg = ams_config();
+    $cookieName = $cfg['session_cookie'];
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie($cookieName, '', array('expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax'));
+    } else {
+        setcookie($cookieName, '', time() - 3600, '/');
+    }
+}
+
+/** 登录成功后的跳转目标：只允许站点内的相对路径，防开放重定向。 */
+function ams_safe_next($next, $default)
+{
+    $next = trim((string) $next);
+    if ($next === '' || strpos($next, "\n") !== false || strpos($next, "\r") !== false) {
+        return $default;
+    }
+    if (preg_match('#^[a-zA-Z][a-zA-Z0-9+.\-]*:#', $next) || strpos($next, '//') === 0 || strpos($next, '\\') !== false) {
+        return $default;
+    }
+    if (strpos($next, '/') !== 0) {
+        return $default;
+    }
+    return $next;
+}
+
 try {
     $action = isset($_GET['action']) ? (string) $_GET['action'] : '';
-    $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper($_SERVER['REQUEST_METHOD']) : 'GET';
     $store = new Store(ams_db());
+    $authRequired = (bool) $amsCfg['auth_required'];
 
     switch ($action) {
         case 'health':
@@ -37,40 +124,120 @@ try {
             break;
 
         case 'state':
-            ams_json_out($store->state());
+            $member = ams_current_member($store);
+            if ($authRequired && !$member) {
+                // 未登录时不返回业务数据，只告知前端去登录页
+                ams_json_out(array(
+                    'ok' => true,
+                    'authRequired' => true,
+                    'session' => null,
+                    'portalLoginUrl' => (string) $amsCfg['portal_login_url'],
+                ));
+            }
+            $state = $store->state($member, $authRequired);
+            $state['portalLoginUrl'] = (string) $amsCfg['portal_login_url'];
+            ams_json_out($state);
             break;
 
+        /* ---------- 登录认证 ---------- */
+
+        case 'auth.me':
+            $member = ams_current_member($store);
+            if (!$member) {
+                ams_json_out(array('ok' => false, 'error' => '未登录', 'authRequired' => $authRequired), 401);
+            }
+            ams_json_out(array('ok' => true, 'user' => $member));
+            break;
+
+        case 'auth.portal_ticket':
+            $body = ams_read_json_body();
+            $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            $clientIp = ams_client_ip();
+            $ticket = $store->createPortalTicket($username, $clientIp);
+            // 调用方（Portal 成功页）据此拼装 auth.portal_login 地址
+            $basePath = isset($_SERVER['SCRIPT_NAME']) ? str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])) : '/backend';
+            $ticket['loginUrl'] = rtrim($basePath, '/') . '/index.php?action=auth.portal_login&ticket=' . rawurlencode($ticket['ticket']);
+            ams_json_out(array('ok' => true) + $ticket);
+            break;
+
+        case 'auth.portal_login':
+            $ticketValue = isset($_GET['ticket']) ? (string) $_GET['ticket'] : '';
+            $next = ams_safe_next(isset($_GET['next']) ? $_GET['next'] : '', '../prototype/index.html');
+            $clientIp = ams_client_ip();
+            try {
+                $username = $store->consumePortalTicket($ticketValue, $clientIp);
+                if (!$store->verifyPortalOnline($clientIp, $username)) {
+                    throw new ApiError('Portal 设备在线记录中未找到该账号（' . $username . '），请重新连接网络完成 Portal 认证', 403);
+                }
+                $member = $store->findMemberByPortalAccount($username);
+                if (!$member) {
+                    throw new ApiError('Portal 账号「' . $username . '」尚未绑定组织成员，请联系管理员在组织管理中配置 Portal 账号', 404);
+                }
+                if ($member['status'] === '离职') {
+                    throw new ApiError('账号「' . $username . '」已离职，无法登录', 403);
+                }
+                $sid = $store->createSession($member, $username, $clientIp);
+                ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+                header('Cache-Control: no-store');
+                header('Location: ' . $next);
+                exit;
+            } catch (ApiError $e) {
+                header('Cache-Control: no-store');
+                header('Location: ../prototype/login.html?error=' . rawurlencode($e->getMessage()));
+                exit;
+            }
+            break;
+
+        case 'auth.logout':
+            $cookieName = $amsCfg['session_cookie'];
+            if (isset($_COOKIE[$cookieName])) {
+                $store->deleteSession((string) $_COOKIE[$cookieName]);
+            }
+            ams_clear_session_cookie();
+            header('Cache-Control: no-store');
+            header('Location: ../prototype/login.html?logout=1');
+            exit;
+
+        /* ---------- 业务数据（写入前校验登录） ---------- */
+
         case 'members.save':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveMembers(isset($body['members']) ? $body['members'] : array()));
             break;
 
         case 'templates.save':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveTemplates(isset($body['templates']) ? $body['templates'] : array()));
             break;
 
         case 'approvals.save':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveApprovals(isset($body['approvals']) ? $body['approvals'] : array()));
             break;
 
         case 'assets.save':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveAssets(isset($body['assets']) ? $body['assets'] : array()));
             break;
 
         case 'config.save':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveConfig(isset($body['config']) ? $body['config'] : array()));
             break;
 
         case 'requests.create':
+            ams_require_login($store);
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true, 'ticket' => $store->createRequest($body)));
             break;
 
         case 'uploads.create':
+            ams_require_login($store);
             if (!isset($_FILES['file'])) {
                 throw new ApiError('缺少上传文件字段 file');
             }

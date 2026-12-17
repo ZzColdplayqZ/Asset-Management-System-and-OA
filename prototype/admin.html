@@ -2458,6 +2458,14 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
+    if (__AMS_S && __AMS_S.session) {
+      const su = __AMS_S.session;
+      const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+      setUserText('.user-chip .avatar', String(su.name || '用').slice(0, 1));
+      setUserText('.user-chip .user-name', su.name || '');
+      const roles = (Array.isArray(su.roles) && su.roles.length ? su.roles : ['员工']).join('/');
+      setUserText('.user-chip .user-uid', su.uid && su.uid.indexOf('asset:') !== 0 ? su.uid + ' · ' + roles : roles);
+    }
     const toast = document.getElementById('toast');
     let toastTimer = null;
     const showToast = (message) => {

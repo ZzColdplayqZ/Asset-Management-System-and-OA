@@ -951,6 +951,14 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
+    const SESSION_USER = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
+    if (SESSION_USER) {
+      const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+      setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
+      setUserText('.user-chip .user-name', SESSION_USER.name || '');
+      const roles = (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
+      setUserText('.user-chip .user-uid', SESSION_USER.uid && SESSION_USER.uid.indexOf('asset:') !== 0 ? SESSION_USER.uid + ' · ' + roles : roles);
+    }
 
     /* ---------- Field definitions（内置 13 列 + 管理员配置的自定义列与字段覆盖） ---------- */
     const BUILTIN_FIELDS = [
@@ -1956,9 +1964,9 @@
           title: tplName + ' · ' + (asset ? asset.name : assetLabel),
           subject: subject,
           asset: assetLabel || '',
-          applicantName: '周子健',
-          applicantUid: 'ou_7f3c2b9e8a41',
-          applicantDept: '研发中心'
+          applicantName: SESSION_USER ? SESSION_USER.name : '周子健',
+          applicantUid: SESSION_USER ? SESSION_USER.uid : 'ou_7f3c2b9e8a41',
+          applicantDept: SESSION_USER ? SESSION_USER.dept : '研发中心'
         }).then((ticket) => {
           showToast('已发起「' + tplName + '」：' + assetLabel + ' · 单号 ' + (ticket && ticket.id ? ticket.id : ''));
         }).catch((err) => {

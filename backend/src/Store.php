@@ -21,7 +21,7 @@ class Store
 
     /* ==================== 读取整域状态 ==================== */
 
-    public function state()
+    public function state($session = null, $authRequired = false)
     {
         return array(
             'ok' => true,
@@ -31,13 +31,15 @@ class Store
             'tickets' => $this->fetchRequests(false),
             'assets' => $this->fetchAssets(),
             'config' => $this->fetchConfig(),
+            'session' => $session,
+            'authRequired' => (bool) $authRequired,
             'serverTime' => date('Y-m-d H:i:s'),
         );
     }
 
     public function fetchMembers()
     {
-        $rows = $this->pdo->query('SELECT id, uid, name, dept, title, status FROM members ORDER BY sort_order ASC, id ASC')->fetchAll();
+        $rows = $this->pdo->query('SELECT id, uid, name, dept, title, status, portal_account FROM members ORDER BY sort_order ASC, id ASC')->fetchAll();
         $roleMap = array();
         $roleRows = $this->pdo->query('SELECT member_id, role FROM member_roles ORDER BY sort_order ASC')->fetchAll();
         foreach ($roleRows as $rr) {
@@ -52,6 +54,7 @@ class Store
                 'title' => $r['title'],
                 'roles' => isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工'),
                 'status' => $r['status'],
+                'portalAccount' => (string) $r['portal_account'],
             );
         }
         return $out;
@@ -245,10 +248,11 @@ class Store
         $pdo->beginTransaction();
         try {
             $keep = array();
-            $upsert = $pdo->prepare('INSERT INTO members (uid, name, dept, title, status, sort_order) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), dept = VALUES(dept), title = VALUES(title), status = VALUES(status), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), dept = VALUES(dept), title = VALUES(title), status = VALUES(status), portal_account = VALUES(portal_account), sort_order = VALUES(sort_order)');
             $findId = $pdo->prepare('SELECT id FROM members WHERE uid = ?');
             $delRoles = $pdo->prepare('DELETE FROM member_roles WHERE member_id = ?');
             $insRole = $pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, ?)');
+            $seenPortal = array();
             foreach ($members as $i => $m) {
                 if (!is_array($m)) {
                     continue;
@@ -271,12 +275,21 @@ class Store
                     array_unshift($roles, '员工');
                 }
                 $status = isset($m['status']) && $m['status'] === '离职' ? '离职' : '在职';
+                $portalAccount = isset($m['portalAccount']) ? trim((string) $m['portalAccount']) : '';
+                if ($portalAccount !== '') {
+                    $lowerPortal = strtolower($portalAccount);
+                    if (isset($seenPortal[$lowerPortal])) {
+                        throw new ApiError('Portal 账号重复：' . $portalAccount);
+                    }
+                    $seenPortal[$lowerPortal] = true;
+                }
                 $upsert->execute(array(
                     $uid,
                     $name,
                     isset($m['dept']) ? (string) $m['dept'] : '',
                     isset($m['title']) ? (string) $m['title'] : '',
                     $status,
+                    $portalAccount,
                     (int) $i,
                 ));
                 $keep[$uid] = true;
@@ -890,6 +903,181 @@ class Store
         }
         readfile($path);
         exit;
+    }
+
+    /* ==================== Portal 认证 → AMS 登录 ==================== */
+
+    public function findMemberByUid($uid)
+    {
+        $uid = trim((string) $uid);
+        if ($uid === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM members WHERE uid = ? LIMIT 1');
+        $stmt->execute(array($uid));
+        $r = $stmt->fetch();
+        return $r ? $this->memberRowToArray($r) : null;
+    }
+
+    public function findMemberByPortalAccount($account)
+    {
+        $account = trim((string) $account);
+        if ($account === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM members WHERE LOWER(portal_account) = LOWER(?) ORDER BY id ASC LIMIT 1');
+        $stmt->execute(array($account));
+        $r = $stmt->fetch();
+        return $r ? $this->memberRowToArray($r) : null;
+    }
+
+    private function memberRowToArray($r)
+    {
+        $roles = array();
+        $rs = $this->pdo->prepare('SELECT role FROM member_roles WHERE member_id = ? ORDER BY sort_order ASC');
+        $rs->execute(array($r['id']));
+        foreach ($rs->fetchAll(PDO::FETCH_COLUMN) as $role) {
+            $roles[] = $role;
+        }
+        if (!count($roles)) {
+            $roles = array('员工');
+        }
+        return array(
+            'name' => $r['name'],
+            'uid' => $r['uid'],
+            'dept' => $r['dept'],
+            'title' => $r['title'],
+            'roles' => $roles,
+            'status' => $r['status'],
+            'portalAccount' => (string) $r['portal_account'],
+        );
+    }
+
+    /** 签发一次性票据：绑定 Portal 账号与来源 IP，60 秒有效。 */
+    public function createPortalTicket($username, $clientIp)
+    {
+        $username = trim((string) $username);
+        if ($username === '') {
+            throw new ApiError('缺少 Portal 认证账号');
+        }
+        $pdo = $this->pdo;
+        $ticket = bin2hex(random_bytes(16));
+        $now = time();
+        $ttl = (int) ams_config()['portal_ticket_ttl'];
+        $ins = $pdo->prepare('INSERT INTO portal_tickets (ticket, username, client_ip, created_at, expires_at, used) VALUES (?, ?, ?, ?, ?, 0)');
+        $ins->execute(array(
+            $ticket,
+            $username,
+            (string) $clientIp,
+            date('Y-m-d H:i:s', $now),
+            date('Y-m-d H:i:s', $now + $ttl),
+        ));
+        try {
+            $pdo->prepare('DELETE FROM portal_tickets WHERE expires_at < ?')->execute(array(date('Y-m-d H:i:s', $now - 3600)));
+        } catch (Exception $e) {
+            // 清理失败不影响主流程
+        }
+        return array('ticket' => $ticket, 'username' => $username, 'expiresIn' => $ttl);
+    }
+
+    /** 消费一次性票据：校验存在、未使用、未过期、来源 IP 一致，返回 Portal 账号。 */
+    public function consumePortalTicket($ticket, $clientIp)
+    {
+        $ticket = trim((string) $ticket);
+        if ($ticket === '') {
+            throw new ApiError('缺少 ticket', 401);
+        }
+        $pdo = $this->pdo;
+        $stmt = $pdo->prepare('SELECT * FROM portal_tickets WHERE ticket = ?');
+        $stmt->execute(array($ticket));
+        $t = $stmt->fetch();
+        if (!$t) {
+            throw new ApiError('ticket 无效', 401);
+        }
+        if ((int) $t['used'] === 1) {
+            throw new ApiError('ticket 已使用', 401);
+        }
+        if (strtotime($t['expires_at']) < time()) {
+            throw new ApiError('ticket 已过期', 401);
+        }
+        if ((string) $t['client_ip'] !== (string) $clientIp) {
+            throw new ApiError('ticket 来源 IP 不匹配', 401);
+        }
+        $upd = $pdo->prepare('UPDATE portal_tickets SET used = 1 WHERE ticket = ? AND used = 0');
+        $upd->execute(array($t['ticket']));
+        if ($upd->rowCount() !== 1) {
+            throw new ApiError('ticket 已使用', 401);
+        }
+        return $t['username'];
+    }
+
+    /** 核验 Portal 设备在线表：该来源 IP 当前在线账号必须等于声明的账号（本地用 JSON 文件模拟设备查询）。 */
+    public function verifyPortalOnline($clientIp, $username)
+    {
+        $cfg = ams_config();
+        $file = $cfg['portal_online_file'];
+        if (!$file || !is_file($file)) {
+            // 未配置在线表（例如本地无设备模拟）时，仅在显式开启跳过核验的情况下放行
+            return !empty($cfg['portal_skip_online_check']);
+        }
+        $data = json_decode((string) file_get_contents($file), true);
+        if (!is_array($data)) {
+            return false;
+        }
+        $online = isset($data[$clientIp]) ? (string) $data[$clientIp] : '';
+        return $online !== '' && strcasecmp($online, (string) $username) === 0;
+    }
+
+    public function createSession($member, $portalAccount, $clientIp)
+    {
+        $cfg = ams_config();
+        $sid = bin2hex(random_bytes(24));
+        $now = time();
+        $ttl = (int) $cfg['session_ttl'];
+        $ins = $this->pdo->prepare('INSERT INTO sessions (session_id, member_uid, portal_account, client_ip, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)');
+        $ins->execute(array(
+            $sid,
+            $member['uid'],
+            (string) $portalAccount,
+            (string) $clientIp,
+            date('Y-m-d H:i:s', $now),
+            date('Y-m-d H:i:s', $now + $ttl),
+        ));
+        try {
+            $this->pdo->prepare('DELETE FROM sessions WHERE expires_at < ?')->execute(array(date('Y-m-d H:i:s', $now)));
+        } catch (Exception $e) {
+            // 忽略过期会话清理失败
+        }
+        return $sid;
+    }
+
+    public function getSessionMember($sessionId)
+    {
+        $sessionId = trim((string) $sessionId);
+        if ($sessionId === '') {
+            return null;
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM sessions WHERE session_id = ?');
+        $stmt->execute(array($sessionId));
+        $s = $stmt->fetch();
+        if (!$s || strtotime($s['expires_at']) < time()) {
+            return null;
+        }
+        $member = $this->findMemberByUid($s['member_uid']);
+        if (!$member && $s['portal_account'] !== '') {
+            $member = $this->findMemberByPortalAccount($s['portal_account']);
+        }
+        if (!$member || $member['status'] === '离职') {
+            return null;
+        }
+        $member['sessionStart'] = $s['created_at'];
+        return $member;
+    }
+
+    public function deleteSession($sessionId)
+    {
+        $del = $this->pdo->prepare('DELETE FROM sessions WHERE session_id = ?');
+        $del->execute(array((string) $sessionId));
     }
 
     /* ==================== 工具函数 ==================== */

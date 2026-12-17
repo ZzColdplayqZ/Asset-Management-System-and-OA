@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>登录 · AMS·OA</title>
+  <script>
+    (function () {
+      try {
+        var v = localStorage.getItem('color-scheme');
+        if (v) document.querySelector('meta[name="color-scheme"]').content = v;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Geist', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+      --paper: light-dark(#f5f5f5, #20242f);
+      --surface: light-dark(#ffffff, #2a2f3d);
+      --surface-2: light-dark(#f9f9f8, #323849);
+      --ink: light-dark(#2d3142, #f5f5f5);
+      --muted: light-dark(#4f5d75, #c3c6d1);
+      --soft: light-dark(#63708a, #98a2b8);
+      --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
+      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --accent: light-dark(#bf4520, #f08a59);
+      --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
+      --on-accent: light-dark(#ffffff, #1c2029);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: var(--font-sans);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: min(440px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 32px 30px 28px;
+    }
+    .brand { font-family: var(--font-serif); font-size: 26px; line-height: 1; color: var(--ink); margin-bottom: 22px; }
+    .brand span { color: var(--accent); margin: 0 2px; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 10px; line-height: 1.35; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+    .msg {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-left: 2px solid var(--accent);
+      background: var(--accent-tint);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .msg[hidden] { display: none; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover { border-color: var(--ink); color: var(--on-accent); }
+    .btn[hidden] { display: none; }
+    .foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); }
+    .foot .mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <main class="card" aria-labelledby="login-title">
+    <div class="brand">AMS<span>·</span>OA</div>
+    <p class="eyebrow">Access required</p>
+    <h1 id="login-title">需要登录</h1>
+    <p>AMS·OA 已启用 Portal 单点登录。请先连接内网完成网络 Portal 认证，认证成功后会自动跳转并登录；若已完成认证仍未进入，可点击下方按钮重新认证或重试。</p>
+    <p class="msg" id="login-msg" hidden></p>
+    <div class="actions">
+      <a class="btn btn-primary" id="portal-link" href="#" hidden>前往 Portal 认证</a>
+      <button class="btn" type="button" id="retry-btn">重新加载</button>
+    </div>
+    <p class="foot">账号与 Portal 认证账号绑定，由管理员在「组织管理」中维护；<span class="mono">PM · Portal SSO</span></p>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      var params = new URLSearchParams(location.search);
+      var msgEl = document.getElementById('login-msg');
+      var reason = params.get('error');
+      if (reason) {
+        msgEl.textContent = '登录失败：' + reason;
+        msgEl.hidden = false;
+      } else if (params.get('logout') === '1') {
+        msgEl.textContent = '已退出登录。';
+        msgEl.hidden = false;
+      }
+      var portalLink = document.getElementById('portal-link');
+      var retryBtn = document.getElementById('retry-btn');
+      var next = params.get('next') || '';
+      retryBtn.addEventListener('click', function () {
+        location.replace(next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : 'index.html');
+      });
+      // 读取后端配置的 Portal 登录地址（未登录时 state 只返回登录跳转配置）
+      fetch('../backend/index.php?action=state', { credentials: 'same-origin' })
+        .then(function (res) { return res.json().catch(function () { return null; }); })
+        .then(function (data) {
+          if (data && data.session) {
+            // 已是登录状态（例如在另一标签页登录），直接回原页面
+            location.replace(next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 ? next : 'index.html');
+            return;
+          }
+          var url = data && data.portalLoginUrl ? String(data.portalLoginUrl) : '';
+          if (url) {
+            portalLink.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'next=' + encodeURIComponent(next || '/prototype/index.html');
+            portalLink.hidden = false;
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

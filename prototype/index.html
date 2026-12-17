@@ -1682,7 +1682,31 @@
     });
 
     /* ---------- 后端数据（员工工作台：OA 单进度 / 已申请设备 / 资产检索） ---------- */
-    const CURRENT_USER = { name: '周子健', uid: 'ou_7f3c2b9e8a41', dept: '研发中心' };
+    const SESSION_USER = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
+    const CURRENT_USER = SESSION_USER
+      ? { name: SESSION_USER.name, uid: SESSION_USER.uid, dept: SESSION_USER.dept }
+      : { name: '周子健', uid: 'ou_7f3c2b9e8a41', dept: '研发中心' };
+    if (SESSION_USER) {
+      const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
+      setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
+      setUserText('.user-chip .user-name', SESSION_USER.name || '');
+      const roleText = (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
+      const uidText = SESSION_USER.uid && SESSION_USER.uid.indexOf('asset:') !== 0 ? SESSION_USER.uid + ' · ' + roleText : roleText;
+      setUserText('.user-chip .user-uid', uidText);
+      const subEl = document.querySelector('.hero-sub');
+      if (subEl && subEl.textContent.indexOf('周子健') >= 0) {
+        subEl.textContent = subEl.textContent.replace('周子健', SESSION_USER.name || '');
+      }
+      const heroTitle = document.getElementById('hero-title');
+      if (heroTitle && SESSION_USER.name && heroTitle.textContent.indexOf('周子健') >= 0) {
+        heroTitle.textContent = heroTitle.textContent.replace('周子健', SESSION_USER.name).replace(/\.$/, '');
+        const dot = document.createElement('span');
+        dot.className = 'accent-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        dot.textContent = '.';
+        heroTitle.appendChild(dot);
+      }
+    }
     const TPL_NAME_MAP = { '资产借用': '资产借用申请', '资产归还': '资产归还申请', '权限申请': '权限申请', '数据查询': '数据查询申请' };
     let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
     const assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;

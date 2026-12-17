@@ -30,6 +30,16 @@
   })();
 
   window.__AMS_STATE__ = boot;
+
+  // 开启强制登录时：未登录直接跳转登录页（login.html 自身除外）
+  try {
+    var pageName = (location.pathname.split('/').pop() || '');
+    if (boot && boot.authRequired && !boot.session && pageName !== 'login.html') {
+      window.location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+      return;
+    }
+  } catch (e) {}
+
   var enabled = !!boot;
   var snapshots = {};
   var pending = {};
@@ -160,6 +170,8 @@
     enabled: enabled,
     apiBase: API_BASE,
     state: boot,
+    session: boot ? (boot.session || null) : null,
+    user: boot ? (boot.session || null) : null,
     post: post,
     startAutoSync: startAutoSync,
     flushNow: function () { tick(); sendPending(); },

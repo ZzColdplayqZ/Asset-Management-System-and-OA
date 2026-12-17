@@ -6,15 +6,15 @@
 
 return array(
     'members' => array(
-        array('name' => '周子健', 'uid' => 'ou_7f3c2b9e8a41', 'dept' => '研发中心', 'title' => '前端工程师', 'roles' => array('员工', '系统管理员'), 'status' => '在职'),
-        array('name' => '李明', 'uid' => 'ou_2a91c4d7b3e0', 'dept' => '研发中心', 'title' => '部门负责人', 'roles' => array('员工', '审批人'), 'status' => '在职'),
-        array('name' => '王芳', 'uid' => 'ou_5c83e1f6a2d9', 'dept' => '行政部', 'title' => '资产管理员', 'roles' => array('员工', '资产管理员'), 'status' => '在职'),
-        array('name' => '张伟', 'uid' => 'ou_9e17b5a0c6f2', 'dept' => '运维部', 'title' => '运维工程师', 'roles' => array('员工', '审批人'), 'status' => '在职'),
-        array('name' => '陈晨', 'uid' => 'ou_3d44f8c1e7a6', 'dept' => '测试中心', 'title' => '测试工程师', 'roles' => array('员工'), 'status' => '在职'),
-        array('name' => '赵磊', 'uid' => 'ou_6b20a9d3f5c8', 'dept' => '数据平台部', 'title' => '数据工程师', 'roles' => array('员工', '审批人'), 'status' => '在职'),
-        array('name' => '孙丽', 'uid' => 'ou_8f61c2e4b9d7', 'dept' => '行政部', 'title' => '行政专员', 'roles' => array('员工'), 'status' => '离职'),
-        array('name' => '刘洋', 'uid' => 'ou_1a95d7b3e2c4', 'dept' => '研发中心', 'title' => '后端工程师', 'roles' => array('员工'), 'status' => '在职'),
-        array('name' => '何静', 'uid' => 'ou_4c38f1e9a6b2', 'dept' => '审计部', 'title' => '审计专员', 'roles' => array('员工', '审计员'), 'status' => '在职'),
+        array('name' => '周子健', 'uid' => 'ou_7f3c2b9e8a41', 'dept' => '研发中心', 'title' => '前端工程师', 'roles' => array('员工', '系统管理员'), 'portalAccount' => 'zhouzijian', 'status' => '在职'),
+        array('name' => '李明', 'uid' => 'ou_2a91c4d7b3e0', 'dept' => '研发中心', 'title' => '部门负责人', 'roles' => array('员工', '审批人'), 'portalAccount' => 'liming', 'status' => '在职'),
+        array('name' => '王芳', 'uid' => 'ou_5c83e1f6a2d9', 'dept' => '行政部', 'title' => '资产管理员', 'roles' => array('员工', '资产管理员'), 'portalAccount' => 'wangfang', 'status' => '在职'),
+        array('name' => '张伟', 'uid' => 'ou_9e17b5a0c6f2', 'dept' => '运维部', 'title' => '运维工程师', 'roles' => array('员工', '审批人'), 'portalAccount' => 'zhangwei', 'status' => '在职'),
+        array('name' => '陈晨', 'uid' => 'ou_3d44f8c1e7a6', 'dept' => '测试中心', 'title' => '测试工程师', 'roles' => array('员工'), 'portalAccount' => 'chenchen', 'status' => '在职'),
+        array('name' => '赵磊', 'uid' => 'ou_6b20a9d3f5c8', 'dept' => '数据平台部', 'title' => '数据工程师', 'roles' => array('员工', '审批人'), 'portalAccount' => 'zhaolei', 'status' => '在职'),
+        array('name' => '孙丽', 'uid' => 'ou_8f61c2e4b9d7', 'dept' => '行政部', 'title' => '行政专员', 'roles' => array('员工'), 'portalAccount' => 'sunli', 'status' => '离职'),
+        array('name' => '刘洋', 'uid' => 'ou_1a95d7b3e2c4', 'dept' => '研发中心', 'title' => '后端工程师', 'roles' => array('员工'), 'portalAccount' => 'liuyang', 'status' => '在职'),
+        array('name' => '何静', 'uid' => 'ou_4c38f1e9a6b2', 'dept' => '审计部', 'title' => '审计专员', 'roles' => array('员工', '审计员'), 'portalAccount' => 'hejing', 'status' => '在职'),
     ),
 
     'templates' => array(

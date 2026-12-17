@@ -33,6 +33,20 @@ function ams_config()
         'db_pass' => getenv('AMS_DB_PASS') !== false ? getenv('AMS_DB_PASS') : '',
         'upload_dir' => AMS_BACKEND_DIR . '/storage/uploads',
         'max_upload_bytes' => 20 * 1024 * 1024,
+        // ---- Portal 认证 → AMS 登录 ----
+        // 是否强制登录：开启后除 auth.* 外的接口都要求有效会话；未登录访问页面跳 login.html
+        'auth_required' => filter_var(getenv('AMS_AUTH_REQUIRED') !== false ? getenv('AMS_AUTH_REQUIRED') : 'false', FILTER_VALIDATE_BOOLEAN),
+        // Portal 设备在线表（本地模拟用 JSON 文件；接入真实设备时改为设备查询/radius 日志维护的同一结构）
+        'portal_online_file' => getenv('AMS_PORTAL_ONLINE_FILE') !== false ? getenv('AMS_PORTAL_ONLINE_FILE') : (AMS_BACKEND_DIR . '/storage/portal_online.json'),
+        // 允许调用 auth.portal_ticket 的 Portal 页面来源（逗号分隔，* 表示任意）
+        'portal_origin' => getenv('AMS_PORTAL_ORIGIN') !== false ? getenv('AMS_PORTAL_ORIGIN') : '*',
+        // 登录页“前往 Portal 认证”按钮的地址
+        'portal_login_url' => getenv('AMS_PORTAL_LOGIN_URL') !== false ? getenv('AMS_PORTAL_LOGIN_URL') : '',
+        'portal_ticket_ttl' => 60,
+        'session_cookie' => 'ams_session',
+        'session_ttl' => 28800,
+        // 本地无 Portal 设备模拟时可设为 true 跳过在线表核验（生产环境保持 false）
+        'portal_skip_online_check' => filter_var(getenv('AMS_PORTAL_SKIP_ONLINE_CHECK') !== false ? getenv('AMS_PORTAL_SKIP_ONLINE_CHECK') : 'false', FILTER_VALIDATE_BOOLEAN),
     );
     $file = AMS_BACKEND_DIR . '/config.php';
     if (is_file($file)) {

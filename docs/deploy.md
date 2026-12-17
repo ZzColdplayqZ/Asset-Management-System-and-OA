@@ -86,6 +86,18 @@ backend/
 
 数据表：`members` / `member_roles` / `oa_templates` / `oa_template_versions` / `oa_requests` / `oa_request_logs` / `assets` / `asset_history` / `asset_custom_fields` / `asset_field_overrides` / `app_settings` / `attachments`。
 
+## 四、Portal 认证 → AMS·OA 自动登录（H3C 自定义 Portal 页面）
+
+流程：内网终端被 H3C 设备重定向到自定义 Portal 页 → 用户提交账号密码给设备 `logon.cgi` 完成网络准入 → 设备跳 `logonSuccess.htm` → 页面用 Portal 账号向 AMS 申请一次性票据（`auth.portal_ticket`）→ 跳 `auth.portal_login` → AMS 核验票据（一次性/60 秒/IP 绑定）+ 设备在线表核验 + 按 `members.portal_account` 匹配成员 → 写会话并跳转 `/prototype/index.html`，顶栏与数据随登录人变化。
+
+- 改造后的 Portal 页面：`deploy/portal/`（`logon.htm`、`logonFail.htm`、`logonSuccess.htm`，GBK 编码，其余沿用 H3C 默认模板）。部署与修改点见 `deploy/portal/README.md`，上线前必须把 `logonSuccess.htm` 中的 `AMS_API` 改为真实 AMS 地址。
+- 后端配置（`backend/config.php`）：`auth_required => true`、`portal_origin`、`portal_login_url`、`portal_online_file`（`{"客户端IP":"Portal账号"}`，由定时脚本从 H3C 查询 / Radius 计费 / syslog 生成）、`portal_ticket_ttl`、`session_ttl`。
+- 成员 `portal_account` 字段：可在 `backend/seed-data.php` 初始化（如 `liming`），或通过成员接口维护；登录时大小写不敏感匹配。
+- 新增表：`portal_tickets`、`sessions`；未登录且 `auth_required=true` 时 `state` 不返回业务数据，写接口返回 401，页面自动跳 `prototype/login.html`。
+- **已有数据库增量升级**（不要用 `seed.php --fresh`，会清空业务数据）：`mysql -u asset_oa -p asset_oa < backend/migrations/20261217_portal_sso.sql`（新增 `members.portal_account`、两张表，并按姓名回填示例账号，按实际账号修改 UPDATE 语句）。
+- 升级后执行 `php backend/seed.php`（无参数）可确保表结构存在，但不会覆盖已有数据。
+- 本地模拟（PHP + MariaDB + 模拟 H3C Portal 服务 + 两个测试域名 `portal.local` / `ams.oa.local` 指向 127.0.0.1）：验证了「Portal 认证成功 → 域名跳转 → 员工主页自动登录绑定账号（李明）」、刷新保持登录、ticket 重放拒绝、未绑定账号与在线核验失败提示、退出后 401。模拟脚本不在仓库中（临时验证工具），流程与接口以本文件及 `deploy/portal/README.md` 为准。
+
 ## 五、本地开发联调（Windows）
 
 本机需要 PHP + MySQL/MariaDB（任意 7.4+ / 8.x，启用 `pdo_mysql`）：
@@ -105,5 +117,6 @@ php -S 127.0.0.1:8766 -t . backend/router.php
 
 - 不要将 `backend/config.php`、数据库密码、frp token 提交到 Git（`.gitignore` 已忽略）。
 - 管理员端（`admin.html`）的改动通过 `prototype/api.js` 自动同步到 MySQL；员工端（`index.html` / `assets.html`）从后端读取资产、OA 单与配置，发起的申请与上传的附件写入 `oa_requests` / `attachments`。
-- 登录 / 飞书 OAuth / RBAC 鉴权尚未接入，当前 API 无鉴权，仅适合内网/演示环境。
+- 登录方式：飞书 OAuth 因涉及组织过多已标记不可行；当前实现了 H3C Portal 认证 → AMS 一次性票据自动登录（`auth.portal_*`，`auth_required` 默认关闭以兼容线上），RBAC 角色校验尚未细化到各接口（仅校验已登录）。
+- 仅按链接分发时，开启 `auth_required` 后未登录用户看不到业务数据；关掉则恢复为演示模式。
 - 升级 HTTPS 需有域名后按 certbot 配置，并同步调整 frp 与安全组。

@@ -17,11 +17,13 @@ CREATE TABLE `members` (
   `dept` VARCHAR(100) NOT NULL DEFAULT '',
   `title` VARCHAR(120) NOT NULL DEFAULT '',
   `status` VARCHAR(20) NOT NULL DEFAULT '在职',
+  `portal_account` VARCHAR(128) NULL COMMENT 'Portal 认证账号（与网络准入账号一致，用于单点登录绑定）',
   `sort_order` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_members_uid` (`uid`)
+  UNIQUE KEY `uk_members_uid` (`uid`),
+  KEY `idx_members_portal` (`portal_account`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `member_roles` (
@@ -187,6 +189,32 @@ CREATE TABLE `attachments` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_attachments_request` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- Portal 认证一次性票据（Portal 认证成功 → AMS 登录） ----------
+DROP TABLE IF EXISTS `portal_tickets`;
+CREATE TABLE `portal_tickets` (
+  `ticket` VARCHAR(64) NOT NULL,
+  `username` VARCHAR(128) NOT NULL COMMENT 'Portal 认证账号',
+  `client_ip` VARCHAR(64) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`ticket`),
+  KEY `idx_portal_tickets_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------- 登录会话 ----------
+DROP TABLE IF EXISTS `sessions`;
+CREATE TABLE `sessions` (
+  `session_id` VARCHAR(64) NOT NULL,
+  `member_uid` VARCHAR(64) NOT NULL,
+  `portal_account` VARCHAR(128) NOT NULL DEFAULT '',
+  `client_ip` VARCHAR(64) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`session_id`),
+  KEY `idx_sessions_expires` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

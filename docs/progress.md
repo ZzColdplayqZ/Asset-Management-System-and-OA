@@ -27,7 +27,7 @@
 
 ## 2. 已确认的产品决策（务必遵守，后续同步进真实系统）
 
-- **登录与身份**：飞书 OAuth 2.0 登录（唯一入口，无本地密码）；用户唯一标识 = **飞书用户 UID**（`open_id / user_id`，建议同时存 `union_id`）；UID 统一口径待定，全系统需一致。
+- **登录与身份**：飞书 OAuth 2.0 曾作为首选方案，但因涉及组织过多已标记**不可行**（2026-12-17）。现采用 **H3C Portal 认证 → AMS·OA 自动登录**：改造 Portal 成功页，认证成功后用 Portal 账号换一次性票据（`auth.portal_ticket` → `auth.portal_login`），后端核验票据 + 设备在线表 + `members.portal_account` 绑定后建立 `ams_session` 会话。用户唯一标识 = **飞书用户 UID**（`open_id`，本地演示 `ou_...`）；UID 统一口径待定，全系统需一致。
 - **管理员判定**：**首次登录引导**（系统无超级管理员时首位飞书登录用户被引导创建，完成后入口关闭）+ **本地 RBAC**（唯一判定依据，角色绑定飞书 UID）；角色：超级管理员 / 系统管理员 / 资产管理员 / 审批人 / 审计员 / 员工，一人可多角色。
 - **OA 流程**：高度自定义。可视化表单设计器（12 种控件：单行/多行文本、数字、日期、日期范围、单选、多选、成员、部门、资产选择、图片、附件）+ 可视化流程设计（审批 / 条件分支 / 抄送 / 办理节点；或签 / 会签 / 依次审批；动态审批人：部门负责人 / 直属上级 / 指定成员 / 角色 / 飞书 UID；模板版本化发布）。已发起单据按发起时版本流转。
 - **图片 / 文件上传**：表单控件支持图片（JPG/PNG/GIF，≤9 张，单张 ≤10MB）与附件（PDF/Word/Excel/ZIP，≤20 个，单个 ≤20MB）；员工端 OA 申请对话框可上传并展示文件列表。
@@ -93,6 +93,16 @@
 - `assets.html`：字段列表改为「内置 13 列 + `config.customFields`（按 pos 插入）+ `config.fieldOverrides` 改名」，可见字段/隐藏值/列宽/可申请模板读取后端配置；「申请使用」调用 `requests.create` 生成真实 OA 单并写日志。
 - `index.html`：已申请设备（使用人=周子健的资产）、OA 单进度（后端 `tickets`，支持动态渲染/筛选/折叠/进度条）、资产检索列表均由后端渲染；发起 OA 申请会先上传附件（`uploads.create`，存 `backend/storage/uploads`，≤20MB，白名单扩展名）再创建申请单并即时插入列表。
 - 部署：`deploy/deploy-backend.sh`（宝塔环境一键建库建表/写 config/设置上传目录权限/健康自检）；Nginx 需让 `/backend/index.php` 走 PHP-FPM 并禁止访问 `backend/src`、`storage`、`seed.php`、`config.php` 等内部文件（见 `deploy/nginx/asset-oa.conf`）。
+
+## 3.2 Portal 认证 → AMS·OA 登录（2026-12-17 新增）
+
+- 登录链路：H3C Portal 登录页（`deploy/portal/logon.htm`，GBK）→ 设备 `logon.cgi` 认证 → `logonSuccess.htm` 从 `sessionStorage.ams_portal_user` 取账号 → `POST auth.portal_ticket` → `GET auth.portal_login?ticket=&next=` → 核验票据 + 在线表 + `members.portal_account` → 写 `sessions` 表、种 `HttpOnly/SameSite=Lax` Cookie `ams_session` → 302 `/prototype/index.html`。
+- 数据表：`members.portal_account`（Portal 账号，seed 中为拼音：zhouzijian / liming / wangfang / zhangwei / chenchen / zhaolei / sunli / liuyang / hejing）、`portal_tickets`（一次性 ticket，60s、绑定来源 IP）、`sessions`（会话，8h）。
+- 后端接口：`auth.portal_ticket`、`auth.portal_login`、`auth.me`、`auth.logout`；`state` 返回 `session` / `authRequired` / `portalLoginUrl`；开启 `auth_required` 后未登录时 `state` 只返回登录配置，写接口 401（`ams_require_login`）。
+- 在线表核验：`portal_online_file`（JSON `{"IP":"账号"}`），本地由模拟 Portal 服务写入；生产需用 H3C 查询 / RADIUS / syslog 定时生成；`portal_skip_online_check` 仅供本地无设备模拟时使用。
+- 前端：`prototype/api.js` 启动检测未登录跳 `prototype/login.html?next=...`，暴露 `AMS.session`；三个页面顶栏/头像/问候语与员工端 `CURRENT_USER`、申请单申请人改为会话用户；`login.html` 展示失败原因与「前往 Portal 认证」入口。
+- 配置项（`backend/config.example.php`）：`auth_required`、`portal_origin`（CORS 允许的 Portal 来源）、`portal_login_url`、`portal_online_file`、`portal_ticket_ttl`、`session_cookie`、`session_ttl`。
+- 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改。
 
 ## 4. localStorage key 一览
 
