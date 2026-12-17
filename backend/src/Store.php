@@ -401,6 +401,26 @@ class Store
         return array('saved' => count($keep));
     }
 
+    /** 读取通用配置项（app_settings.value_json）。 */
+    public function getSetting($key)
+    {
+        $stmt = $this->pdo->prepare('SELECT value_json FROM app_settings WHERE setting_key = ?');
+        $stmt->execute(array((string) $key));
+        $raw = $stmt->fetchColumn();
+        if ($raw === false || $raw === null) {
+            return null;
+        }
+        return ams_jdecode($raw, null);
+    }
+
+    /** 写入通用配置项（app_settings.value_json，upsert）。 */
+    public function setSetting($key, $value)
+    {
+        $stmt = $this->pdo->prepare('INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE value_json = VALUES(value_json)');
+        $stmt->execute(array((string) $key, ams_jencode($value)));
+        return array('saved' => true);
+    }
+
     /* ==================== OA 模板 ==================== */
 
     public function saveTemplates($templates)

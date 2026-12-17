@@ -202,6 +202,26 @@ try {
 
         /* ---------- 业务数据（写入前校验登录） ---------- */
 
+        /* ---------- 开发路线图进度（docs/index.html，跨用户共享） ---------- */
+
+        case 'roadmap.get':
+            $progress = $store->getSetting('roadmap_progress');
+            ams_json_out(array('ok' => true, 'progress' => is_array($progress) ? $progress : new stdClass()));
+            break;
+
+        case 'roadmap.save':
+            $body = ams_read_json_body();
+            $progress = isset($body['progress']) && is_array($body['progress']) ? $body['progress'] : array();
+            $clean = array();
+            foreach (array('p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7') as $pid) {
+                if (isset($progress[$pid]) && is_numeric($progress[$pid])) {
+                    $clean[$pid] = max(0, min(100, (int) round($progress[$pid])));
+                }
+            }
+            $store->setSetting('roadmap_progress', $clean);
+            ams_json_out(array('ok' => true, 'progress' => $clean));
+            break;
+
         case 'members.save':
             ams_require_login($store);
             $body = ams_read_json_body();

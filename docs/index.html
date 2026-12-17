@@ -2040,10 +2040,20 @@
       } catch (e) {}
       return Object.assign({}, DEFAULT_PROGRESS);
     };
+    /* 进度跨用户共享：以服务端 app_settings.roadmap_progress 为准，本地 localStorage 仅作离线缓存 */
+    const ROADMAP_API = '../backend/index.php';
     const saveProgress = (map) => {
       try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); } catch (e) {}
+      try {
+        fetch(ROADMAP_API + '?action=roadmap.save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ progress: map })
+        }).catch(() => {});
+      } catch (e) {}
     };
     let progressMap = loadProgress();
+    let roadmapFromServer = false;
 
     const syncRoadmapUI = () => {
       let done = 0;
@@ -2126,6 +2136,26 @@
     });
 
     syncRoadmapUI();
+
+    /* 从服务端读取共享进度（其他人修改后刷新即可看到一致进度）；失败则沿用本地缓存 */
+    try {
+      fetch(ROADMAP_API + '?action=roadmap.get', { cache: 'no-store' })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data && data.ok && data.progress && typeof data.progress === 'object') {
+            const keys = Object.keys(data.progress);
+            if (keys.length) {
+              roadmapFromServer = true;
+              const merged = Object.assign({}, DEFAULT_PROGRESS);
+              PHASE_IDS.forEach((id) => { if (data.progress[id] !== undefined) merged[id] = clampPct(data.progress[id]); });
+              progressMap = merged;
+              try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progressMap)); } catch (e) {}
+              syncRoadmapUI();
+            }
+          }
+        })
+        .catch(() => {});
+    } catch (e) {}
   })();
   </script>
 </body>
