@@ -975,7 +975,7 @@
     if (SESSION_USER) {
       const logoutBtn = document.getElementById('logout-btn');
       if (logoutBtn) logoutBtn.hidden = false;
-      const canAdmin = (Array.isArray(SESSION_USER.roles) ? SESSION_USER.roles : []).some((r) => r === '系统管理员' || r === '资产管理员');
+      const canAdmin = (Array.isArray(SESSION_USER.roles) ? SESSION_USER.roles : []).some((r) => r === '超级管理员' || r === '管理员' || r === '系统管理员' || r === '资产管理员');
       if (!canAdmin) {
         const adminLink = document.querySelector('.mode-switch a[href="admin.html"]');
         if (adminLink) adminLink.remove();

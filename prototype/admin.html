@@ -610,6 +610,13 @@
     }
     .dept-count { font-family: var(--font-mono); font-size: 11px; color: var(--soft); }
     .dept-btn[aria-pressed="true"] .dept-count { color: var(--accent); }
+    .dept-item { display: flex; align-items: center; gap: 4px; border-radius: 7px; }
+    .dept-item .dept-btn { flex: 1 1 auto; width: auto; min-width: 0; }
+    .dept-item.is-all { padding-left: 0; }
+    .dept-check { flex: none; width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+    .dept-item.is-drag-over { outline: 2px dashed var(--accent); outline-offset: 1px; background: var(--accent-tint); }
+    .table-members tbody tr.is-dragging { opacity: .45; }
+    .table-members tbody tr[draggable="true"] { cursor: grab; }
 
     .id-note {
       flex: none;
@@ -2009,7 +2016,12 @@
                   <p class="eyebrow">Departments</p>
                   <h2>部门</h2>
                 </div>
-                <span class="card-meta">点击筛选成员</span>
+                <button class="btn btn-sm" type="button" id="add-dept-btn">添加部门</button>
+              </div>
+              <div class="batch-bar" id="dept-batch-bar" hidden>
+                <span class="batch-count" id="dept-batch-count">已选 0 个部门</span>
+                <button class="btn btn-sm btn-danger" type="button" id="delete-depts-btn">删除选中部门</button>
+                <button class="btn btn-sm" type="button" id="clear-dept-selection">取消选择</button>
               </div>
               <ul class="dept-list" id="dept-list"></ul>
               
@@ -2033,6 +2045,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                   下载导入模板
                 </button>
+                <button class="btn btn-sm btn-primary" type="button" id="add-member-btn">添加成员</button>
                 <button class="btn btn-sm" type="button" id="import-member-btn" title="导入成员（CSV / TSV：姓名、拼音、手机号、部门）">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                   导入成员
@@ -2048,14 +2061,13 @@
               </div>
               <div class="table-scroll">
                 <table class="table-members">
-                  <caption class="visually-hidden">成员列表，包含勾选、姓名、入职手机号、拼音（Portal 账号）、部门、岗位、系统角色与状态</caption>
+                  <caption class="visually-hidden">成员列表，包含勾选、姓名、入职手机号、拼音（Portal 账号）、部门、系统角色与状态</caption>
                   <thead>
                     <tr>
                       <th scope="col" class="col-check"><input type="checkbox" id="member-select-all" aria-label="全选成员"></th>
                       <th scope="col">成员 / 入职手机号</th>
                       <th scope="col">拼音（Portal 账号）</th>
                       <th scope="col">部门</th>
-                      <th scope="col">岗位</th>
                       <th scope="col">系统角色</th>
                       <th scope="col">状态</th>
                       <th scope="col">操作</th>
@@ -2275,6 +2287,45 @@
       <div class="dialog-foot">
         <button class="btn btn-sm" type="button" data-close-role>取消</button>
         <button class="btn btn-sm btn-primary" type="button" id="save-role">保存角色</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 手动添加成员 -->
+  <dialog class="dialog" id="add-member-dialog" aria-labelledby="add-member-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Add member</p>
+          <h2 id="add-member-title">添加成员</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-add-member aria-label="关闭添加成员">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label for="add-member-name" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">姓名</label>
+        <input class="input" id="add-member-name" type="text" style="width: 100%;" placeholder="姓名" autocomplete="off">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label for="add-member-portal" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">拼音（Portal 账号）</label>
+        <input class="input" id="add-member-portal" type="text" style="width: 100%;" placeholder="如 liming / zhangwei" autocomplete="off">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label for="add-member-phone" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">入职手机号</label>
+        <input class="input" id="add-member-phone" type="tel" style="width: 100%;" placeholder="如 13800000002" autocomplete="off">
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label for="add-member-dept" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">部门</label>
+        <input class="input" id="add-member-dept" list="add-member-dept-list" type="text" style="width: 100%;" placeholder="选择或输入部门" autocomplete="off">
+        <datalist id="add-member-dept-list"></datalist>
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label class="check-option" style="display: inline-flex; align-items: center; gap: 8px;"><input type="checkbox" id="add-member-admin" style="width: 15px; height: 15px; accent-color: var(--accent);"><span class="option-text">管理员</span></label>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-add-member>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="add-member-save">保存</button>
       </div>
     </div>
   </dialog>
@@ -2595,7 +2646,7 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
-    const ADMIN_PAGE_ROLES = ['超级管理员', '系统管理员', '资产管理员'];
+    const ADMIN_PAGE_ROLES = ['超级管理员', '管理员', '系统管理员', '资产管理员'];
     if (__AMS_S && __AMS_S.session) {
       const logoutBtn = document.getElementById('logout-btn');
       if (logoutBtn) logoutBtn.hidden = false;
@@ -2679,8 +2730,13 @@
     /* =====================================================
        1. 组织管理
        ===================================================== */
-    const ALL_ROLES = ['员工', '审批人', '资产管理员', '审计员', '系统管理员'];
-    const ADMIN_ROLES = ['资产管理员', '审计员', '系统管理员'];
+    const ALL_ROLES = ['员工', '管理员'];
+    const ADMIN_ROLES = ['管理员'];
+    const ADMIN_LEGACY_ROLES = ['管理员', '系统管理员', '资产管理员', '审计员', '超级管理员'];
+    const normalizeRoles = (roles) => {
+      const arr = Array.isArray(roles) ? roles : [];
+      return arr.some((r) => ADMIN_LEGACY_ROLES.indexOf(r) >= 0) ? ['员工', '管理员'] : ['员工'];
+    };
 
     let MEMBERS = (__AMS_S && Array.isArray(__AMS_S.members) && __AMS_S.members.length) ? __AMS_S.members : [
       { name: '周子健', uid: 'ou_7f3c2b9e8a41', dept: '研发中心', title: '前端工程师', roles: ['员工', '系统管理员'], status: '在职' },
@@ -2694,6 +2750,11 @@
       { name: '何静', uid: 'ou_4c38f1e9a6b2', dept: '审计部', title: '审计专员', roles: ['员工', '审计员'], status: '在职' }
     ];
 
+    MEMBERS.forEach((m) => { m.roles = normalizeRoles(m.roles); });
+    const __ORG_CFG = (__AMS_S && __AMS_S.config) ? __AMS_S.config : {};
+    let ORG_DEPTS = Array.isArray(__ORG_CFG.orgDepts) ? __ORG_CFG.orgDepts.filter((d) => typeof d === 'string' && d.trim()) : [];
+    let ORG_HIDDEN_DEPTS = Array.isArray(__ORG_CFG.orgHiddenDepts) ? __ORG_CFG.orgHiddenDepts.filter((d) => typeof d === 'string' && d.trim()) : [];
+    let ORG_DEPT_OVERRIDES = (__ORG_CFG.orgDeptOverrides && typeof __ORG_CFG.orgDeptOverrides === 'object' && !Array.isArray(__ORG_CFG.orgDeptOverrides)) ? Object.assign({}, __ORG_CFG.orgDeptOverrides) : {};
     const deptListEl = document.getElementById('dept-list');
     const memberTbody = document.getElementById('member-tbody');
     const memberEmpty = document.getElementById('member-empty');
@@ -2742,13 +2803,15 @@
         const name = String(m.name || '').trim();
         if (!name) return;
         knownNames.add(name);
+        let dept = ORG_DEPT_OVERRIDES[name] || primaryTeam(name) || String(m.dept || '').trim() || '未分配';
+        if (ORG_HIDDEN_DEPTS.indexOf(dept) >= 0) dept = '未分配';
         rows.push({
           memberIndex: i,
           name: name,
           uid: m.uid || '',
-          dept: primaryTeam(name) || String(m.dept || '').trim() || '未分配',
+          dept: dept,
           title: m.title || '—',
-          roles: Array.isArray(m.roles) && m.roles.length ? m.roles : ['员工'],
+          roles: normalizeRoles(m.roles),
           status: m.status || '在职',
           portalAccount: m.portalAccount || '',
           phone: m.phone || '',
@@ -2761,11 +2824,13 @@
         .filter((name) => !knownNames.has(name))
         .sort((a, b) => (userAssetCount.get(b) - userAssetCount.get(a)) || a.localeCompare(b, 'zh-CN'))
         .forEach((name) => {
+          let derivedDept = ORG_DEPT_OVERRIDES[name] || primaryTeam(name) || '未分配';
+          if (ORG_HIDDEN_DEPTS.indexOf(derivedDept) >= 0) derivedDept = '未分配';
           const row = {
             memberIndex: -1,
             name: name,
             uid: '',
-            dept: primaryTeam(name) || '未分配',
+            dept: derivedDept,
             title: '—',
             roles: ['员工'],
             status: '在职',
@@ -2781,11 +2846,14 @@
       rows.forEach((r) => { deptCounts.set(r.dept, (deptCounts.get(r.dept) || 0) + 1); });
       const depts = [];
       const seen = new Set();
+      ORG_DEPTS.forEach((d) => {
+        if (!seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); depts.push(d); }
+      });
       memberDeptOrder.forEach((d) => {
-        if (deptCounts.has(d) && !seen.has(d)) { seen.add(d); depts.push(d); }
+        if (deptCounts.has(d) && !seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); depts.push(d); }
       });
       Array.from(deptCounts.keys())
-        .filter((d) => !seen.has(d) && d !== '未分配')
+        .filter((d) => !seen.has(d) && d !== '未分配' && ORG_HIDDEN_DEPTS.indexOf(d) < 0)
         .sort((a, b) => (teamAssetCount.get(b) || 0) - (teamAssetCount.get(a) || 0) || a.localeCompare(b, 'zh-CN'))
         .forEach((d) => { seen.add(d); depts.push(d); });
       if (deptCounts.has('未分配')) depts.push('未分配');
@@ -2796,18 +2864,29 @@
       '<span class="role-pill' + (ADMIN_ROLES.includes(role) ? ' is-admin' : '') + '">' + escapeHtml(role) + '</span>'
     ).join('');
 
+    const deptSelection = new Set();
+
+    const updateDeptBatchUi = () => {
+      const bar = document.getElementById('dept-batch-bar');
+      const countEl = document.getElementById('dept-batch-count');
+      if (bar) bar.hidden = deptSelection.size === 0;
+      if (countEl) countEl.textContent = '已选 ' + deptSelection.size + ' 个部门';
+    };
+
     const renderDeptList = (view) => {
       view = view || buildOrgIndex();
-      if (activeDept !== 'all' && !view.deptCounts.has(activeDept)) activeDept = 'all';
+      if (activeDept !== 'all' && !view.deptCounts.has(activeDept) && view.depts.indexOf(activeDept) < 0) activeDept = 'all';
       const items = [{ name: 'all', label: '全部成员', count: view.rows.length }].concat(
         view.depts.map((d) => ({ name: d, label: d, count: view.deptCounts.get(d) || 0 }))
       );
-      deptListEl.innerHTML = items.map((item) =>
-        '<li><button class="dept-btn" type="button" data-dept="' + escapeHtml(item.name) + '" aria-pressed="' + (activeDept === item.name ? 'true' : 'false') + '">' +
-          '<span>' + escapeHtml(item.label) + '</span>' +
-          '<span class="dept-count">' + item.count + '</span>' +
-        '</button></li>'
-      ).join('');
+      deptListEl.innerHTML = items.map((item) => {
+        const check = item.name === 'all' ? '' : '<input class="dept-check" type="checkbox" data-dept-check="' + escapeHtml(item.name) + '" aria-label="选择部门 ' + escapeHtml(item.label) + '"' + (deptSelection.has(item.name) ? ' checked' : '') + '>';
+        return '<li class="dept-item" data-dept-item="' + escapeHtml(item.name) + '">' + check +
+          '<button class="dept-btn" type="button" data-dept="' + escapeHtml(item.name) + '" aria-pressed="' + (activeDept === item.name ? 'true' : 'false') + '">' +
+            '<span>' + escapeHtml(item.label) + '</span>' +
+            '<span class="dept-count">' + item.count + '</span>' +
+          '</button></li>';
+      }).join('');
       deptListEl.querySelectorAll('.dept-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeDept = btn.dataset.dept;
@@ -2815,10 +2894,33 @@
           renderMembers(view);
         });
       });
+      deptListEl.querySelectorAll('[data-dept-check]').forEach((box) => {
+        box.addEventListener('change', () => {
+          const d = box.dataset.deptCheck;
+          if (box.checked) deptSelection.add(d); else deptSelection.delete(d);
+          updateDeptBatchUi();
+        });
+      });
+      deptListEl.querySelectorAll('.dept-item').forEach((li) => {
+        const name = li.dataset.deptItem;
+        if (name === 'all') return;
+        li.addEventListener('dragover', (e) => { e.preventDefault(); li.classList.add('is-drag-over'); });
+        li.addEventListener('dragleave', () => li.classList.remove('is-drag-over'));
+        li.addEventListener('drop', (e) => {
+          e.preventDefault();
+          li.classList.remove('is-drag-over');
+          let memberName = '';
+          try { memberName = e.dataTransfer ? e.dataTransfer.getData('text/plain') : ''; } catch (err) {}
+          if (!memberName) memberName = dragMemberName;
+          if (memberName) setMemberDept(memberName, name);
+        });
+      });
+      updateDeptBatchUi();
     };
 
     /* 成员勾选状态（按姓名记录，供批量改部门/改角色/删除使用） */
     const memberSelection = new Set();
+    let dragMemberName = '';
     const memberSelectAll = document.getElementById('member-select-all');
 
     const renderMembers = (view) => {
@@ -2826,7 +2928,7 @@
       const q = memberQueryText;
       const filtered = view.rows.filter((m) => {
         if (activeDept !== 'all' && m.dept !== activeDept) return false;
-        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + m.title + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
+        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
         return true;
       });
       memberCountEl.textContent = '共 ' + filtered.length + ' 人';
@@ -2837,12 +2939,11 @@
           : '<span class="pill pill-soft">离职</span>';
         const phoneText = m.phone ? '手机：' + m.phone : '未登记入职手机号';
         const checked = memberSelection.has(m.name) ? ' checked' : '';
-        return '<tr>' +
+        return '<tr draggable="true" data-drag-member="' + escapeHtml(m.name) + '">' +
           '<td class="col-check"><input class="member-check" type="checkbox" data-select-member="' + escapeHtml(m.name) + '" aria-label="选择成员 ' + escapeHtml(m.name) + '"' + checked + '></td>' +
           '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub member-cell-phone">' + escapeHtml(phoneText) + '</div></td>' +
           '<td class="cell-mono">' + (m.portalAccount ? escapeHtml(m.portalAccount) : '<span class="cell-muted">—</span>') + '</td>' +
           '<td>' + escapeHtml(m.dept) + '</td>' +
-          '<td class="cell-muted">' + escapeHtml(m.title) + '</td>' +
           '<td><div class="role-pills">' + rolePills(m.roles) + '</div></td>' +
           '<td>' + statusPill + '</td>' +
           '<td><button class="btn btn-sm" type="button" data-edit-role="' + i + '">编辑角色</button></td>' +
@@ -2857,6 +2958,14 @@
           if (box.checked) memberSelection.add(name); else memberSelection.delete(name);
           updateMemberBatchUi(filtered);
         });
+      });
+      memberTbody.querySelectorAll('tr[data-drag-member]').forEach((tr) => {
+        tr.addEventListener('dragstart', (e) => {
+          dragMemberName = tr.dataset.dragMember;
+          try { e.dataTransfer.setData('text/plain', dragMemberName); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+          tr.classList.add('is-dragging');
+        });
+        tr.addEventListener('dragend', () => { tr.classList.remove('is-dragging'); dragMemberName = ''; });
       });
       updateMemberBatchUi(filtered);
     };
@@ -2880,7 +2989,7 @@
         const q = memberQueryText;
         const visible = view.rows.filter((m) => {
           if (activeDept !== 'all' && m.dept !== activeDept) return false;
-          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + m.title + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
+          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
           return true;
         });
         if (memberSelectAll.checked) visible.forEach((m) => memberSelection.add(m.name));
@@ -2944,7 +3053,7 @@
       editingOrgRow = row;
       roleSubjectEl.innerHTML = '<span class="cell-strong">' + escapeHtml(row.name) + '</span>' +
         '<span class="mono">' + escapeHtml(row.portalAccount ? 'Portal：' + row.portalAccount : '未配置 Portal 账号') + '</span>' +
-        '<span class="cell-muted">' + escapeHtml(row.dept) + ' · ' + escapeHtml(row.title) + '</span>';
+        '<span class="cell-muted">' + escapeHtml(row.dept) + '</span>';
       if (rolePortalInput) rolePortalInput.value = row.portalAccount || '';
       if (rolePhoneInput) rolePhoneInput.value = row.phone || '';
       renderRoleOptions(row.roles);
@@ -3041,6 +3150,118 @@
       return m;
     };
 
+    /* 组织：部门新增 / 删除 / 成员拖拽改部门 / 手动添加成员 */
+    const ensureOrgDept = (name) => {
+      const d = String(name || '').trim();
+      if (!d || d === '未分配') return;
+      ORG_HIDDEN_DEPTS = ORG_HIDDEN_DEPTS.filter((x) => x !== d);
+      if (!ORG_DEPTS.includes(d)) ORG_DEPTS.push(d);
+    };
+
+    const setMemberDept = (name, dept) => {
+      const view = buildOrgIndex();
+      const m = materializeMember(view, name);
+      if (!m) return;
+      if (dept === '未分配') {
+        m.dept = '';
+        delete ORG_DEPT_OVERRIDES[name];
+      } else {
+        m.dept = dept;
+        ORG_DEPT_OVERRIDES[name] = dept;
+        ensureOrgDept(dept);
+      }
+      renderOrgAll();
+      showToast('已将 ' + name + ' 移动到部门「' + dept + '」');
+    };
+
+    document.getElementById('add-dept-btn').addEventListener('click', () => {
+      const input = window.prompt('请输入部门名称');
+      const name = input ? input.trim() : '';
+      if (!name) return;
+      if (name === '未分配' || name === 'all') { showToast('该名称为系统保留'); return; }
+      const view = buildOrgIndex();
+      if (view.depts.includes(name) || view.deptCounts.has(name)) { showToast('部门「' + name + '」已存在'); return; }
+      ensureOrgDept(name);
+      renderOrgAll();
+      showToast('已添加部门「' + name + '」');
+    });
+
+    document.getElementById('delete-depts-btn').addEventListener('click', () => {
+      const names = Array.from(deptSelection);
+      if (!names.length) return;
+      if (!window.confirm('确认删除选中的 ' + names.length + ' 个部门？部门内成员将变为「未分配」。')) return;
+      names.forEach((d) => {
+        ORG_DEPTS = ORG_DEPTS.filter((x) => x !== d);
+        if (!ORG_HIDDEN_DEPTS.includes(d)) ORG_HIDDEN_DEPTS.push(d);
+        delete ORG_DEPT_OVERRIDES[d];
+        MEMBERS.forEach((m) => {
+          if (String(m.dept || '').trim() === d) m.dept = '';
+          if (ORG_DEPT_OVERRIDES[m.name] === d) delete ORG_DEPT_OVERRIDES[m.name];
+        });
+      });
+      deptSelection.clear();
+      if (names.includes(activeDept)) activeDept = 'all';
+      renderOrgAll();
+      showToast('已删除 ' + names.length + ' 个部门');
+    });
+    document.getElementById('clear-dept-selection').addEventListener('click', () => {
+      deptSelection.clear();
+      renderDeptList();
+    });
+
+    const addMemberDialog = document.getElementById('add-member-dialog');
+    const addMemberName = document.getElementById('add-member-name');
+    const addMemberPortal = document.getElementById('add-member-portal');
+    const addMemberPhone = document.getElementById('add-member-phone');
+    const addMemberDept = document.getElementById('add-member-dept');
+    const addMemberDeptList = document.getElementById('add-member-dept-list');
+    const addMemberAdmin = document.getElementById('add-member-admin');
+    document.getElementById('add-member-btn').addEventListener('click', () => {
+      const view = buildOrgIndex();
+      if (addMemberDeptList) {
+        addMemberDeptList.innerHTML = view.depts.filter((d) => d !== '未分配').map((d) => '<option value="' + escapeHtml(d) + '"></option>').join('');
+      }
+      if (addMemberName) addMemberName.value = '';
+      if (addMemberPortal) addMemberPortal.value = '';
+      if (addMemberPhone) addMemberPhone.value = '';
+      if (addMemberDept) addMemberDept.value = activeDept !== 'all' ? activeDept : '';
+      if (addMemberAdmin) addMemberAdmin.checked = false;
+      addMemberDialog.showModal();
+      if (addMemberName) addMemberName.focus();
+    });
+    addMemberDialog.querySelectorAll('[data-close-add-member]').forEach((btn) => btn.addEventListener('click', () => addMemberDialog.close()));
+    document.getElementById('add-member-save').addEventListener('click', () => {
+      const name = addMemberName ? addMemberName.value.trim() : '';
+      if (!name) { showToast('请输入姓名'); if (addMemberName) addMemberName.focus(); return; }
+      if (MEMBERS.some((m) => m.name === name)) { showToast('成员「' + name + '」已存在'); if (addMemberName) addMemberName.focus(); return; }
+      const portalAccount = addMemberPortal ? addMemberPortal.value.trim() : '';
+      if (portalAccount && !/^[A-Za-z0-9_.@\-]{1,128}$/.test(portalAccount)) { showToast('拼音 / Portal 账号只能包含字母、数字、下划线、点、@、中划线'); if (addMemberPortal) addMemberPortal.focus(); return; }
+      if (portalAccount && MEMBERS.some((x) => String(x.portalAccount || '').toLowerCase() === portalAccount.toLowerCase())) { showToast('拼音 / Portal 账号「' + portalAccount + '」已被使用'); if (addMemberPortal) addMemberPortal.focus(); return; }
+      const phone = addMemberPhone ? normPhoneDigits(addMemberPhone.value) : '';
+      if (addMemberPhone && addMemberPhone.value.trim() && !/^1\d{10}$/.test(phone)) { showToast('入职手机号格式不正确（应为 11 位手机号）'); addMemberPhone.focus(); return; }
+      if (phone && MEMBERS.some((x) => normPhoneDigits(x.phone) === phone)) { showToast('入职手机号「' + phone + '」已被使用'); if (addMemberPhone) addMemberPhone.focus(); return; }
+      const dept = addMemberDept ? addMemberDept.value.trim() : '';
+      const roles = addMemberAdmin && addMemberAdmin.checked ? ['员工', '管理员'] : ['员工'];
+      const member = {
+        name: name,
+        uid: 'manual:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        dept: dept === '未分配' ? '' : dept,
+        title: '',
+        roles: roles,
+        status: '在职',
+        portalAccount: portalAccount,
+        phone: phone
+      };
+      MEMBERS.push(member);
+      if (dept && dept !== '未分配') {
+        ORG_DEPT_OVERRIDES[name] = dept;
+        ensureOrgDept(dept);
+      }
+      addMemberDialog.close();
+      renderOrgAll();
+      showToast('已添加成员 ' + name);
+    });
+
     /* 批量改部门 / 移动 */
     const batchDeptDialog = document.getElementById('batch-dept-dialog');
     const batchDeptInput = document.getElementById('batch-dept-input');
@@ -3065,9 +3286,12 @@
       let n = 0;
       Array.from(memberSelection).forEach((name) => {
         const m = materializeMember(view, name);
-        if (m) { m.dept = dept; n += 1; }
+        if (!m) return;
+        m.dept = dept === '未分配' ? '' : dept;
+        if (dept === '未分配') delete ORG_DEPT_OVERRIDES[name];
+        else { ORG_DEPT_OVERRIDES[name] = dept; ensureOrgDept(dept); }
+        n += 1;
       });
-      if (dept !== '未分配' && !memberDeptOrder.includes(dept)) memberDeptOrder.push(dept);
       batchDeptDialog.close();
       renderOrgAll();
       showToast('已将 ' + n + ' 名成员移动到部门「' + dept + '」');
@@ -3254,7 +3478,7 @@
           if (name) target.name = name;
           if (pinyin) target.portalAccount = pinyin;
           if (phone) target.phone = phone;
-          if (dept) target.dept = dept;
+          if (dept) { target.dept = dept; ORG_DEPT_OVERRIDES[target.name] = dept; ensureOrgDept(dept); }
           updated += 1;
           return;
         }
@@ -3271,6 +3495,7 @@
           portalAccount: pinyin || '',
           phone: phone || ''
         });
+        if (dept) { ORG_DEPT_OVERRIDES[newName] = dept; ensureOrgDept(dept); }
         added += 1;
       });
       renderOrgAll();
@@ -6632,7 +6857,10 @@
           visibleFields: Array.from(visibleFieldSet),
           hiddenValues: serializeHiddenValues(),
           colWidths: adminColWidths || {},
-          oaTemplates: requestableTpls
+          oaTemplates: requestableTpls,
+          orgDepts: ORG_DEPTS,
+          orgDeptOverrides: ORG_DEPT_OVERRIDES,
+          orgHiddenDepts: ORG_HIDDEN_DEPTS
         })
       });
     }

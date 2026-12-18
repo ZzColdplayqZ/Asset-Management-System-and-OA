@@ -8,6 +8,22 @@ require_once __DIR__ . '/PortalMatcher.php';
 
 class Store
 {
+    /** 系统角色仅保留 员工 / 管理员；旧角色（系统管理员、资产管理员、审计员、超级管理员）映射为管理员，其余（审批人等）归为员工。 */
+    const ROLE_ADMIN_LEGACY = array('管理员', '系统管理员', '资产管理员', '审计员', '超级管理员');
+
+    public static function normalizeRoles($roles)
+    {
+        $isAdmin = false;
+        if (is_array($roles)) {
+            foreach ($roles as $r) {
+                if (in_array((string) $r, self::ROLE_ADMIN_LEGACY, true)) {
+                    $isAdmin = true;
+                }
+            }
+        }
+        return $isAdmin ? array('员工', '管理员') : array('员工');
+    }
+
     const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
     const ASSET_HISTORY_KEYS = array('modifyHistory', 'usageHistory');
     const FIELD_TYPES = array('text', 'longText', 'number', 'currency', 'single', 'multi', 'person', 'date');
@@ -128,7 +144,7 @@ class Store
                 'uid' => $r['uid'],
                 'dept' => $r['dept'],
                 'title' => $r['title'],
-                'roles' => isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工'),
+                'roles' => self::normalizeRoles(isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工')),
                 'status' => $r['status'],
                 'portalAccount' => (string) $r['portal_account'],
                 'phone' => (string) $r['phone'],
@@ -311,6 +327,9 @@ class Store
             'hiddenValues' => $hiddenValues,
             'colWidths' => $colWidths,
             'oaTemplates' => isset($settings['asset_requestable_templates']) && is_array($settings['asset_requestable_templates']) ? $settings['asset_requestable_templates'] : null,
+            'orgDepts' => isset($settings['org_depts']) && is_array($settings['org_depts']) ? array_values($settings['org_depts']) : array(),
+            'orgDeptOverrides' => isset($settings['org_dept_overrides']) && is_array($settings['org_dept_overrides']) && count($settings['org_dept_overrides']) > 0 ? $settings['org_dept_overrides'] : new stdClass(),
+            'orgHiddenDepts' => isset($settings['org_hidden_depts']) && is_array($settings['org_hidden_depts']) ? array_values($settings['org_hidden_depts']) : array(),
         );
     }
 
@@ -683,6 +702,9 @@ class Store
             'hiddenValues' => 'asset_hidden_values',
             'colWidths' => 'asset_col_widths',
             'oaTemplates' => 'asset_requestable_templates',
+            'orgDepts' => 'org_depts',
+            'orgDeptOverrides' => 'org_dept_overrides',
+            'orgHiddenDepts' => 'org_hidden_depts',
         );
         $pdo->beginTransaction();
         try {
@@ -690,7 +712,7 @@ class Store
             foreach ($map as $field => $key) {
                 if (array_key_exists($field, $config)) {
                     $val = $config[$field];
-                    $isMap = ($field === 'hiddenValues' || $field === 'colWidths');
+                    $isMap = ($field === 'hiddenValues' || $field === 'colWidths' || $field === 'orgDeptOverrides');
                     $json = ($isMap && (empty($val) || !is_array($val))) ? '{}' : ams_jencode($val);
                     $setStmt->execute(array($key, $json));
                 }
@@ -1053,7 +1075,7 @@ class Store
             'uid' => $r['uid'],
             'dept' => $r['dept'],
             'title' => $r['title'],
-            'roles' => $roles,
+            'roles' => self::normalizeRoles($roles),
             'status' => $r['status'],
             'portalAccount' => (string) $r['portal_account'],
             'phone' => (string) $r['phone'],
