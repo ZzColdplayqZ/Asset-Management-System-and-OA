@@ -5729,7 +5729,7 @@
         ? new Set(Array.from(active).filter((value) => entries.some((e) => e.value === value)))
         : new Set(entries.map((e) => e.value));
 
-      adminFilterCtx = { key, button, entries, pending };
+      adminFilterCtx = { key, button, entries, pending, hasActive: !!active };
       adminFilterPanelTitle.textContent = '筛选 · ' + assetFieldLabel(key);
       adminFilterSearch.value = '';
       button.setAttribute('aria-expanded', 'true');
@@ -5742,7 +5742,15 @@
       adminFilterSearch.focus({ preventScroll: true });
     }
 
-    adminFilterSearch.addEventListener('input', renderAdminFilterValues);
+    adminFilterSearch.addEventListener('input', () => {
+      if (!adminFilterCtx) return;
+      if (!adminFilterCtx.hasActive) {
+        // 尚未应用筛选时：输入搜索词（筛选值）即把待选值收敛为匹配项；直接点「确定」只保留匹配值，不会放行全部资产
+        const visible = adminVisibleFilterEntries();
+        adminFilterCtx.pending = new Set(visible.map((entry) => entry.value));
+      }
+      renderAdminFilterValues();
+    });
 
     adminFilterValues.addEventListener('change', (event) => {
       const input = event.target;

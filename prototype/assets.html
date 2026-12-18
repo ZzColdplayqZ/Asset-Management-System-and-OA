@@ -1571,7 +1571,7 @@
         ? new Set(Array.from(active).filter((value) => entries.some((e) => e.value === value)))
         : new Set(entries.map((e) => e.value));
 
-      filterCtx = { key, button, entries, pending };
+      filterCtx = { key, button, entries, pending, hasActive: !!active };
       filterPanelTitle.textContent = '筛选 · ' + fieldLabel(key);
       filterSearchInput.value = '';
       button.setAttribute('aria-expanded', 'true');
@@ -1584,7 +1584,15 @@
       filterSearchInput.focus({ preventScroll: true });
     }
 
-    filterSearchInput.addEventListener('input', renderFilterValueList);
+    filterSearchInput.addEventListener('input', () => {
+      if (!filterCtx) return;
+      if (!filterCtx.hasActive) {
+        // 尚未应用筛选时：输入搜索词（筛选值）即把待选值收敛为匹配项；直接点「确定」只保留匹配值，不会放行全部资产
+        const visible = visibleFilterEntries();
+        filterCtx.pending = new Set(visible.map((entry) => entry.value));
+      }
+      renderFilterValueList();
+    });
 
     filterValuesEl.addEventListener('change', (event) => {
       const input = event.target;
