@@ -9,7 +9,7 @@
 |---|---|
 | `logon.htm` | 在「账户」上方新增「入职手机号」输入框 `PtPhone`（必填、11 位校验）；登录按钮下方新增「修改密码」按钮（与登录按钮同一样式，点击跳转 `modify.htm` 修改 Portal 密码页），并调整两按钮纵向排列避免与版权信息重叠；表单提交前把 `PtPhone` 与 `PtUser` 写入 `sessionStorage.ams_portal_phone / ams_portal_user`（`savePortalUser()`），认证仍提交给设备 `logon.cgi` |
 | `logonFail.htm` | 同上，保证失败页重试时记住最新手机号与用户名，并修正 `action="logon.cgi "` 多余空格 |
-| `logonSuccess.htm` | 认证成功后读取 `ams_portal_user` 与 `ams_portal_phone`，跨域 `POST <AMS>/backend/index.php?action=auth.portal_ticket`（`{username, phone}`）换取一次性票据，再 `location.replace` 到 `<AMS_LOGIN_URL>?ticket=...&next=/prototype/index.html`（即 `/prototype/login.html`）；`login.html` 检测到 `ticket` 后跳到 `auth.portal_login&ticket=...&next=...`，由 AMS 后端核验在线记录、匹配组织成员、建立会话并 302 到 `/prototype/index.html`；失败则回到 `login.html?error=...` 显示原因 |
+| `logonSuccess.htm` | 认证成功后读取 `ams_portal_user` 与 `ams_portal_phone`，**直接**跳转到 `<AMS_LOGIN_URL>?portal_user=...&portal_phone=...&next=/prototype/index.html`（不做任何内网连通性检查）；`login.html` 收到后向后端 `auth.portal_ticket` 申请一次性票据，再跳 `auth.portal_login` 核验在线记录、匹配成员、建立会话并进入 `/prototype/index.html` |
 
 其余文件（`common.css`、`background-logon.jpg`、`logo-red-small.png`、`js/`、`logoffSuccess.htm`、`online.htm`、`modify*.htm`、`Busy.htm`、`portal_pageinfo.txt`）沿用 H3C 默认模板，未改动。
 

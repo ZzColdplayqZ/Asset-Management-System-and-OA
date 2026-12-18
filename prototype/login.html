@@ -170,6 +170,32 @@
         return;
       }
 
+      /* Portal 认证成功后直接跳到本页并携带 Portal 账号/入职手机号：本页向后端申请一次性票据后自动登录 */
+      var portalUser = params.get('portal_user') || '';
+      var portalPhone = params.get('portal_phone') || '';
+      if (portalUser && portalPhone) {
+        msgEl.textContent = 'Portal 认证成功，正在登录…';
+        msgEl.hidden = false;
+        fetch('../backend/index.php?action=auth.portal_ticket', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username: portalUser, phone: portalPhone })
+        }).then(function (res) { return res.json().catch(function () { return null; }); })
+          .then(function (data) {
+            if (data && data.ok && data.ticket) {
+              location.replace('../backend/index.php?action=auth.portal_login&ticket=' +
+                encodeURIComponent(data.ticket) + '&next=' + encodeURIComponent(safeNext()));
+            } else {
+              msgEl.textContent = '登录失败：' + ((data && data.error) || '创建登录票据失败');
+            }
+          })
+          .catch(function () {
+            msgEl.textContent = '登录失败：无法连接后端服务';
+          });
+        return;
+      }
+
       var reason = params.get('error');
       if (reason) {
         msgEl.textContent = '登录失败：' + reason;

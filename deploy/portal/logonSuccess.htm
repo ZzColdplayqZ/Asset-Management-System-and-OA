@@ -69,44 +69,24 @@
             </div>
         </div>
     
-        <!-- AMS·OA Portal SSO：认证成功后用 Portal 账号向后端换取一次性票据并跳转到 AMS 员工主页 -->
+        <!-- AMS·OA Portal SSO：认证成功后直接跳转到 AMS 登录落地页（不检查内网连通性），由登录页向后端换取一次性票据并完成登录 -->
         <script type="text/javascript">
         (function () {
-            /* ===== 按实际环境修改：AMS·OA 后端 API 地址与登录落地页 ===== */
-            var AMS_API = 'http://121.40.174.152:18082/backend/index.php';
-            /* 登录落地页：认证成功后带一次性 ticket 跳到该地址，由 login.html 自动换取会话并进入目标页 */
+            /* ===== 按实际环境修改：AMS·OA 登录落地页 ===== */
             var AMS_LOGIN_URL = 'http://121.40.174.152:18082/prototype/login.html';
             var AMS_NEXT = '/prototype/index.html';
-            /* ========================================================================================================== */
+            /* ============================================= */
             var statusEl = document.getElementById('ams-status');
             function setStatus(text) { if (statusEl) { statusEl.textContent = text; } }
             var user = '';
             var phone = '';
             try { user = sessionStorage.getItem('ams_portal_user') || ''; phone = sessionStorage.getItem('ams_portal_phone') || ''; } catch (e) {}
-            if (!user) {
-                setStatus('未获取到 Portal 账号，请返回重新认证。');
+            if (!user || !phone) {
+                setStatus('未获取到 Portal 账号或入职手机号，请返回重新认证。');
                 return;
             }
-            if (!phone) {
-                setStatus('未获取到入职手机号，请返回重新认证。');
-                return;
-            }
-            var xhr = new XMLHttpRequest();
-            xhr.open('POST', AMS_API + '?action=auth.portal_ticket', true);
-            xhr.setRequestHeader('Content-Type', 'text/plain');
-            xhr.onreadystatechange = function () {
-                if (xhr.readyState !== 4) { return; }
-                var data = null;
-                try { data = JSON.parse(xhr.responseText); } catch (e) {}
-                if (data && data.ok && data.ticket) {
-                    setStatus('认证成功，正在进入 AMS·OA ...');
-                    window.location.replace(AMS_LOGIN_URL + '?ticket=' + encodeURIComponent(data.ticket) + '&next=' + encodeURIComponent(AMS_NEXT));
-                } else {
-                    setStatus('创建 AMS 登录票据失败：' + ((data && data.error) || ('HTTP ' + xhr.status)) + '，请联系管理员。');
-                }
-            };
-            xhr.onerror = function () { setStatus('无法连接 AMS·OA 服务，请确认内网可访问后重试。'); };
-            xhr.send(JSON.stringify({ username: user, phone: phone }));
+            setStatus('认证成功，正在进入 AMS·OA ...');
+            window.location.replace(AMS_LOGIN_URL + '?portal_user=' + encodeURIComponent(user) + '&portal_phone=' + encodeURIComponent(phone) + '&next=' + encodeURIComponent(AMS_NEXT));
         })();
         </script>
 </body>
