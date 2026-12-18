@@ -1191,6 +1191,8 @@
       return !!set && set.has(value);
     };
     const isCellMasked = (asset, key) => isValueHidden(key, valueOf(asset, key));
+    /* 管理员把某个值标为“不可见”时，该值所在整行不对员工可见（不显示、不参与搜索/筛选/统计） */
+    const isRowHiddenForEmployee = (asset) => visibleKeys().some((key) => isCellMasked(asset, key));
     const displayValueOf = (asset, key) => (isCellMasked(asset, key) ? MASKED_TEXT : valueOf(asset, key));
     const numericValue = (text) => Number(String(text).replace(/[^\d.-]/g, '')) || 0;
 
@@ -1292,6 +1294,7 @@
     const getFilteredSorted = () => {
       const keys = visibleKeys();
       let list = ASSETS.filter((asset) => {
+        if (isRowHiddenForEmployee(asset)) return false;
         if (state.query && !matchesKeyword(asset, state.query)) return false;
         for (const key of keys) {
           const selected = state.columnFilters.get(key);
@@ -1396,7 +1399,8 @@
       const list = getFilteredSorted();
       renderHeader(keys);
       resultsCount.textContent = '共 ' + list.length + ' 条结果' + (state.query ? '（关键词“' + queryInput.value.trim() + '”）' : '');
-      sheetFootInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
+      const employeeTotal = ASSETS.filter((asset) => !isRowHiddenForEmployee(asset)).length;
+      sheetFootInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < employeeTotal ? '（筛选前 ' + employeeTotal + ' 条）' : '');
 
       if (list.length === 0) {
         sheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 1) + '">' +
@@ -1480,6 +1484,7 @@
     const getDistinctValues = (key) => {
       const counts = new Map();
       ASSETS.forEach((asset) => {
+        if (isRowHiddenForEmployee(asset)) return;
         const v = displayValueOf(asset, key);
         counts.set(v, (counts.get(v) || 0) + 1);
       });

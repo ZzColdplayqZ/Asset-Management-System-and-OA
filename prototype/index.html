@@ -1856,9 +1856,16 @@
       if (type === '网络设备') return '<rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 7.5h.01M6 16.5h.01"/>';
       return '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>';
     };
+    /* 管理员把某字段值标为不可见时，员工端该值所在整行不显示（与员工资产检索页一致） */
+    const hiddenConfig = (__AMS_S && __AMS_S.config && __AMS_S.config.hiddenValues && typeof __AMS_S.config.hiddenValues === 'object') ? __AMS_S.config.hiddenValues : {};
+    const isAssetHiddenForEmployee = (a) => Object.keys(hiddenConfig).some((key) => {
+      const list = Array.isArray(hiddenConfig[key]) ? hiddenConfig[key] : [];
+      const v = (a[key] === undefined || a[key] === null || a[key] === '') ? '—' : String(a[key]);
+      return list.indexOf(v) >= 0;
+    });
     const renderAssetSearch = () => {
       if (!assetsData || !assetListEl) return;
-      assetListEl.innerHTML = assetsData.map((a) => {
+      assetListEl.innerHTML = assetsData.filter((a) => !isAssetHiddenForEmployee(a)).map((a) => {
         const status = a.status || '在库';
         const pillCls = ASSET_PILL[status] || 'pill';
         const owner = (a.user && a.user !== '—') ? ('使用人 ' + a.user) : String(a.note || a.team || '—').split(/[，,]/)[0];
