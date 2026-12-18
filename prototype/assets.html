@@ -961,7 +961,7 @@
       const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
       setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', SESSION_USER.name || '');
-      const roles = (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
+      const roles = SESSION_USER.superAdmin ? '超级管理员' : (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
       setUserText('.user-chip .user-uid', SESSION_USER.portalAccount ? SESSION_USER.portalAccount + ' · ' + roles : roles);
     }
 

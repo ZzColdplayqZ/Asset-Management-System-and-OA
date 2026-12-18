@@ -1695,7 +1695,7 @@
       const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
       setUserText('.user-chip .avatar', String(SESSION_USER.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', SESSION_USER.name || '');
-      const roleText = (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
+      const roleText = SESSION_USER.superAdmin ? '超级管理员' : (Array.isArray(SESSION_USER.roles) && SESSION_USER.roles.length ? SESSION_USER.roles : ['员工']).join('/');
       const uidText = SESSION_USER.portalAccount ? SESSION_USER.portalAccount + ' · ' + roleText : roleText;
       setUserText('.user-chip .user-uid', uidText);
       const subEl = document.querySelector('.hero-sub');

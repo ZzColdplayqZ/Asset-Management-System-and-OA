@@ -114,6 +114,7 @@ function ams_safe_next($next, $default)
 
 try {
     $action = isset($_GET['action']) ? (string) $_GET['action'] : '';
+    $method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper((string) $_SERVER['REQUEST_METHOD']) : 'GET';
     $store = new Store(ams_db());
     $authRequired = (bool) $amsCfg['auth_required'];
 
@@ -147,6 +148,23 @@ try {
                 ams_json_out(array('ok' => false, 'error' => '未登录', 'authRequired' => $authRequired), 401);
             }
             ams_json_out(array('ok' => true, 'user' => $member));
+            break;
+
+        case 'auth.local_login':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 登录', 405);
+            }
+            $body = ams_read_json_body();
+            $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            $password = isset($body['password']) ? (string) $body['password'] : '';
+            $admin = $store->verifySuperAdmin($username, $password);
+            if (!$admin) {
+                throw new ApiError('账号或密码错误', 401);
+            }
+            $clientIp = ams_client_ip();
+            $sid = $store->createSession($admin, 'admin', $clientIp);
+            ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+            ams_json_out(array('ok' => true, 'user' => $admin));
             break;
 
         case 'auth.portal_ticket':

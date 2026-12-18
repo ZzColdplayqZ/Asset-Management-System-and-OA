@@ -2575,7 +2575,7 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
-    const ADMIN_PAGE_ROLES = ['系统管理员', '资产管理员'];
+    const ADMIN_PAGE_ROLES = ['超级管理员', '系统管理员', '资产管理员'];
     if (__AMS_S && __AMS_S.session) {
       const su = __AMS_S.session;
       const suRoles = Array.isArray(su.roles) ? su.roles : [];
@@ -2587,7 +2587,7 @@
       const setUserText = (sel, text) => { const el = document.querySelector(sel); if (el) el.textContent = text; };
       setUserText('.user-chip .avatar', String(su.name || '用').slice(0, 1));
       setUserText('.user-chip .user-name', su.name || '');
-      const roles = (Array.isArray(su.roles) && su.roles.length ? su.roles : ['员工']).join('/');
+      const roles = su.superAdmin ? '超级管理员' : (Array.isArray(su.roles) && su.roles.length ? su.roles : ['员工']).join('/');
       const accountLabel = su.portalAccount ? su.portalAccount + ' · ' + roles : roles;
       setUserText('.user-chip .user-uid', accountLabel);
     }

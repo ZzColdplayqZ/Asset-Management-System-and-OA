@@ -79,6 +79,7 @@ class Store
             } catch (Exception $e) {
                 // 忽略
             }
+            $this->ensureSuperAdmin();
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
                 session_id VARCHAR(64) NOT NULL,
                 member_uid VARCHAR(64) NOT NULL,
@@ -1409,6 +1410,14 @@ class Store
         if (!$s || strtotime($s['expires_at']) < time()) {
             return null;
         }
+        if ($s['member_uid'] === 'admin' && $s['portal_account'] === 'admin') {
+            $admin = $this->superAdminProfile();
+            if ($admin) {
+                $admin['sessionStart'] = $s['created_at'];
+                return $admin;
+            }
+            return null;
+        }
         $member = $this->findMemberByUid($s['member_uid']);
         if (!$member && $s['portal_account'] !== '') {
             $member = $this->findMemberByPortalAccount($s['portal_account']);
@@ -1418,6 +1427,70 @@ class Store
         }
         $member['sessionStart'] = $s['created_at'];
         return $member;
+    }
+
+    /* ==================== 超级管理员（admin，跳过 Portal 认证） ==================== */
+
+    /** 首次请求时确保超级管理员配置存在（admin / admin123，密码以 bcrypt 存储；已存在则不覆盖）。 */
+    private function ensureSuperAdmin()
+    {
+        try {
+            $stmt = $this->pdo->prepare('SELECT value_json FROM app_settings WHERE setting_key = ?');
+            $stmt->execute(array('super_admin'));
+            if ($stmt->fetchColumn() !== false) {
+                return;
+            }
+            $cfg = ams_config();
+            $record = array(
+                'username' => (string) $cfg['super_admin_username'],
+                'password_hash' => password_hash((string) $cfg['super_admin_password'], PASSWORD_DEFAULT),
+            );
+            $ins = $this->pdo->prepare('INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE value_json = VALUES(value_json)');
+            $ins->execute(array('super_admin', ams_jencode($record)));
+        } catch (Exception $e) {
+            // 无权限或表未就绪：忽略
+        }
+    }
+
+    /** 校验超级管理员账号密码；成功返回成员档案，失败返回 null。 */
+    public function verifySuperAdmin($username, $password)
+    {
+        $username = trim((string) $username);
+        $password = (string) $password;
+        if ($username === '' || $password === '') {
+            return null;
+        }
+        $rec = $this->getSetting('super_admin');
+        if (!is_array($rec) || !isset($rec['username'], $rec['password_hash'])) {
+            return null;
+        }
+        if (strcasecmp((string) $rec['username'], $username) !== 0) {
+            return null;
+        }
+        if (!password_verify($password, (string) $rec['password_hash'])) {
+            return null;
+        }
+        return $this->superAdminProfile();
+    }
+
+    /** 超级管理员档案（不在 members 表中，因此组织管理不可见；拥有全部角色权限）。 */
+    public function superAdminProfile()
+    {
+        $rec = $this->getSetting('super_admin');
+        if (!is_array($rec) || !isset($rec['username'])) {
+            return null;
+        }
+        return array(
+            'name' => '超级管理员',
+            'uid' => 'admin',
+            'dept' => '系统',
+            'title' => '超级管理员',
+            'roles' => array('超级管理员', '员工', '审批人', '资产管理员', '审计员', '系统管理员'),
+            'status' => '在职',
+            'portalAccount' => (string) $rec['username'],
+            'phone' => '',
+            'superAdmin' => true,
+        );
     }
 
     public function deleteSession($sessionId)

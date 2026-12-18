@@ -45,6 +45,9 @@ function ams_config()
         'portal_ticket_ttl' => 60,
         'session_cookie' => 'ams_session',
         'session_ttl' => 28800,
+        // 超级管理员（跳过 Portal 认证直接登录，不在组织成员中显示；首次请求自动写入 app_settings.super_admin）
+        'super_admin_username' => getenv('AMS_SUPER_ADMIN') !== false ? getenv('AMS_SUPER_ADMIN') : 'admin',
+        'super_admin_password' => getenv('AMS_SUPER_ADMIN_PASSWORD') !== false ? getenv('AMS_SUPER_ADMIN_PASSWORD') : 'admin123',
         // 本地无 Portal 设备模拟时可设为 true 跳过在线表核验（生产环境保持 false）
         'portal_skip_online_check' => filter_var(getenv('AMS_PORTAL_SKIP_ONLINE_CHECK') !== false ? getenv('AMS_PORTAL_SKIP_ONLINE_CHECK') : 'false', FILTER_VALIDATE_BOOLEAN),
     );

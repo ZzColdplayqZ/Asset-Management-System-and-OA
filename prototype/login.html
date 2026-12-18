@@ -101,6 +101,26 @@
     .btn-primary:hover { border-color: var(--ink); color: var(--on-accent); }
     .btn[hidden] { display: none; }
     .foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); }
+    .admin-login { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--rule-solid); }
+    .admin-login h2 { font-size: 14px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+    .admin-login p { margin: 0 0 12px; font-size: 12.5px; color: var(--soft); }
+    .admin-login .field { margin-bottom: 10px; }
+    .admin-login label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .admin-login input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      box-sizing: border-box;
+    }
+    .admin-login input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .admin-login .btn { width: 100%; margin-top: 6px; }
+    .admin-login .err { margin: 8px 0 0; color: var(--accent); font-size: 12.5px; }
+    .admin-login .err[hidden] { display: none; }
     .foot .mono { font-family: var(--font-mono); }
   </style>
 </head>
@@ -115,6 +135,20 @@
       <a class="btn btn-primary" id="portal-link" href="#" hidden>前往 Portal 认证</a>
       <button class="btn" type="button" id="retry-btn">重新加载</button>
     </div>
+    <form class="admin-login" id="admin-login-form" autocomplete="off">
+      <h2>超级管理员登录</h2>
+      <p>超级管理员账号可跳过 Portal 认证直接登录（默认 admin / admin123，涉及跨组织时请尽快修改）。</p>
+      <div class="field">
+        <label for="admin-username">账号</label>
+        <input id="admin-username" name="username" type="text" placeholder="admin" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="admin-password">密码</label>
+        <input id="admin-password" name="password" type="password" placeholder="密码" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" type="submit" id="admin-login-btn">登录</button>
+      <p class="err" id="admin-login-err" hidden></p>
+    </form>
     <p class="foot">账号与 Portal 认证账号绑定，由管理员在「组织管理」中维护；<span class="mono">PM · Portal SSO</span></p>
   </main>
 
@@ -167,6 +201,46 @@
           }
         })
         .catch(function () {});
+
+      /* 超级管理员登录：跳过 Portal 认证，直接调用后端 auth.local_login */
+      var adminForm = document.getElementById('admin-login-form');
+      var adminUser = document.getElementById('admin-username');
+      var adminPass = document.getElementById('admin-password');
+      var adminErr = document.getElementById('admin-login-err');
+      var adminBtn = document.getElementById('admin-login-btn');
+      var showAdminErr = function (text) {
+        adminErr.textContent = text || '';
+        adminErr.hidden = !text;
+      };
+      adminForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var u = adminUser.value.trim();
+        var pw = adminPass.value;
+        if (!u || !pw) { showAdminErr('请输入账号和密码'); return; }
+        showAdminErr('');
+        adminBtn.disabled = true;
+        adminBtn.textContent = '登录中…';
+        fetch('../backend/index.php?action=auth.local_login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username: u, password: pw })
+        }).then(function (res) {
+          return res.json().catch(function () { return null; }).then(function (data) { return { status: res.status, data: data }; });
+        }).then(function (result) {
+          if (result.data && result.data.ok) {
+            location.replace(safeNext());
+            return;
+          }
+          showAdminErr((result.data && result.data.error) || '账号或密码错误');
+          adminBtn.disabled = false;
+          adminBtn.textContent = '登录';
+        }).catch(function () {
+          showAdminErr('无法连接后端服务，请稍后重试');
+          adminBtn.disabled = false;
+          adminBtn.textContent = '登录';
+        });
+      });
     })();
   </script>
 </body>

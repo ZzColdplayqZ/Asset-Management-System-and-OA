@@ -104,6 +104,11 @@ backend/
 - 升级后执行 `php backend/seed.php`（无参数）可确保表结构存在，但不会覆盖已有数据。
 - 本地模拟（PHP + MariaDB + 模拟 H3C Portal 服务 + 两个测试域名 `portal.local` / `ams.oa.local` 指向 127.0.0.1）：验证了「Portal 认证成功 → 域名跳转 → 员工主页自动登录绑定账号（李明）」、刷新保持登录、ticket 重放拒绝、未绑定账号与在线核验失败提示、退出后 401。模拟脚本不在仓库中（临时验证工具），流程与接口以本文件及 `deploy/portal/README.md` 为准。
 
+### 超级管理员（跳过 Portal 认证）
+
+- 登录页（`/prototype/login.html`）底部「超级管理员登录」表单：默认账号 `admin`，密码 `admin123`（首次请求自动写入 `app_settings.super_admin`，密码为 bcrypt）。
+- 登录账号不进入 `members` 表，因此「组织管理」中不可见，但拥有全部角色与权限；仅内网/演示环境使用，正式上线前请通过 `backend/config.php` 的 `super_admin_username` / `super_admin_password`（或环境变量 `AMS_SUPER_ADMIN` / `AMS_SUPER_ADMIN_PASSWORD`）修改默认密码（已生成的 app_settings 记录不会被自动覆盖，修改后需同步更新该记录）。
+
 ## 五、本地开发联调（Windows）
 
 本机需要 PHP + MySQL/MariaDB（任意 7.4+ / 8.x，启用 `pdo_mysql`）：

@@ -108,6 +108,7 @@
 - 组织管理批量操作与导入导出（2026-12-17）：成员表增加复选框、入职手机号、拼音（Portal 账号）列；勾选后批量改部门/移动、批量改角色、批量删除；「下载导入模板」生成 CSV（姓名,拼音,手机号,部门），「导入成员」解析 CSV/TSV 后按 手机号 → 姓名 → 拼音 优先级自动覆盖已有成员，未命中则新增（uid=import:手机号，员工角色），结果 toast 汇总 更新/新增/跳过 数量。
 - 管理员入口权限（2026-12-17）：只有拥有「系统管理员」或「资产管理员」角色的登录用户可见「管理员模式」入口（`index.html`/`assets.html` 的 mode-switch 中 admin 链接对其它角色隐藏）；直接访问 `admin.html` 时前端检测会话角色，不满足会被重定向回 `index.html`；后端接口仍仅校验已登录，未做细粒度 RBAC。
 - 资产导入组织匹配（2026-12-17）：导入表格（CSV/TSV/JSON/XLSX）时按「使用人」姓名匹配组织成员（`MEMBERS`）——组织内姓名唯一 → 直接匹配并把该资产「归属团队」更新为成员部门；若存在多个同名成员 → 弹出「选择要绑定的同名成员」对话框，逐个下拉选择成员（也可选不绑定），确认后按所选成员部门更新归属团队；组织内无该姓名 → 保留导入的归属团队；取消对话框则不写入任何资产。
+- 超级管理员（2026-12-18）：`prototype/login.html` 增加「超级管理员登录」表单（账号/密码），调用 `POST auth.local_login`（默认 `admin / admin123`，密码 bcrypt 存于 `app_settings.super_admin` 并首次请求自动创建；可用环境变量 `AMS_SUPER_ADMIN` / `AMS_SUPER_ADMIN_PASSWORD` 或 `backend/config.php` 的 `super_admin_username` / `super_admin_password` 调整）。该账号不写入 `members` 表，因此「组织管理」不可见；会话角色包含「超级管理员 / 员工 / 审批人 / 资产管理员 / 审计员 / 系统管理员」，管理端入口与权限全部可见；可跳过 Portal 认证直接登录。
 - 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
 
 ## 4. localStorage key 一览
