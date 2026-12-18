@@ -111,6 +111,7 @@
 - 超级管理员（2026-12-18）：`prototype/login.html` 增加「超级管理员登录」表单（账号/密码），调用 `POST auth.local_login`（默认 `admin / admin123`，密码 bcrypt 存于 `app_settings.super_admin` 并首次请求自动创建；可用环境变量 `AMS_SUPER_ADMIN` / `AMS_SUPER_ADMIN_PASSWORD` 或 `backend/config.php` 的 `super_admin_username` / `super_admin_password` 调整）。该账号不写入 `members` 表，因此「组织管理」不可见；会话角色包含「超级管理员 / 员工 / 审批人 / 资产管理员 / 审计员 / 系统管理员」，管理端入口与权限全部可见；可跳过 Portal 认证直接登录。
 - 组织管理增强（2026-12-18）：可手动「添加部门」（写入 `org_depts`）、勾选多个部门批量删除（写入 `org_hidden_depts`，部门下成员变未分配）；成员行可拖动到部门上更换部门（写入 `org_dept_overrides` 覆盖部门）；成员可手动「添加成员」（姓名/拼音/手机号/部门/管理员勾选）；成员表去掉「岗位」列；系统角色简化为 员工 / 管理员（旧角色在后端与前端加载时自动归一化），admin 入口按「管理员 / 超级管理员」判断。
 - 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
+- 大表格性能优化（2026-12-18，v1.02）：`admin.html` 与 `assets.html` 行数 >120 时启用窗口化渲染（仅渲染可视区 ±8 行，固定 40px 行高，`.v-spacer` 占位撑高滚动条；≤120 行仍为完整 DOM）；筛选/排序结果缓存、列元信息预计算、选区增量维护（`adminSelEls`/`empSelEls`，不再全表重排 class）、搜索输入 120ms 防抖、列宽测量时隐藏 tbody；`admin.html` 在「资产管理」面板隐藏时跳过渲染并延后到面板激活。`index.html` 首页资产检索先构建索引，每次筛选只写入前 4 条匹配行（显示「共 N 条 · 显示前 4 条」）。实测 3010 条资产：管理员端 DCL ≈1.2s、员工端 ≈1.0s（优化前约 4~4.6s），DOM 仅约 35 行。
 
 ## 4. localStorage key 一览
 
@@ -144,4 +145,4 @@
 
 ## 7. 版本号约定
 
-- 管理员控制台右上角显示当前版本（`prototype/admin.html` 中 `#app-version`，编辑页眉里的版本徽标文本即可）：2026-12-18 起为 **v1.01**（原 v1.00），之后每次更新版本号 +0.01。
+- 管理员控制台右上角显示当前版本（`prototype/admin.html` 中 `#app-version`，编辑页眉里的版本徽标文本即可）：2026-12-18 起为 **v1.01**（原 v1.00），之后每次更新版本号 +0.01；表格性能优化更新后为 **v1.02**。

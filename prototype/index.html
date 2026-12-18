@@ -1863,33 +1863,39 @@
       const v = (a[key] === undefined || a[key] === null || a[key] === '') ? '—' : String(a[key]);
       return list.indexOf(v) >= 0;
     });
+    /* 资产检索仅渲染当前匹配的前 MAX_VISIBLE 条（不再把全部资产一次性写进 DOM） */
+    let assetIndex = []; // { cat, search, html }
     const renderAssetSearch = () => {
       if (!assetsData || !assetListEl) return;
-      assetListEl.innerHTML = assetsData.filter((a) => !isAssetHiddenForEmployee(a)).map((a) => {
+      assetIndex = assetsData.filter((a) => !isAssetHiddenForEmployee(a)).map((a) => {
         const status = a.status || '在库';
         const pillCls = ASSET_PILL[status] || 'pill';
         const owner = (a.user && a.user !== '—') ? ('使用人 ' + a.user) : String(a.note || a.team || '—').split(/[，,]/)[0];
         const searchText = [a.id, a.name, a.type, a.status, a.user, a.team, owner, a.note].filter(Boolean).join(' ').toLowerCase();
-        return '<li class="asset" data-cat="' + esc(a.type || '') + '" data-search="' + esc(searchText) + '">' +
-          '<span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + assetSvg(a.type) + '</svg></span>' +
-          '<div>' +
-            '<p class="asset-name">' + esc(a.name || a.id) + '</p>' +
-            '<p class="asset-meta"><span class="mono">' + esc(a.id) + '</span> · ' + esc(a.type || '—') + ' · ' + esc(owner) + '</p>' +
-          '</div>' +
-          '<span class="' + esc(pillCls) + '">' + esc(status) + '</span>' +
-        '</li>';
-      }).join('');
+        return {
+          cat: a.type || '',
+          search: searchText,
+          html: '<li class="asset" data-cat="' + esc(a.type || '') + '" data-search="' + esc(searchText) + '">' +
+            '<span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + assetSvg(a.type) + '</svg></span>' +
+            '<div>' +
+              '<p class="asset-name">' + esc(a.name || a.id) + '</p>' +
+              '<p class="asset-meta"><span class="mono">' + esc(a.id) + '</span> · ' + esc(a.type || '—') + ' · ' + esc(owner) + '</p>' +
+            '</div>' +
+            '<span class="' + esc(pillCls) + '">' + esc(status) + '</span>' +
+          '</li>'
+        };
+      });
+      applyAssetFilter();
     };
     const applyAssetFilter = () => {
+      if (!assetListEl) return;
       const query = assetInput.value.trim().toLowerCase();
-      const items = Array.from(document.querySelectorAll('#asset-list .asset'));
-      const matched = items.filter((item) => {
-        const catOk = activeCat === 'all' || item.dataset.cat === activeCat;
-        const queryOk = !query || item.dataset.search.includes(query);
+      const matched = assetIndex.filter((item) => {
+        const catOk = activeCat === 'all' || item.cat === activeCat;
+        const queryOk = !query || item.search.includes(query);
         return catOk && queryOk;
       });
-      items.forEach((item) => { item.hidden = true; });
-      matched.slice(0, MAX_VISIBLE).forEach((item) => { item.hidden = false; });
+      assetListEl.innerHTML = matched.slice(0, MAX_VISIBLE).map((item) => item.html).join('');
       searchEmpty.hidden = matched.length !== 0;
       if (matched.length === 0) {
         assetCount.textContent = '共 0 条';

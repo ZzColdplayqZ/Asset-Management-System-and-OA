@@ -1054,6 +1054,13 @@
     .sheet thead th.is-sticky, .sheet thead th.is-sticky-right { z-index: 4; }
     .sheet td.is-sticky-right { border-left: 1px solid var(--rule); }
     .sheet tbody tr:hover td { background: light-dark(#f2f3f6, #2f3547); }
+    /* 性能：大表格窗口化渲染（仅渲染可视区附近的行），固定行高 40px 用于滚动定位 */
+    .sheet.is-virtual tbody tr[data-asset] { height: 40px; }
+    .sheet.is-virtual tbody tr[data-asset] td { height: 40px; padding-top: 0; padding-bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+    .sheet.is-virtual tbody tr[data-asset] td.cell-wrap-td { white-space: nowrap; }
+    .sheet.is-virtual tbody tr[data-asset] td.cell-wrap-td .cell-wrap { display: block; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sheet.is-virtual tbody tr[data-asset] td.is-editing { overflow: visible; white-space: normal; }
+    .sheet.is-virtual .v-spacer td { padding: 0; border: 0; }
 
     /* Context menu */
     .ctx-menu {
@@ -2018,7 +2025,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.01</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.02</span>
       </div>
     </div>
   </header>
@@ -2737,8 +2744,8 @@
       sideButtons.forEach((btn) => btn.setAttribute('aria-current', String(btn.dataset.panel === id)));
       panels.forEach((panel) => { panel.hidden = panel.dataset.panelPanel !== id; });
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
-      // 资产台账需要面板可见后测量自然列宽，初始化可拖拽列宽
-      if (id === 'assets' && !adminColWidthsReady) renderAdminSheetTable();
+      // 资产台账需要面板可见后测量自然列宽，初始化可拖拽列宽；隐藏期间挂起的渲染在此补上
+      if (id === 'assets' && (!adminColWidthsReady || adminSheetPendingRender)) renderAdminSheetTable();
       // 组织管理实时跟随资产管理的归属团队与使用人
       if (id === 'org') renderOrgAll();
     };
@@ -4441,6 +4448,11 @@
     let adminColWidths = loadColWidths();
     let adminColWidthsReady = false;
     let adminModel = null; // { natural: {key: width}, widths: {key: width} }
+    let adminListCache = null; // 过滤/排序后的行列表缓存（选区、状态栏等复用，避免重复全表扫描）
+    let adminSelEls = [];      // 当前带选区样式的单元格（只清理这些，避免每次全表 querySelectorAll）
+    const VIRTUAL_THRESHOLD = 120; // 行数超过该值时启用窗口化渲染
+    const VIRTUAL_OVERSCAN = 8;    // 可视区上下额外渲染的行数
+    let adminVirtual = null;       // { list, cellMetas, keys, start, end, rowH } 窗口化状态
 
     const assetValueOf = (asset, key) => {
       const v = asset[key];
@@ -4478,27 +4490,36 @@
       return Array.from(seen);
     };
 
+    const invalidateAdminListCache = () => { adminListCache = null; };
     const getAdminFilteredSorted = () => {
+      if (adminListCache) return adminListCache;
       const keys = ASSET_FIELDS.map((f) => f.key);
+      const activeFilters = [];
+      keys.forEach((key) => {
+        const selected = adminAssets.columnFilters.get(key);
+        if (selected && selected.size) activeFilters.push([key, selected]);
+      });
+      const query = adminAssets.query;
       let list = ASSETS.filter((asset) => {
-        if (adminAssets.query && !assetSearchHaystack(asset).includes(adminAssets.query)) return false;
-        for (const key of keys) {
-          const selected = adminAssets.columnFilters.get(key);
-          if (selected && !selected.has(assetValueOf(asset, key))) return false;
+        if (query && !assetSearchHaystack(asset).includes(query)) return false;
+        for (let i = 0; i < activeFilters.length; i += 1) {
+          if (!activeFilters[i][1].has(assetValueOf(asset, activeFilters[i][0]))) return false;
         }
         return true;
       });
       if (adminAssets.sortKey && keys.includes(adminAssets.sortKey)) {
         const key = adminAssets.sortKey;
         const dir = adminAssets.sortDir === 'desc' ? -1 : 1;
+        const ftype = assetFieldType(key);
+        const numeric = key === 'cost' || ftype === 'number' || ftype === 'currency';
         list = list.slice().sort((a, b) => {
           const va = assetValueOf(a, key);
           const vb = assetValueOf(b, key);
-          const ftype = assetFieldType(key);
-          if (key === 'cost' || ftype === 'number' || ftype === 'currency') return (assetNumeric(va) - assetNumeric(vb)) * dir;
+          if (numeric) return (assetNumeric(va) - assetNumeric(vb)) * dir;
           return va.localeCompare(vb, 'zh-CN', { numeric: true }) * dir;
         });
       }
+      adminListCache = list;
       return list;
     };
 
@@ -4585,7 +4606,13 @@
         selectAll.addEventListener('change', () => {
           if (selectAll.checked) visibleIds.forEach((id) => adminAssets.selected.add(id));
           else visibleIds.forEach((id) => adminAssets.selected.delete(id));
-          renderAdminSheetTable();
+          adminSheetBody.querySelectorAll('[data-select-asset]').forEach((box) => {
+            const on = adminAssets.selected.has(box.dataset.selectAsset);
+            box.checked = on;
+            const tr = box.closest('tr[data-asset]');
+            if (tr) tr.classList.toggle('is-selected', on);
+          });
+          updateSelectionUi();
         });
       }
     };
@@ -4605,9 +4632,19 @@
 
     const measureNaturalWidths = () => {
       const natural = {};
+      /* 仅对表头做宽度测量：临时隐藏 tbody，避免在数千行数据上触发布局（否则首屏被同步布局拖慢） */
+      const prevDisplay = adminSheetBody.style.display;
+      adminSheetBody.style.display = 'none';
       adminSheetHead.querySelectorAll('th[data-adm-col]').forEach((th) => {
-        natural[th.dataset.admCol] = Math.round(th.getBoundingClientRect().width);
+        const col = th.dataset.admCol;
+        const type = assetFieldType(col);
+        let min = 90;
+        if (col === 'model' || col === 'note' || type === 'longText') min = 200;
+        else if (col === 'id') min = 130;
+        else if (col === 'user' || type === 'person') min = 110;
+        natural[col] = Math.max(min, Math.round(th.getBoundingClientRect().width));
       });
+      adminSheetBody.style.display = prevDisplay;
       return natural;
     };
 
@@ -4686,15 +4723,21 @@
     const renderMultiPills = (value) => value.split(',').map((s) => s.trim()).filter(Boolean)
       .map((s) => '<span class="pill">' + escapeHtml(s) + '</span>').join(' ');
 
-    const renderAdminAssetCell = (asset, key, isFirst, isHiddenCol) => {
+    const renderAdminAssetCell = (asset, key, isFirst, isHiddenCol, meta) => {
       const value = assetValueOf(asset, key);
-      const field = fieldDefOf(key);
-      const type = field.type || 'text';
-      const classes = ['sheet-td-wrap'];
-      if (isFirst) classes.push('is-sticky');
-      if (isHiddenCol) classes.push('is-employee-hidden');
-      if (key === 'cost' || type === 'number' || type === 'currency') classes.push('is-right');
-      if (key === 'model' || key === 'note' || type === 'longText') classes.push('cell-wrap-td');
+      const field = meta ? meta.field : fieldDefOf(key);
+      const type = meta ? meta.type : (field.type || 'text');
+      let classes;
+      if (meta) {
+        classes = meta.cls;
+      } else {
+        const list = ['sheet-td-wrap'];
+        if (isFirst) list.push('is-sticky');
+        if (isHiddenCol) list.push('is-employee-hidden');
+        if (key === 'cost' || type === 'number' || type === 'currency') list.push('is-right');
+        if (key === 'model' || key === 'note' || type === 'longText') list.push('cell-wrap-td');
+        classes = list.join(' ');
+      }
       let inner;
       if (key === 'id') {
         inner = '<span class="cell-id">' + escapeHtml(value) + '</span>';
@@ -4733,13 +4776,35 @@
       if (isValueHiddenForEmployee(key, value)) {
         inner = '<span class="th-hidden-tag">值隐藏</span>' + inner;
       }
-      return '<td class="' + classes.join(' ') + '" data-adm-edit="' + key + '" title="点击编辑 ' + escapeHtml(assetFieldLabel(key)) + '">' + inner + '</td>';
+      return '<td class="' + classes + '" data-adm-edit="' + key + '" title="点击编辑 ' + escapeHtml(meta ? meta.label : assetFieldLabel(key)) + '">' + inner + '</td>';
     };
 
+    let adminSheetPendingRender = false;
     const renderAdminSheetTable = () => {
       const keys = ASSET_FIELDS.map((f) => f.key);
+      adminListCache = null;
       const list = getAdminFilteredSorted();
+      const panelAssets = document.getElementById('panel-assets');
+      if (panelAssets && panelAssets.hidden) {
+        /* 面板未显示时只记录待渲染，激活面板时再渲染（避免首屏在隐藏状态构建并布局数千行） */
+        adminSheetPendingRender = true;
+        adminSheetInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
+        updateSelectionUi();
+        return;
+      }
+      adminSheetPendingRender = false;
+      adminSelEls.length = 0;
       buildOrgIndex();
+      const cellMetas = keys.map((key, i) => {
+        const field = fieldDefOf(key);
+        const type = field.type || 'text';
+        const cls = ['sheet-td-wrap'];
+        if (i === 0) cls.push('is-sticky');
+        if (isEmployeeHiddenField(key)) cls.push('is-employee-hidden');
+        if (key === 'cost' || type === 'number' || type === 'currency') cls.push('is-right');
+        if (key === 'model' || key === 'note' || type === 'longText') cls.push('cell-wrap-td');
+        return { key: key, field: field, type: type, cls: cls.join(' '), label: assetFieldLabel(key) };
+      });
       adminSheetTable.classList.remove('has-col-widths');
       adminSheetTable.style.width = '';
       adminSheetColgroup.innerHTML = '';
@@ -4747,6 +4812,8 @@
       adminSheetInfo.textContent = '共 ' + list.length + ' 条 · 显示 ' + keys.length + ' 列' + (list.length < ASSETS.length ? '（筛选前 ' + ASSETS.length + ' 条）' : '');
 
       if (list.length === 0) {
+        adminVirtual = null;
+        adminSheetTable.classList.remove('is-virtual');
         adminSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + (keys.length + 3) + '">' +
           '<strong>没有匹配的资产</strong>' +
           '请调整关键词或表头筛选条件，或清除全部筛选。' +
@@ -4758,26 +4825,104 @@
         return;
       }
 
-      adminSheetBody.innerHTML = list.map((asset) => {
-        const isSelected = adminAssets.selected.has(asset.id);
-        const checkTd = '<td class="sheet-td-wrap is-sticky-check is-check" data-row-num="' + escapeHtml(asset.id) + '"><span class="row-num" aria-hidden="true">' + (list.indexOf(asset) + 1) + '</span><input class="row-check" type="checkbox" data-select-asset="' + escapeHtml(asset.id) + '" aria-label="选择资产 ' + escapeHtml(asset.id) + '"' + (isSelected ? ' checked' : '') + '></td>';
-        const tds = keys.map((key, i) => renderAdminAssetCell(asset, key, i === 0, isEmployeeHiddenField(key))).join('');
-        return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' + checkTd + tds + '</tr>';
-      }).join('') +
+      /* 大列表窗口化：只把可视区附近的行写入 DOM（几千行时避免 4~5 万个单元格的布局/绘制开销） */
+      if (list.length > VIRTUAL_THRESHOLD) {
+        adminVirtual = { list: list, cellMetas: cellMetas, keys: keys, start: -1, end: -1, rowH: 40 };
+        adminSheetTable.classList.add('is-virtual');
+        adminSheetScroll.scrollTop = 0;
+        renderAdminWindow();
+        updateSelectionUi();
+        setupAdminColWidthsIfNeeded();
+        return;
+      }
+      adminVirtual = null;
+      adminSheetTable.classList.remove('is-virtual');
+      let bodyHtml = '';
+      for (let r = 0; r < list.length; r += 1) {
+        const asset = list[r];
+        bodyHtml += adminAssetRowHtml(asset, r, cellMetas, adminAssets.selected.has(asset.id));
+      }
+      adminSheetBody.innerHTML = bodyHtml +
         '<tr class="add-row-row"><td class="add-row-cell" colspan="' + (keys.length + 3) + '"><button class="add-row-btn" type="button" id="add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
-      adminSheetBody.querySelectorAll('[data-select-asset]').forEach((box) => {
-        box.addEventListener('change', () => {
-          const id = box.dataset.selectAsset;
-          if (box.checked) adminAssets.selected.add(id); else adminAssets.selected.delete(id);
-          renderAdminSheetTable();
-        });
-      });
       const addRowInline = document.getElementById('add-row-inline');
       if (addRowInline) addRowInline.addEventListener('click', addRowAtEnd);
       updateSelectionUi();
       applyCellSelectionClasses();
       setupAdminColWidthsIfNeeded();
     };
+
+    const adminAssetRowHtml = (asset, r, cellMetas, isSelected) => {
+      let tds = '';
+      for (let i = 0; i < cellMetas.length; i += 1) {
+        tds += renderAdminAssetCell(asset, cellMetas[i].key, i === 0, false, cellMetas[i]);
+      }
+      return '<tr data-asset="' + escapeHtml(asset.id) + '"' + (isSelected ? ' class="is-selected"' : '') + '>' +
+        '<td class="sheet-td-wrap is-sticky-check is-check" data-row-num="' + escapeHtml(asset.id) + '"><span class="row-num" aria-hidden="true">' + (r + 1) + '</span><input class="row-check" type="checkbox" data-select-asset="' + escapeHtml(asset.id) + '" aria-label="选择资产 ' + escapeHtml(asset.id) + '"' + (isSelected ? ' checked' : '') + '></td>' +
+        tds + '</tr>';
+    };
+
+    /* 渲染窗口内（可视区 ± overscan）的行，并用上下占位行撑出完整滚动高度 */
+    const renderAdminWindow = () => {
+      const virt = adminVirtual;
+      if (!virt) return;
+      const total = virt.list.length;
+      const sc = adminSheetScroll;
+      const viewH = sc.clientHeight || 600;
+      const rowH = virt.rowH || 40;
+      const start = Math.max(0, Math.min(total, Math.floor(Math.max(0, sc.scrollTop) / rowH) - VIRTUAL_OVERSCAN));
+      const count = Math.ceil(viewH / rowH) + VIRTUAL_OVERSCAN * 2 + 2;
+      const end = Math.min(total, start + count);
+      if (virt.start === start && virt.end === end) return;
+      virt.start = start;
+      virt.end = end;
+      const colCount = virt.keys.length + 3;
+      let html = '';
+      if (start > 0) html += '<tr class="v-spacer"><td colspan="' + colCount + '" style="height:' + (start * rowH) + 'px"></td></tr>';
+      for (let r = start; r < end; r += 1) {
+        const asset = virt.list[r];
+        html += adminAssetRowHtml(asset, r, virt.cellMetas, adminAssets.selected.has(asset.id));
+      }
+      if (end < total) html += '<tr class="v-spacer"><td colspan="' + colCount + '" style="height:' + ((total - end) * rowH) + 'px"></td></tr>';
+      html += '<tr class="add-row-row"><td class="add-row-cell" colspan="' + colCount + '"><button class="add-row-btn" type="button" id="add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
+      adminSelEls.length = 0;
+      adminSheetBody.innerHTML = html;
+      const addRowInline = document.getElementById('add-row-inline');
+      if (addRowInline) addRowInline.addEventListener('click', addRowAtEnd);
+      const firstRow = adminSheetBody.querySelector('tr[data-asset]');
+      if (firstRow) {
+        const h = Math.round(firstRow.getBoundingClientRect().height);
+        if (h > 20 && Math.abs(h - (virt.rowH || 40)) > 1) virt.rowH = h;
+      }
+      applyCellSelectionClasses(true);
+    };
+
+    let adminScrollRaf = 0;
+    adminSheetScroll.addEventListener('scroll', () => {
+      if (!adminVirtual || adminScrollRaf) return;
+      adminScrollRaf = requestAnimationFrame(() => {
+        adminScrollRaf = 0;
+        if (isEditingAnything()) return;
+        renderAdminWindow();
+      });
+    }, { passive: true });
+
+    /* 行勾选：事件委托 + 局部更新（不整表重渲染） */
+    adminSheetBody.addEventListener('change', (event) => {
+      const box = event.target && event.target.closest ? event.target.closest('[data-select-asset]') : null;
+      if (!box) return;
+      const id = box.dataset.selectAsset;
+      if (box.checked) adminAssets.selected.add(id); else adminAssets.selected.delete(id);
+      const tr = box.closest('tr[data-asset]');
+      if (tr) tr.classList.toggle('is-selected', box.checked);
+      updateSelectionUi();
+      const selectAll = document.getElementById('admin-select-all');
+      if (selectAll) {
+        const visibleIds = getAdminFilteredSorted().map((a) => a.id);
+        const selectedVisible = visibleIds.filter((x) => adminAssets.selected.has(x));
+        selectAll.checked = visibleIds.length > 0 && selectedVisible.length === visibleIds.length;
+        selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleIds.length;
+      }
+    });
 
     const updateSelectionUi = () => {
       const count = adminAssets.selected.size;
@@ -4830,9 +4975,12 @@
       };
     };
 
-    const applyCellSelectionClasses = () => {
+    const applyCellSelectionClasses = (skipEnsure) => {
+      if (adminSelEls.length) {
+        for (let i = 0; i < adminSelEls.length; i += 1) adminSelEls[i].classList.remove('is-sel', 'is-sel-anchor');
+        adminSelEls.length = 0;
+      }
       const rect = getSelRect();
-      adminSheetBody.querySelectorAll('td').forEach((td) => td.classList.remove('is-sel', 'is-sel-anchor'));
       if (!rect) { updateGridStatus(); return; }
       for (let r = rect.r1; r <= rect.r2; r += 1) {
         const id = rect.ids[r];
@@ -4843,17 +4991,27 @@
           if (!td) continue;
           td.classList.add('is-sel');
           if (id === adminAssets.cellSel.f.id && rect.keys[c] === adminAssets.cellSel.f.key) td.classList.add('is-sel-anchor');
+          adminSelEls.push(td);
         }
       }
       updateGridStatus();
-      ensureCellVisible();
+      if (!skipEnsure) ensureCellVisible();
     };
 
     const ensureCellVisible = () => {
       const rect = getSelRect();
       if (!rect) return;
       const sel = adminAssets.cellSel.f;
-      const tr = adminSheetBody.querySelector('tr[data-asset="' + CSS.escape(sel.id) + '"]');
+      let tr = adminSheetBody.querySelector('tr[data-asset="' + CSS.escape(sel.id) + '"]');
+      if (!tr && adminVirtual) {
+        const idx = rect.ids.indexOf(sel.id);
+        if (idx >= 0) {
+          const rowH = adminVirtual.rowH || 40;
+          adminSheetScroll.scrollTop = Math.max(0, idx * rowH - Math.floor((adminSheetScroll.clientHeight || 600) / 2 / rowH) * rowH);
+          renderAdminWindow();
+          tr = adminSheetBody.querySelector('tr[data-asset="' + CSS.escape(sel.id) + '"]');
+        }
+      }
       if (!tr) return;
       const td = tr.querySelector('td[data-adm-edit="' + sel.key + '"]');
       if (!td) return;
@@ -5828,9 +5986,14 @@
     window.addEventListener('resize', () => { if (adminFilterCtx) closeAdminFilterPanel(false); });
     adminSheetScroll.addEventListener('scroll', () => { if (adminFilterCtx) closeAdminFilterPanel(false); }, { passive: true });
 
+    let adminQueryTimer = null;
     adminAssetQuery.addEventListener('input', () => {
-      adminAssets.query = adminAssetQuery.value.trim().toLowerCase();
-      renderAdminSheet();
+      clearTimeout(adminQueryTimer);
+      adminQueryTimer = setTimeout(() => {
+        adminAssets.query = adminAssetQuery.value.trim().toLowerCase();
+        adminListCache = null;
+        renderAdminSheet();
+      }, 120);
     });
 
     /* ---------- Add rows & columns (Feishu Bitable-like) ---------- */
