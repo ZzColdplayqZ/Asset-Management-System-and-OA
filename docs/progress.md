@@ -141,3 +141,7 @@
 - 修改后使用 Chrome（Playwright + 本机 Chrome `executablePath`）实测关键交互，再清理 `diagrams/` 下的临时测试脚本与截图。
 - 发现用户交互缺陷时先复现根因，再用最小补丁修复。
 - 每次重要改动后询问是否提交并推送（GitHub 直连偶发失败，用 `git -c http.version=HTTP/1.1 push` 重试）。
+
+## 7. 版本号约定
+
+- 管理员控制台右上角显示当前版本（`prototype/admin.html` 中 `#app-version`，编辑页眉里的版本徽标文本即可）：2026-12-18 起为 **v1.01**（原 v1.00），之后每次更新版本号 +0.01。
