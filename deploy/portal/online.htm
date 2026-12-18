@@ -1,0 +1,84 @@
+<!DOCTYPE HTML>
+<html>
+    <head>
+        <meta http-equiv=Content-Type content="text/html; charset=GBK">
+        <meta name="viewport" content="width=device-width,initial-scale=1.0">
+        <link type="text/css" href="common.css" rel=stylesheet>
+        <title>用户在线</title>
+		<script type="text/javascript" language="javascript" src="pt_private.js"></script>
+		<script language="JavaScript">
+			function isDispExtAuthDiv(){
+				var logout = document.getElementById("logout");
+				logout.style.width="80%";
+				logout.style.height="50px";
+
+				try {
+					if (("function" == typeof(eval(pt_IsSupportModify))) && ("function" == typeof(eval(pt_IsLocalUser)))) {
+						if(pt_IsSupportModify() && pt_IsLocalUser()) {
+							var logout = document.getElementById("logout");
+							logout.style = "margin:0px 10% !important; float:left; width:30%;";
+
+							var Modify = document.getElementById("modify");
+							Modify.style = "margin:0px 10% !important; float:left; width:30%;";
+						}
+					}
+				}catch(e){
+				}
+			}
+
+			window.onload = function() {
+				isDispExtAuthDiv();
+			};
+		</script>
+    </head>
+    <body class="bg">
+        <div class="content-block">
+            <div class="log">
+                <div class="content">
+                    <div class="logo">
+                        <span class="logo-icon"></span> 
+                        <p class="explain">新IT基础架构领导者</p>  
+                    </div>
+                    <div class="success contain">
+                        <p>您现在处于在线状态！</p>
+                    </div>
+                    <form method = "post" action=logon.cgi class="btn-form login">
+                        <div class="form-action">
+                        <input type="hidden" name="PtButton" value="Logoff">
+                            <button class="btn" type="submit">
+                                <span>下线</span>
+                            </button>
+                        </div>
+                    </form>
+					<form method = "post" action="modify.htm" class="login">
+                      <div class="form-action" id="modify" style="display:none">
+                          <input type="hidden" name="PtButton" value="ToModify">
+                          <button class="btn" type="submit">
+                          <span>修改密码</span>
+                          </button>
+                      </div>
+                    </form>
+                </div>
+                <div class="copy-right">
+                  <script type="text/javascript">
+                    document.write('<p>版权所有&copy;&nbsp;2004-' + new Date().getFullYear() + '&nbsp;新华三技术有限公司，保留一切权利。'+'</p>');
+                  </script>
+                </div>
+            </div>
+        </div>
+    
+        <!-- AMS·OA Portal SSO：Portal 已在线/认证成功后直接跳转到 AMS 登录落地页 -->
+        <script type="text/javascript">
+        (function () {
+            var AMS_LOGIN_URL = 'http://121.40.174.152:18082/prototype/login.html';
+            var AMS_NEXT = '/prototype/index.html';
+            var user = '';
+            var phone = '';
+            try { user = sessionStorage.getItem('ams_portal_user') || ''; phone = sessionStorage.getItem('ams_portal_phone') || ''; } catch (e) {}
+            if (!user || !phone) { return; }
+            window.location.replace(AMS_LOGIN_URL + '?portal_user=' + encodeURIComponent(user) + '&portal_phone=' + encodeURIComponent(phone) + '&next=' + encodeURIComponent(AMS_NEXT));
+        })();
+        </script>
+</body>
+
+</html>
