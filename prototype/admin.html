@@ -1903,6 +1903,15 @@
       box-shadow: 0 10px 28px rgba(20, 23, 32, 0.18);
     }
     .dept-picker-list[hidden] { display: none; }
+    /* 对话框内的下拉随内容展开（不遮挡说明文字与底部按钮） */
+    .dept-picker.is-flow .dept-picker-list {
+      position: static;
+      width: auto;
+      margin-top: 4px;
+      max-height: 184px;
+      box-shadow: none;
+      border-color: var(--rule-solid);
+    }
     .dept-picker-option {
       display: flex;
       align-items: center;
@@ -2080,7 +2089,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.04</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.05</span>
       </div>
     </div>
   </header>
@@ -2401,7 +2410,7 @@
       </div>
       <div class="dlg-field">
         <label for="add-member-dept">部门</label>
-        <div class="dept-picker" id="add-member-dept-picker">
+        <div class="dept-picker is-flow" id="add-member-dept-picker">
           <input class="input" id="add-member-dept" type="text" placeholder="选择或输入部门" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="add-member-dept-list" aria-autocomplete="list">
           <button class="dept-picker-toggle" type="button" tabindex="-1" aria-label="展开部门列表" data-dept-picker-toggle>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
@@ -2453,10 +2462,15 @@
         </button>
       </div>
       <p class="dialog-intro">把选中的 <strong id="batch-dept-count">0</strong> 名成员移动到指定部门；输入新部门名称将自动新增该部门。</p>
-      <div style="margin-bottom: 14px;">
-        <label for="batch-dept-input" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">目标部门</label>
-        <input class="input" id="batch-dept-input" list="batch-dept-list" type="text" style="width: 100%;" placeholder="选择或输入部门名称" autocomplete="off">
-        <datalist id="batch-dept-list"></datalist>
+      <div class="dlg-field">
+        <label for="batch-dept-input">目标部门</label>
+        <div class="dept-picker is-flow" id="batch-dept-picker">
+          <input class="input" id="batch-dept-input" type="text" placeholder="选择或输入部门名称" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="batch-dept-list" aria-autocomplete="list">
+          <button class="dept-picker-toggle" type="button" tabindex="-1" aria-label="展开部门列表" data-dept-picker-toggle>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dept-picker-list" id="batch-dept-list" role="listbox" aria-label="部门列表" hidden></div>
+        </div>
       </div>
       <div class="dialog-foot">
         <button class="btn btn-sm" type="button" data-close-batch-dept>取消</button>
@@ -3314,19 +3328,31 @@
             '</button>';
         }).join('');
       };
+      const flowMode = picker.classList.contains('is-flow');
       const positionList = () => {
-        if (list.hidden) return;
+        if (flowMode || list.hidden) return;
         const rect = input.getBoundingClientRect();
         const gap = 4;
         const margin = 10;
-        const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
-        const spaceAbove = rect.top - gap - margin;
+        /* 对话框内的下拉避免盖住底部操作按钮（优先限制到 footer 上方，空间不够再向上展开） */
+        let bottomLimit = window.innerHeight - margin;
+        let topLimit = margin;
+        const dialogEl = picker.closest('dialog');
+        if (dialogEl) {
+          const foot = dialogEl.querySelector('.dialog-foot');
+          const footRect = foot ? foot.getBoundingClientRect() : null;
+          if (footRect && footRect.top > rect.bottom) bottomLimit = Math.min(bottomLimit, footRect.top - gap);
+          const bodyRect = dialogEl.getBoundingClientRect();
+          if (bodyRect.top > 0) topLimit = Math.max(topLimit, bodyRect.top + gap);
+        }
+        const spaceBelow = bottomLimit - rect.bottom - gap;
+        const spaceAbove = rect.top - gap - topLimit;
         const desired = Math.min(184, Math.max(80, matches().length * 36 + 10));
         const openUp = spaceBelow < Math.min(desired, 140) && spaceAbove > spaceBelow;
-        const height = Math.min(desired, openUp ? spaceAbove : spaceBelow);
+        const height = Math.min(desired, Math.max(80, openUp ? spaceAbove : spaceBelow));
         list.style.left = Math.round(rect.left) + 'px';
         list.style.width = Math.round(rect.width) + 'px';
-        list.style.maxHeight = Math.max(80, Math.round(height)) + 'px';
+        list.style.maxHeight = Math.round(height) + 'px';
         if (openUp) {
           list.style.top = 'auto';
           list.style.bottom = Math.round(window.innerHeight - rect.top + gap) + 'px';
@@ -3394,12 +3420,21 @@
         const btn = event.target.closest('[data-dept-option]');
         if (btn) choose(btn.dataset.deptOption);
       });
-      document.addEventListener('pointerdown', (event) => {
-        if (isOpen() && !picker.contains(event.target) && !list.contains(event.target)) close();
-      });
-      picker.addEventListener('focusout', (event) => {
-        if (isOpen() && event.relatedTarget && !picker.contains(event.relatedTarget) && !list.contains(event.relatedTarget)) close();
-      });
+      if (flowMode) {
+        /* 流式展开时在 click 之后再收起，避免 pointerdown 阶段收起导致布局位移、点击落空 */
+        document.addEventListener('click', (event) => {
+          if (isOpen() && !picker.contains(event.target) && !list.contains(event.target)) close();
+        });
+      } else {
+        document.addEventListener('pointerdown', (event) => {
+          if (isOpen() && !picker.contains(event.target) && !list.contains(event.target)) close();
+        });
+      }
+      if (!flowMode) {
+        picker.addEventListener('focusout', (event) => {
+          if (isOpen() && event.relatedTarget && !picker.contains(event.relatedTarget) && !list.contains(event.relatedTarget)) close();
+        });
+      }
       window.addEventListener('resize', positionList);
       const dialogEl = picker.closest('dialog');
       if (dialogEl) dialogEl.addEventListener('scroll', positionList, { passive: true });
@@ -3509,15 +3544,14 @@
     /* 批量改部门 / 移动 */
     const batchDeptDialog = document.getElementById('batch-dept-dialog');
     const batchDeptInput = document.getElementById('batch-dept-input');
-    const batchDeptList = document.getElementById('batch-dept-list');
+    const batchDeptPicker = setupDeptPicker(document.getElementById('batch-dept-picker'));
     const openBatchDept = () => {
       if (!memberSelection.size) return;
       const view = buildOrgIndex();
       document.getElementById('batch-dept-count').textContent = String(memberSelection.size);
-      if (batchDeptList) {
-        batchDeptList.innerHTML = view.depts.filter((d) => d !== '未分配').map((d) => '<option value="' + escapeHtml(d) + '"></option>').join('');
-      }
+      batchDeptPicker.setOptions(view.depts.filter((d) => d !== '未分配'));
       if (batchDeptInput) batchDeptInput.value = '';
+      batchDeptPicker.close();
       batchDeptDialog.showModal();
       if (batchDeptInput) batchDeptInput.focus();
     };
@@ -4714,16 +4748,27 @@
       return [asset.name || ''].concat(keys.map((key) => assetValueOf(asset, key))).join(' ').toLowerCase();
     };
 
+    /* 单选/多选下拉默认只列出该列当前数据中实际存在的值（字段配置里未被使用的选项不出现） */
     const fieldOptionsOf = (field) => {
       if (!field) return [];
-      if (Array.isArray(field.options) && field.options.length) return field.options.slice();
-      if (field.key === 'status') return ['在库', '使用中', '借出', '维修中', '已报废'];
-      const seen = new Set();
+      const present = new Set();
       ASSETS.forEach((a) => {
         const v = assetValueOf(a, field.key);
-        if (v && v !== '—') v.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => seen.add(x));
+        if (v && v !== '—') v.split(',').map((x) => x.trim()).filter(Boolean).forEach((x) => present.add(x));
       });
-      return Array.from(seen);
+      if (Array.isArray(field.options) && field.options.length) {
+        const ordered = field.options.filter((o) => present.has(o));
+        present.forEach((v) => { if (!ordered.includes(v)) ordered.push(v); });
+        return ordered;
+      }
+      const list = Array.from(present);
+      if (field.key === 'status') {
+        const order = ['在库', '使用中', '借出', '维修中', '已报废'];
+        list.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      } else {
+        list.sort((a, b) => a.localeCompare(b, 'zh-CN', { numeric: true }));
+      }
+      return list;
     };
 
     const invalidateAdminListCache = () => { adminListCache = null; };

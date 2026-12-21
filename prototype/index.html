@@ -327,8 +327,8 @@
     /* ---------- Card grid ---------- */
     .dashboard {
       display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
       gap: 20px;
       align-items: stretch;
       flex: 1 1 auto;
@@ -1029,7 +1029,7 @@
 
     <div class="dashboard">
       <!-- ============ 1. 已申请使用设备 ============ -->
-      <section class="card span-7" aria-labelledby="devices-title">
+      <section class="card" aria-labelledby="devices-title">
         <div class="card-head">
           <div>
             <h2 id="devices-title">已申请使用设备</h2>
@@ -1087,56 +1087,8 @@
         </div>
       </section>
 
-      <!-- ============ 3. OA 入口 ============ -->
-      <section class="card span-5" aria-labelledby="oa-entry-title">
-        <div class="card-head">
-          <div>
-            <h2 id="oa-entry-title">OA 入口</h2>
-          </div>
-          <span class="card-meta">选择类型直接发起</span>
-        </div>
-
-        <div class="oa-tiles">
-          <button class="oa-tile" type="button" data-open-oa="资产借用">
-            <span class="oa-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11M8 10l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            </span>
-            <span class="oa-tile-name">资产借用</span>
-            <span class="oa-tile-desc">笔记本、测试机等设备借用</span>
-          </button>
-          <button class="oa-tile" type="button" data-open-oa="资产归还">
-            <span class="oa-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v5"/></svg>
-            </span>
-            <span class="oa-tile-name">资产归还</span>
-            <span class="oa-tile-desc">预约归还并完成验收</span>
-          </button>
-          <button class="oa-tile" type="button" data-open-oa="权限申请">
-            <span class="oa-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
-            </span>
-            <span class="oa-tile-name">权限申请</span>
-            <span class="oa-tile-desc">软件、门禁、Windows 域权限</span>
-          </button>
-          <button class="oa-tile" type="button" data-open-oa="数据查询">
-            <span class="oa-tile-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v6c0 1.7 3.1 3 7 3s7-1.3 7-3V5"/><path d="M5 11v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>
-            </span>
-            <span class="oa-tile-name">数据查询</span>
-            <span class="oa-tile-desc">门禁数据、监控等脱敏查询</span>
-          </button>
-        </div>
-
-        <div class="oa-note">
-          <span>流程与表单由管理员在 <span class="mono">OA 设计器</span> 中自定义</span>
-          <a class="card-link" href="#oa-tickets">查看我发起的 OA 单
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-        </div>
-      </section>
-
       <!-- ============ 2. OA 单进度 ============ -->
-      <section class="card span-7" id="oa-tickets" aria-labelledby="oa-progress-title">
+      <section class="card" id="oa-tickets" aria-labelledby="oa-progress-title">
         <div class="card-head">
           <div>
             <h2 id="oa-progress-title">OA 单进度</h2>
@@ -1355,92 +1307,6 @@
         </div>
       </section>
 
-      <!-- ============ 4. 资产检索入口 ============ -->
-      <section class="card span-5" id="asset-search" aria-labelledby="asset-search-title">
-        <div class="card-head">
-          <div>
-            <h2 id="asset-search-title">资产检索入口</h2>
-          </div>
-          <a class="card-link" href="assets.html">全部资产
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-        </div>
-
-        <search>
-          <div class="search-field">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-            <label class="visually-hidden" for="asset-query">搜索资产</label>
-            <input class="search-input" id="asset-query" type="search" name="q" placeholder="搜索资产编号、名称、分类或使用人" autocomplete="off">
-          </div>
-          <div class="chip-row" role="group" aria-label="按分类筛选资产">
-            <button class="chip" type="button" data-asset-cat="all" aria-pressed="true">全部</button>
-            <button class="chip" type="button" data-asset-cat="笔记本" aria-pressed="false">笔记本</button>
-            <button class="chip" type="button" data-asset-cat="显示器" aria-pressed="false">显示器</button>
-            <button class="chip" type="button" data-asset-cat="测试机" aria-pressed="false">测试机</button>
-            <button class="chip" type="button" data-asset-cat="门禁卡" aria-pressed="false">门禁卡</button>
-          </div>
-        </search>
-
-        <ul class="asset-list" id="asset-list" aria-live="polite">
-          <li class="asset" data-cat="笔记本" data-search="ams-lt-0042 thinkpad x1 carbon gen 12 笔记本 周子健 3f-b12 使用中">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span>
-            <div>
-              <p class="asset-name">ThinkPad X1 Carbon Gen 12</p>
-              <p class="asset-meta"><span class="mono">AMS-LT-0042</span> · 笔记本 · 使用人 周子健</p>
-            </div>
-            <span class="pill pill-ok">使用中</span>
-          </li>
-          <li class="asset" data-cat="笔记本" data-search="ams-lt-0087 macbook pro 14 m3 笔记本 在库 a-01 在库">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg></span>
-            <div>
-              <p class="asset-name">MacBook Pro 14 · M3</p>
-              <p class="asset-meta"><span class="mono">AMS-LT-0087</span> · 笔记本 · 库房 A-01</p>
-            </div>
-            <span class="pill">在库</span>
-          </li>
-          <li class="asset" data-cat="显示器" data-search="ams-mn-0118 dell u2723qe 27 英寸 显示器 周子健 3f-b12 使用中">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></span>
-            <div>
-              <p class="asset-name">Dell U2723QE 27 英寸显示器</p>
-              <p class="asset-meta"><span class="mono">AMS-MN-0118</span> · 显示器 · 使用人 周子健</p>
-            </div>
-            <span class="pill pill-ok">使用中</span>
-          </li>
-          <li class="asset" data-cat="测试机" data-search="ams-ts-0007 ipad pro 11 测试机 周子健 3f-b12 借出">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
-            <div>
-              <p class="asset-name">iPad Pro 11 英寸 · 测试机</p>
-              <p class="asset-meta"><span class="mono">AMS-TS-0007</span> · 测试机 · 借用人 周子健</p>
-            </div>
-            <span class="pill pill-accent">即将到期</span>
-          </li>
-          <li class="asset" data-cat="门禁卡" data-search="ams-bd-0023 研发区门禁卡 门禁卡 在库 库房 b-02">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg></span>
-            <div>
-              <p class="asset-name">研发区门禁卡</p>
-              <p class="asset-meta"><span class="mono">AMS-BD-0023</span> · 门禁卡 · 库房 B-02</p>
-            </div>
-            <span class="pill">在库</span>
-          </li>
-          <li class="asset" data-cat="测试机" data-search="ams-ts-0011 android 测试机 pixel 8 测试机 在库 库房 a-02">
-            <span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
-            <div>
-              <p class="asset-name">Android 测试机 · Pixel 8</p>
-              <p class="asset-meta"><span class="mono">AMS-TS-0011</span> · 测试机 · 库房 A-02</p>
-            </div>
-            <span class="pill">在库</span>
-          </li>
-        </ul>
-
-        <p class="search-empty" id="search-empty" hidden><strong>未找到匹配的资产</strong>试试资产编号、名称或使用人，例如 AMS-LT-0042。</p>
-
-        <div class="asset-foot">
-          <span id="asset-count">共 6 条 · 显示前 4 条</span>
-          <a class="card-link" href="assets.html">在资产检索中查看全部
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-        </div>
-      </section>
     </div>
   </main>
 
@@ -1827,81 +1693,8 @@
       });
     }
 
-    /* ---------- Asset search: query + category chips（优先由后端资产渲染） ---------- */
-    const assetInput = document.getElementById('asset-query');
-    const assetChips = Array.from(document.querySelectorAll('[data-asset-cat]'));
-    const assetCount = document.getElementById('asset-count');
-    const searchEmpty = document.getElementById('search-empty');
-    const assetListEl = document.getElementById('asset-list');
-    const MAX_VISIBLE = 4;
-    let activeCat = 'all';
-    const ASSET_PILL = { '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' };
-    const assetSvg = (type) => {
-      if (type === '显示器') return '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>';
-      if (type === '测试机' || type === '投影仪') return '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>';
-      if (type === '门禁卡') return '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>';
-      if (type === '网络设备') return '<rect x="2" y="4" width="20" height="7" rx="2"/><rect x="2" y="13" width="20" height="7" rx="2"/><path d="M6 7.5h.01M6 16.5h.01"/>';
-      return '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>';
-    };
-    /* 管理员把某字段值标为不可见时，员工端该值所在整行不显示（与员工资产检索页一致） */
-    const hiddenConfig = (__AMS_S && __AMS_S.config && __AMS_S.config.hiddenValues && typeof __AMS_S.config.hiddenValues === 'object') ? __AMS_S.config.hiddenValues : {};
-    const isAssetHiddenForEmployee = (a) => Object.keys(hiddenConfig).some((key) => {
-      const list = Array.isArray(hiddenConfig[key]) ? hiddenConfig[key] : [];
-      const v = (a[key] === undefined || a[key] === null || a[key] === '') ? '—' : String(a[key]);
-      return list.indexOf(v) >= 0;
-    });
-    /* 资产检索仅渲染当前匹配的前 MAX_VISIBLE 条（不再把全部资产一次性写进 DOM） */
-    let assetIndex = []; // { cat, search, html }
-    const renderAssetSearch = () => {
-      if (!assetsData || !assetListEl) return;
-      assetIndex = assetsData.filter((a) => !isAssetHiddenForEmployee(a)).map((a) => {
-        const status = a.status || '在库';
-        const pillCls = ASSET_PILL[status] || 'pill';
-        const owner = (a.user && a.user !== '—') ? ('使用人 ' + a.user) : String(a.note || a.team || '—').split(/[，,]/)[0];
-        const searchText = [a.id, a.name, a.type, a.status, a.user, a.team, owner, a.note].filter(Boolean).join(' ').toLowerCase();
-        return {
-          cat: a.type || '',
-          search: searchText,
-          html: '<li class="asset" data-cat="' + esc(a.type || '') + '" data-search="' + esc(searchText) + '">' +
-            '<span class="asset-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + assetSvg(a.type) + '</svg></span>' +
-            '<div>' +
-              '<p class="asset-name">' + esc(a.name || a.id) + '</p>' +
-              '<p class="asset-meta"><span class="mono">' + esc(a.id) + '</span> · ' + esc(a.type || '—') + ' · ' + esc(owner) + '</p>' +
-            '</div>' +
-            '<span class="' + esc(pillCls) + '">' + esc(status) + '</span>' +
-          '</li>'
-        };
-      });
-      applyAssetFilter();
-    };
-    const applyAssetFilter = () => {
-      if (!assetListEl) return;
-      const query = assetInput.value.trim().toLowerCase();
-      const matched = assetIndex.filter((item) => {
-        const catOk = activeCat === 'all' || item.cat === activeCat;
-        const queryOk = !query || item.search.includes(query);
-        return catOk && queryOk;
-      });
-      assetListEl.innerHTML = matched.slice(0, MAX_VISIBLE).map((item) => item.html).join('');
-      searchEmpty.hidden = matched.length !== 0;
-      if (matched.length === 0) {
-        assetCount.textContent = '共 0 条';
-      } else if (matched.length <= MAX_VISIBLE) {
-        assetCount.textContent = '共 ' + matched.length + ' 条';
-      } else {
-        assetCount.textContent = '共 ' + matched.length + ' 条 · 显示前 ' + MAX_VISIBLE + ' 条';
-      }
-    };
-    assetInput.addEventListener('input', applyAssetFilter);
-    assetChips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        activeCat = chip.dataset.assetCat;
-        assetChips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
-        applyAssetFilter();
-      });
-    });
-
     /* ---------- 已申请使用设备（后端资产中 使用人=当前用户 的资产） ---------- */
+    const ASSET_PILL = { '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' };
     const renderDevices = () => {
       if (!assetsData) return;
       const listEl = document.querySelector('.device-list');
@@ -1958,10 +1751,8 @@
       applyTicketFilter('active');
     }
     if (assetsData) {
-      renderAssetSearch();
       renderDevices();
     }
-    applyAssetFilter();
   })();
   </script>
 </body>
