@@ -694,46 +694,71 @@
     .role-empty { padding: 14px 6px; font-size: 12.5px; color: var(--soft); text-align: center; }
 
     /* Dialog: custom role + switch */
-    .role-switch {
+    .role-switch,
+    .dlg-field > label.role-switch {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 11px 12px;
+      gap: 12px;
+      margin: 0;
+      padding: 12px 13px;
       border: 1px solid var(--rule);
-      border-radius: 9px;
-      background: var(--surface-2);
+      border-radius: 10px;
+      background: var(--surface);
+      font-size: inherit;
+      font-weight: 400;
+      color: inherit;
       cursor: pointer;
-      transition: border-color .15s ease, background-color .15s ease;
+      transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
     }
-    .role-switch:hover { border-color: var(--rule-solid); }
-    .role-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .role-switch:hover { border-color: var(--muted); }
+    .role-switch:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+    .role-switch:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--accent-tint); }
+    .role-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
     .role-switch-track {
-      flex: none;
-      width: 36px;
-      height: 20px;
+      display: block;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 24px;
       margin-top: 1px;
       border-radius: 999px;
       background: var(--rule-solid);
       position: relative;
       transition: background-color .18s ease;
+      box-shadow: inset 0 1px 2px rgba(20, 23, 32, 0.12);
     }
     .role-switch-thumb {
       position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 16px;
-      height: 16px;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
       background: var(--surface);
-      box-shadow: 0 1px 3px rgba(20, 23, 32, 0.3);
+      box-shadow: 0 1px 4px rgba(20, 23, 32, 0.35);
       transition: transform .18s ease;
     }
     .role-switch input:checked + .role-switch-track { background: var(--accent); }
-    .role-switch input:checked + .role-switch-track .role-switch-thumb { transform: translateX(16px); }
-    .role-switch input:focus-visible + .role-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .role-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .role-switch-title { font-size: 13px; font-weight: 600; color: var(--ink); }
-    .role-switch-desc { font-size: 11.5px; color: var(--soft); line-height: 1.5; }
+    .role-switch input:checked + .role-switch-track .role-switch-thumb { transform: translateX(18px); }
+    .role-switch-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .role-switch-title { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--ink); }
+    .role-switch-state {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-solid);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--soft);
+      background: var(--surface);
+      line-height: 1.6;
+    }
+    .role-switch:has(input:checked) .role-switch-state { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+    .role-switch-state .state-on { display: none; }
+    .role-switch-state .state-off { display: inline; }
+    .role-switch:has(input:checked) .role-switch-state .state-on { display: inline; }
+    .role-switch:has(input:checked) .role-switch-state .state-off { display: none; }
+    .role-switch-desc { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
 
     /* Approver picker dialog */
     .approver-dialog-body { padding: 24px 26px 20px; }
@@ -2483,7 +2508,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.11</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.12</span>
       </div>
     </div>
   </header>
@@ -2832,8 +2857,8 @@
           <input type="checkbox" id="custom-role-cross-org">
           <span class="role-switch-track" aria-hidden="true"><span class="role-switch-thumb"></span></span>
           <span class="role-switch-text">
-            <span class="role-switch-title">跨组织审批</span>
-            <span class="role-switch-desc">开启后：该角色可收到所有组织的审批流程；关闭则只接收本组织（申请人所在部门）的审批。</span>
+            <span class="role-switch-title">跨组织审批 <span class="role-switch-state"><span class="state-off">未开启</span><span class="state-on">已开启</span></span></span>
+            <span class="role-switch-desc">开启后：该角色可收到所有组织的审批流程；关闭则只接收本组织（申请人所在部门）的审批，所在组织无该角色时自动跳过该节点。</span>
           </span>
         </label>
       </div>
@@ -2864,6 +2889,30 @@
         <span class="spacer"></span>
         <button class="btn btn-sm" type="button" data-close-approver>取消</button>
         <button class="btn btn-sm btn-primary" type="button" id="approver-picker-ok">确定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 选择部门对话框 -->
+  <dialog class="dialog" id="dept-picker-dialog" aria-labelledby="dept-picker-title" closedby="any">
+    <div class="dialog-body approver-dialog-body">
+      <div class="dialog-head">
+        <h2 id="dept-picker-title">选择部门</h2>
+        <button class="icon-btn" type="button" data-close-dept-picker aria-label="关闭选择部门">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="approver-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        <input id="dept-picker-search" type="search" placeholder="搜索部门名称…" autocomplete="off" aria-label="搜索部门">
+      </div>
+      <ul class="approver-list" id="dept-picker-list" role="listbox" aria-label="部门列表"></ul>
+      <p class="approver-empty" id="dept-picker-empty" hidden>没有匹配的部门</p>
+      <div class="dialog-foot approver-foot">
+        <span class="approver-count">已选 <strong id="dept-picker-count">0</strong> 个部门</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" data-close-dept-picker>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="dept-picker-ok">确定</button>
       </div>
     </div>
   </dialog>
@@ -4496,18 +4545,20 @@
       { value: 'not_empty', label: '不为空' }
     ];
     const NO_VALUE_OPS = ['empty', 'not_empty'];
+    /* 条件分支判断字段：仅员工属性字段（左侧下拉只列这些）+ 表单设计中已有的字段（右侧追加） */
     const FLOW_FIELD_BUILTINS = [
-      { value: 'assetCost', label: '设备成本' },
-      { value: 'assetType', label: '设备类型' },
-      { value: 'assetTeam', label: '归属团队' },
-      { value: 'assetStatus', label: '使用状态' },
-      { value: 'subject', label: '申请说明' },
-      { value: 'type', label: '申请类型' },
-      { value: 'asset', label: '关联资产编号' },
-      { value: 'date', label: '期望日期' },
+      { value: 'applicantName', label: '申请人' },
       { value: 'applicantDept', label: '申请人部门' },
-      { value: 'applicantName', label: '申请人' }
+      { value: 'applicantTitle', label: '申请人岗位' },
+      { value: 'type', label: '申请类型' },
+      { value: 'subject', label: '申请说明' },
+      { value: 'date', label: '期望日期' }
     ];
+    const FLOW_FIELD_LABEL_MAP = {
+      applicantName: '申请人', applicantDept: '申请人部门', applicantTitle: '申请人岗位',
+      type: '申请类型', subject: '申请说明', date: '期望日期',
+      assetCost: '设备成本', assetType: '设备类型', assetTeam: '归属团队', assetStatus: '使用状态', asset: '关联资产编号'
+    };
     const NODE_META = {
       approval: { kind: '审批节点', cls: 'is-approval' },
       condition: { kind: '条件分支', cls: 'is-condition' },
@@ -4619,7 +4670,7 @@
       condition: () => ({
         id: newFlowId(), type: 'condition', title: '条件分支',
         branches: [
-          { id: newFlowId('b'), label: '满足条件', field: 'assetCost', op: 'gt', value: '5000', isDefault: false, nodes: [] },
+          { id: newFlowId('b'), label: '满足条件', field: 'subject', op: 'contains', value: '', isDefault: false, nodes: [] },
           { id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }
         ]
       }),
@@ -4998,7 +5049,8 @@
         if (f && f.name) opts.push({ value: 'field:' + f.name, label: '表单字段：' + f.name });
       });
       if (current && !opts.some((o) => o.value === current)) {
-        opts.push({ value: current, label: current.indexOf('field:') === 0 ? ('表单字段：' + current.slice(6)) : current });
+        const label = current.indexOf('field:') === 0 ? ('表单字段：' + current.slice(6)) : (FLOW_FIELD_LABEL_MAP[current] || current);
+        opts.push({ value: current, label: label });
       }
       return opts;
     };
@@ -5006,13 +5058,15 @@
     const flowDeptOptions = () => {
       const seen = new Set();
       const list = [];
-      MEMBERS.forEach((m) => {
-        const d = String(m.dept || '').trim();
-        if (d && d !== '未分配' && !seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); list.push(d); }
-      });
-      ORG_DEPTS.forEach((d) => {
-        if (d && !seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); list.push(d); }
-      });
+      const add = (raw) => {
+        const d = String(raw === undefined || raw === null ? '' : raw).trim();
+        if (!d || d === '未分配' || seen.has(d) || ORG_HIDDEN_DEPTS.indexOf(d) >= 0) return;
+        seen.add(d);
+        list.push(d);
+      };
+      try { buildOrgIndex().depts.forEach(add); } catch (e) {}
+      ORG_DEPTS.forEach(add);
+      MEMBERS.forEach((m) => add(m.dept));
       return list;
     };
     const flowOptionField = (tpl, fieldKey) => {
@@ -5038,7 +5092,7 @@
       if (br.isDefault) return '默认分支';
       if (!br.field) return '未配置条件';
       const f = FLOW_FIELD_BUILTINS.find((x) => x.value === br.field);
-      const fname = f ? f.label : (br.field.indexOf('field:') === 0 ? br.field.slice(6) : br.field);
+      const fname = f ? f.label : (br.field.indexOf('field:') === 0 ? br.field.slice(6) : (FLOW_FIELD_LABEL_MAP[br.field] || br.field));
       const op = FLOW_OPS.find((x) => x.value === br.op);
       const opLabel = op ? op.label : br.op;
       if (NO_VALUE_OPS.includes(br.op)) return fname + ' ' + opLabel;
@@ -5109,18 +5163,21 @@
         const type = node.approverType || 'deptLeader';
         let typeCfg = '';
         if (type === 'deptAll') {
-          const opts = flowDeptOptions();
-          const picked = new Set(node.departments || []);
-          picked.forEach((d) => { if (opts.indexOf(d) < 0) opts.push(d); });
-          const chips = opts.map((d) => '<label class="dept-chip"><input type="checkbox" data-fi-dept="' + escapeHtml(d) + '"' + (picked.has(d) ? ' checked' : '') + '><span>' + escapeHtml(d) + '</span></label>').join('');
-          typeCfg = '<div class="fi-field"><span class="fi-label">指定部门（可多选，所选部门的全部在职成员）</span>' +
-            '<div class="dept-chips">' + (chips || '<span class="fi-hint">暂无部门</span>') + '</div></div>';
+          const picked = Array.isArray(node.departments) ? node.departments : [];
+          const pickedHtml = picked.length
+            ? '<div class="fi-approver-picked">' + picked.map((d) => '<span class="fi-picked-chip">' + escapeHtml(d) + '</span>').join('') + '</div>'
+            : '<span class="fi-hint">尚未选择部门，点击右侧按钮打开部门列表多选。</span>';
+          typeCfg = '<div class="fi-field"><span class="fi-label">指定部门所有人（可多选，所选部门的全部在职成员）</span>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<button class="btn btn-sm" type="button" id="open-dept-picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg>选择部门</button>' +
+              '<span class="fi-hint">已选 ' + picked.length + ' 个部门</span>' +
+            '</div>' + pickedHtml + '</div>';
         } else if (type === 'role') {
           const roleVal = node.roleValue || '管理员';
           const cross = roleCrossOrgOf(roleVal);
           typeCfg = '<div class="fi-field"><label for="fi-role">指定角色</label><select class="select" id="fi-role" data-fi-prop="roleValue">' +
             allRoleNames().map((r) => '<option value="' + escapeHtml(r) + '"' + (r === roleVal ? ' selected' : '') + '>' + escapeHtml(r) + '</option>').join('') + '</select>' +
-            '<span class="fi-hint">' + (cross ? '该角色可跨组织审批：所有组织的流程都会流转到该角色成员。' : '该角色仅本组织审批：只接收申请人所在部门的流程。') + '</span></div>';
+            '<span class="fi-hint">' + (cross ? '该角色可跨组织审批：所有组织的流程都会流转到该角色成员。' : '该角色仅本组织审批：只接收申请人所在部门的流程；申请人所在组织没有该角色成员时自动跳过该节点。') + '</span></div>';
         } else if (type === 'members') {
           const picked = Array.isArray(node.approvers) ? node.approvers : [];
           const pickedHtml = picked.length
@@ -5210,6 +5267,72 @@
       renderFlowInspector(tpl);
       if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
+
+    /* 选择部门对话框：顶部搜索栏 + 全部已有部门列表 + 多选（与选择审批人样式一致） */
+    const deptPickerDialog = document.getElementById('dept-picker-dialog');
+    const deptPickerSearchInput = document.getElementById('dept-picker-search');
+    const deptPickerListEl = document.getElementById('dept-picker-list');
+    const deptPickerEmptyEl = document.getElementById('dept-picker-empty');
+    const deptPickerCountEl = document.getElementById('dept-picker-count');
+    let deptPickerCtx = null;
+    const deptMemberCount = (name) => MEMBERS.filter((m) => String(m.dept || '').trim() === name && m.status !== '离职').length;
+    const renderDeptPickerList = () => {
+      if (!deptPickerCtx) return;
+      const q = String(deptPickerCtx.query || '').trim().toLowerCase();
+      const list = flowDeptOptions().filter((d) => (q ? d.toLowerCase().indexOf(q) >= 0 : true));
+      deptPickerCtx.all.forEach((d) => { if (list.indexOf(d) < 0 && (!q || d.toLowerCase().indexOf(q) >= 0)) list.push(d); });
+      deptPickerEmptyEl.hidden = list.length !== 0;
+      deptPickerListEl.innerHTML = list.map((d) => {
+        const selected = deptPickerCtx.selected.has(d);
+        const count = deptMemberCount(d);
+        const meta = count + ' 名在职成员' + (count === 0 ? ' · 无成员（流程中自动跳过）' : '');
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-dept-option="' + escapeHtml(d) + '" role="option" aria-selected="' + selected + '">' +
+          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + ' aria-label="选择部门 ' + escapeHtml(d) + '">' +
+          '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(d).slice(0, 1)) + '</span>' +
+          '<span class="approver-info"><span class="approver-name">' + escapeHtml(d) + '</span><span class="approver-meta">' + escapeHtml(meta) + '</span></span>' +
+        '</li>';
+      }).join('');
+      deptPickerCountEl.textContent = String(deptPickerCtx.selected.size);
+    };
+    const openDeptPicker = (node) => {
+      if (!deptPickerDialog) return;
+      const selected = new Set(Array.isArray(node.departments) ? node.departments : []);
+      deptPickerCtx = { node, selected, query: '', all: Array.from(selected) };
+      deptPickerSearchInput.value = '';
+      renderDeptPickerList();
+      deptPickerDialog.showModal();
+      setTimeout(() => deptPickerSearchInput.focus(), 30);
+    };
+    if (deptPickerDialog) {
+      deptPickerSearchInput.addEventListener('input', () => {
+        if (!deptPickerCtx) return;
+        deptPickerCtx.query = deptPickerSearchInput.value;
+        renderDeptPickerList();
+      });
+      deptPickerListEl.addEventListener('click', (event) => {
+        if (!deptPickerCtx) return;
+        const row = event.target.closest('[data-dept-option]');
+        if (!row) return;
+        const d = row.dataset.deptOption;
+        if (deptPickerCtx.selected.has(d)) deptPickerCtx.selected.delete(d);
+        else deptPickerCtx.selected.add(d);
+        renderDeptPickerList();
+      });
+      deptPickerDialog.querySelectorAll('[data-close-dept-picker]').forEach((btn) => btn.addEventListener('click', () => deptPickerDialog.close()));
+      document.getElementById('dept-picker-ok').addEventListener('click', () => {
+        if (!deptPickerCtx) { deptPickerDialog.close(); return; }
+        const { node, selected } = deptPickerCtx;
+        const ordered = [];
+        flowDeptOptions().forEach((d) => { if (selected.has(d)) ordered.push(d); });
+        selected.forEach((d) => { if (ordered.indexOf(d) < 0) ordered.push(d); });
+        node.departments = ordered;
+        deptPickerCtx = null;
+        deptPickerDialog.close();
+        const tpl = activeTpl();
+        if (tpl) renderFlowDesigner(tpl);
+      });
+      deptPickerDialog.addEventListener('close', () => { deptPickerCtx = null; });
+    }
 
     /* 选择审批人对话框：顶部搜索栏 + 全部成员列表 + 多选 */
     const approverDialog = document.getElementById('approver-picker-dialog');
@@ -5590,6 +5713,10 @@
       const node = ctx.node;
       if (event.target.closest('#open-approver-picker')) {
         openApproverPicker(node);
+        return;
+      }
+      if (event.target.closest('#open-dept-picker')) {
+        openDeptPicker(node);
         return;
       }
       const modeBtn = event.target.closest('[data-fi-mode]');

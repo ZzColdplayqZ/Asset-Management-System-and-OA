@@ -30,8 +30,8 @@ return array(
             ),
             'flow' => array('nodes' => array(
                 array('id' => 'ab-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
-                array('id' => 'ab-2', 'type' => 'condition', 'title' => '按设备成本分支', 'branches' => array(
-                    array('id' => 'ab-2-a', 'label' => '设备成本 > 5000', 'field' => 'assetCost', 'op' => 'gt', 'value' => '5000', 'isDefault' => false, 'nodes' => array(
+                array('id' => 'ab-2', 'type' => 'condition', 'title' => '按申请说明分支', 'branches' => array(
+                    array('id' => 'ab-2-a', 'label' => '申请说明包含「长期」', 'field' => 'subject', 'op' => 'contains', 'value' => '长期', 'isDefault' => false, 'nodes' => array(
                         array('id' => 'ab-2-a-1', 'type' => 'approval', 'title' => '财务负责人审批', 'approverType' => 'members', 'approvers' => array('王芳', '周子健'), 'mode' => 'all'),
                     )),
                     array('id' => 'ab-2-b', 'label' => '其他情况', 'isDefault' => true, 'nodes' => array()),

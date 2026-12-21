@@ -1051,7 +1051,8 @@ class Store
         }
         if ($type === 'role') {
             $role = isset($node['roleValue']) && $node['roleValue'] !== '' ? (string) $node['roleValue'] : '管理员';
-            // 自定义角色的「跨组织审批」开关：未勾选时该角色只接收本组织（申请人所在部门）的审批流
+            // 自定义角色的「跨组织审批」开关：未勾选时该角色只接收本组织（申请人所在部门）的审批流；
+            // 申请人所在组织没有该角色成员时返回空数组（流程运行时跳过该节点）
             $crossOrg = true;
             foreach ($customRoles as $cr) {
                 if (is_array($cr) && isset($cr['name']) && (string) $cr['name'] === $role) {
@@ -1059,27 +1060,30 @@ class Store
                     break;
                 }
             }
+            $inScope = function ($m) use ($role, $crossOrg, $dept) {
+                $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
+                if (!in_array($role, $roles, true)) {
+                    return false;
+                }
+                if (!$crossOrg) {
+                    if ($dept === '' || trim((string) (isset($m['dept']) ? $m['dept'] : '')) !== $dept) {
+                        return false;
+                    }
+                }
+                return true;
+            };
             $found = array();
             foreach ($active as $m) {
-                $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
-                if (!in_array($role, $roles, true) || $m['name'] === $applicant) {
-                    continue;
+                if ($m['name'] !== $applicant && $inScope($m)) {
+                    $found[] = $m['name'];
                 }
-                if (!$crossOrg && $dept !== '' && trim((string) (isset($m['dept']) ? $m['dept'] : '')) !== $dept) {
-                    continue;
-                }
-                $found[] = $m['name'];
             }
             if (count($found) === 0) {
+                // 仅剩申请人本人也具备该角色时才由申请人审批；非跨组织且本组织无其他成员时同样跳过
                 foreach ($active as $m) {
-                    $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
-                    if (!in_array($role, $roles, true)) {
-                        continue;
+                    if ($inScope($m)) {
+                        $found[] = $m['name'];
                     }
-                    if (!$crossOrg && $dept !== '' && trim((string) (isset($m['dept']) ? $m['dept'] : '')) !== $dept) {
-                        continue;
-                    }
-                    $found[] = $m['name'];
                 }
             }
             return $found;
@@ -1247,7 +1251,7 @@ class Store
                 );
                 if (count($approvers) === 0) {
                     $step['state'] = 'done';
-                    $step['note'] = '无匹配审批人，系统自动通过';
+                    $step['note'] = '无匹配审批人，系统自动跳过';
                     $step['auto'] = true;
                 }
                 $steps[] = $step;
