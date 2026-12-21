@@ -2142,7 +2142,7 @@
           <li>
             <button class="side-btn" type="button" data-panel="oa" aria-current="false">
               <span class="side-num">02</span>
-              <span class="side-label">OA配置</span>
+              <span class="side-label">审批配置</span>
               <span class="side-meta" id="side-meta-oa">4 模板</span>
             </button>
           </li>
@@ -2183,7 +2183,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.06</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.07</span>
       </div>
     </div>
   </header>
@@ -2269,21 +2269,21 @@
         </section>
 
         <!-- ================= 2. OA配置 ================= -->
-        <section class="panel" id="panel-oa" data-panel-panel="oa" aria-label="OA配置" hidden>
+        <section class="panel" id="panel-oa" data-panel-panel="oa" aria-label="审批配置" hidden>
           <div class="panel-grid">
             <div class="stack">
               <div class="card">
                 <div class="card-head">
                   <div>
                     <p class="eyebrow">Templates</p>
-                    <h2>OA 流程模板</h2>
+                    <h2>审批流程模板</h2>
                   </div>
                   <button class="btn btn-sm btn-primary" type="button" id="new-template">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                     新建模板
                   </button>
                 </div>
-                <div class="tpl-list" id="tpl-list" role="group" aria-label="OA 流程模板列表"></div>
+                <div class="tpl-list" id="tpl-list" role="group" aria-label="审批流程模板列表"></div>
               </div>
 
               <div class="card">
@@ -2315,7 +2315,7 @@
                 </div>
               </div>
 
-              <div class="designer-tabs" role="tablist" aria-label="OA 模板设计器">
+              <div class="designer-tabs" role="tablist" aria-label="审批模板设计器">
                 <button class="designer-tab" type="button" role="tab" id="tab-form" aria-selected="true" aria-controls="designer-form-panel" data-designer-tab="form">① 表单设计 <span class="tab-count" id="tab-form-count"></span></button>
                 <button class="designer-tab" type="button" role="tab" id="tab-flow" aria-selected="false" aria-controls="designer-flow-panel" data-designer-tab="flow">② 流程设计 <span class="tab-count" id="tab-flow-count"></span></button>
               </div>
@@ -2407,7 +2407,7 @@
                   </button>
                   <button class="btn btn-sm" type="button" id="open-oa-tpl-config">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-                    可申请 OA 模板
+                    可申请审批模板
                   </button>
                   <button class="btn btn-sm" type="button" id="import-asset-btn">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -2685,14 +2685,14 @@
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
-          <p class="eyebrow">Requestable OA templates</p>
-          <h2 id="oa-tpl-dialog-title">可申请 OA 模板</h2>
+          <p class="eyebrow">Requestable templates</p>
+          <h2 id="oa-tpl-dialog-title">可申请审批模板</h2>
         </div>
-        <button class="icon-btn" type="button" data-close-oa-tpl aria-label="关闭OA模板配置">
+        <button class="icon-btn" type="button" data-close-oa-tpl aria-label="关闭审批模板配置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <p class="dialog-intro">勾选的 OA 模板会出现在员工资产检索每行的「申请使用」按钮中，员工点击后可直接用该模板发起申请。</p>
+      <p class="dialog-intro">勾选的审批模板会出现在员工资产检索每行的「申请使用」按钮中，员工点击后可直接用该模板发起申请。</p>
       <ul class="check-grid" id="oa-tpl-options"></ul>
       <div class="check-grid" style="margin-top: 10px; grid-template-columns: 1fr auto;">
         <label class="visually-hidden" for="oa-tpl-new">新增模板名称</label>
@@ -3767,7 +3767,7 @@
         '张三,zhangsan,13800000001,研发中心',
         '李四,lisi,13800000002,行政部'
       ];
-      downloadTextFile('AMS_OA_成员导入模板.csv', '\uFEFF' + lines.join('\r\n') + '\r\n');
+      downloadTextFile('AMS_审批_成员导入模板.csv', '\uFEFF' + lines.join('\r\n') + '\r\n');
       showToast('已下载成员导入模板（姓名、拼音、手机号、部门）');
     });
 
@@ -7443,7 +7443,7 @@
         return '<li><label class="check-option">' +
           '<input type="checkbox" name="requestable-tpl" value="' + escapeHtml(name) + '"' + checked + '>' +
           '<span class="option-text">' + escapeHtml(name) + '</span>' +
-          (isPreset ? '<span class="option-tag">OA 模板</span>' : '<span class="option-tag">自定义</span>') +
+          (isPreset ? '<span class="option-tag">审批模板</span>' : '<span class="option-tag">自定义</span>') +
         '</label></li>';
       }).join('');
       oaTplCountEl.textContent = String(oaTplOptionsEl.querySelectorAll('input[name="requestable-tpl"]:checked').length);
@@ -7478,7 +7478,7 @@
       requestableTpls = selected;
       try { localStorage.setItem(OA_TPL_STORAGE_KEY, JSON.stringify(selected)); } catch (e) {}
       oaTplDialog.close();
-      showToast('已保存可申请 OA 模板：' + selected.length + ' 个');
+      showToast('已保存可申请审批模板：' + selected.length + ' 个');
     });
     window.addEventListener('storage', (event) => {
       if (event.key !== OA_TPL_STORAGE_KEY) return;

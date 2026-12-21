@@ -960,8 +960,8 @@
         </button>
       </div>
       <div class="req-asset" id="req-asset"></div>
-      <p class="req-tpls-label">选择 OA 模板</p>
-      <div class="req-tpls" id="req-tpls" role="radiogroup" aria-label="选择 OA 模板"></div>
+      <p class="req-tpls-label">选择审批模板</p>
+      <div class="req-tpls" id="req-tpls" role="radiogroup" aria-label="选择审批模板"></div>
       <div class="req-foot">
         <button class="btn btn-sm" type="button" data-close-req>取消</button>
         <button class="btn btn-sm btn-primary" type="submit">提交申请</button>
@@ -2087,7 +2087,7 @@
         ? tpls.map((name, i) =>
             '<label class="req-tpl"><input type="radio" name="req-tpl" value="' + escapeHtml(name) + '"' + (i === checkedIdx ? ' checked' : '') + '><span>' + escapeHtml(name) + '</span></label>'
           ).join('')
-        : '<p class="req-empty">管理员尚未配置可申请的 OA 模板。</p>';
+        : '<p class="req-empty">管理员尚未配置可申请的审批模板。</p>';
       reqDialog.showModal();
     }
     reqDialog.querySelectorAll('[data-close-req]').forEach((btn) => {
@@ -2096,7 +2096,7 @@
     reqForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const picked = reqForm.querySelector('input[name="req-tpl"]:checked');
-      if (!picked) { showToast('管理员尚未配置可申请的 OA 模板'); return; }
+      if (!picked) { showToast('管理员尚未配置可申请的审批模板'); return; }
       const asset = ASSETS.find((a) => a.id === reqAssetId);
       const tplName = picked.value;
       const assetLabel = asset ? asset.id : reqAssetId;
