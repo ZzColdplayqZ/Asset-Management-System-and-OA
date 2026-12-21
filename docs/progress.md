@@ -116,6 +116,9 @@
 - 已知限制：RBAC 只做到「已登录」校验，尚未按角色限制各写接口/页面面板；生产需保证后端可见客户端真实 IP（不能用 frp TCP 转发）；`deploy/portal/logonSuccess.htm` 的 `AMS_API` 需按环境修改；既有线上 `backend/config.php` 需补充 `portal_*` 配置（`auth_required` 默认已为 true）。
 - 管理员端页眉（2026-12-19，v1.03）：去掉左上角 `Admin console` 字样及其前的 `/` 分隔符，品牌 AMS·OA 后直接接 01–04 管理导航；资产台账所有列（含内置列）均支持右键「删除列」。
 - 员工端文案与组织管理 UI（2026-12-19，v1.04）：`index.html` 去掉页眉「工作台」及页面底部 `AMS·OA 用户主界面 · Portal 认证登录 / prototype / user-home` footer，移除各卡片与对话框英文小标题（User Home / My devices / OA entry / OA progress / Asset search / New OA request）；`assets.html` 移除 `Request to use` 小标题；「添加部门」按钮改为橙色主按钮带加号图标，点击弹出应用内对话框（`#add-dept-dialog`，输入名称后回车/点击添加，校验空名称/系统保留/重复）；「添加成员」对话框部门字段改为自定义下拉选择器（`.dept-picker`，可输入过滤、点击选项、↑↓ + 回车、Esc 关闭，也可直接输入新部门名）。
+- 审批模板改名与移除英文小标题（v1.10）：
+  - 模板名称改为可直接编辑的标题输入框 `#oa-tpl-name`（hover/focus 显示编辑态与铅笔图标；输入时校验非空与不重名，非法时标红且不写入；合法即实时更新模板列表并同步后端，同时更新「可申请审批模板」配置中的名称；失焦时非法输入回退并提示，Enter 确认、Esc 还原）。员工端「选择审批」同步显示新模板名。
+  - 删除所有卡片/对话框的英文 eyebrow 小标题：管理端 Departments / Members · Portal / Templates / Architecture / Template detail / Approval list 及 Role assignment、Add member、Batch move、Batch roles、Field visibility、Value visibility、Requestable templates、Column settings、Asset history、Asset detail、Member binding；登录页 Access required。员工端与资产检索此前已无 eyebrow。
 - 审批模板说明编辑与 UI 优化（v1.09）：管理端模板详情区「说明」改为可编辑输入框（同步列表与后端，员工端「选择审批」显示该说明）；分类改为自定义下拉（`.cat-picker`，按钮显示当前分类，菜单含已选勾选、预设/已有分类、底部「新建分类」输入，fixed 定位并自动避让视口边缘）；模板列表删除按钮改为悬停显现的圆角图标按钮，删除改为应用内确认对话框（`#tpl-delete-dialog`，含警告图标、模板名、取消/确认删除），不再使用浏览器原生 confirm；通用按钮/输入框/下拉补充 hover/active/focus-visible/disabled 与阴影过渡，新增 `.btn-danger-solid` 实心危险按钮；新建模板默认说明改为可编辑。
 - 审批模板分类与删除、选择审批对话框（v1.08）：
   - 模板分类：`oa_templates.category`（自动补列 + `backend/migrations/20261221_template_category.sql`），示例分类 资产（借用/归还）/ 权限 / 数据；管理端详情区可编辑分类（带已有分类建议），模板列表项显示分类标签；保存/发布/同步后端。
@@ -158,4 +161,4 @@
 
 ## 7. 版本号约定
 
-- 管理员控制台右上角显示当前版本（`prototype/admin.html` 中 `#app-version`，编辑页眉里的版本徽标文本即可）：2026-12-18 起为 **v1.01**（原 v1.00），之后每次更新版本号 +0.01；表格性能优化更新后为 **v1.02**，去掉 Admin console 与全列可删除更新后为 **v1.03**，员工端文案清理与组织 UI 优化后为 **v1.04**，文案「OA」改「审批」后为 **v1.07**，审批模板分类/删除与选择审批对话框后为 **v1.08**，模板说明编辑与按钮/下拉 UI 优化后为 **v1.09**（约定：后续任何按钮与下拉列表 UI 均需优化美化），首页两卡片上下布局、批量改部门下拉与选项按数据列表更新后为 **v1.05**，OA 节点式流程图与流程运行时实现后为 **v1.06**。
+- 管理员控制台右上角显示当前版本（`prototype/admin.html` 中 `#app-version`，编辑页眉里的版本徽标文本即可）：2026-12-18 起为 **v1.01**（原 v1.00），之后每次更新版本号 +0.01；表格性能优化更新后为 **v1.02**，去掉 Admin console 与全列可删除更新后为 **v1.03**，员工端文案清理与组织 UI 优化后为 **v1.04**，文案「OA」改「审批」后为 **v1.07**，审批模板分类/删除与选择审批对话框后为 **v1.08**，模板说明编辑与按钮/下拉 UI 优化后为 **v1.09**，模板改名与移除英文小标题后为 **v1.10**（约定：后续任何按钮与下拉列表 UI 均需优化美化），首页两卡片上下布局、批量改部门下拉与选项按数据列表更新后为 **v1.05**，OA 节点式流程图与流程运行时实现后为 **v1.06**。
