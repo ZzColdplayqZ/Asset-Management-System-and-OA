@@ -435,22 +435,28 @@
       padding: 8px 16px;
       border: 1px solid var(--rule-solid);
       border-radius: 8px;
-      background: transparent;
+      background: var(--surface);
       color: var(--ink);
       font-size: 13px;
       font-weight: 500;
       text-decoration: none;
       white-space: nowrap;
-      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .12s ease;
     }
-    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn:hover { border-color: var(--ink); background: var(--surface); box-shadow: 0 4px 12px rgba(20, 23, 32, 0.08); }
+    .btn:active { transform: translateY(1px); box-shadow: none; }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; transform: none; }
     .btn svg { width: 15px; height: 15px; flex: none; }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btn-primary:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 90%, #000); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 34%, transparent); }
     .btn-sm { min-height: 32px; padding: 4px 11px; font-size: 12px; border-radius: 7px; gap: 5px; }
     .btn-sm svg { width: 13px; height: 13px; }
-    .btn-danger { border-color: var(--accent); color: var(--accent); }
-    .btn-danger:hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .btn-danger { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); background: color-mix(in srgb, var(--accent-tint) 55%, var(--surface)); }
+    .btn-danger:hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 24%, transparent); }
+    .btn-danger-solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .btn-danger-solid:hover { background: color-mix(in srgb, var(--accent) 90%, #000); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 5px 16px color-mix(in srgb, var(--accent) 34%, transparent); }
 
     .pill {
       display: inline-flex;
@@ -500,9 +506,10 @@
       border-radius: 8px;
       background: var(--surface);
       font-size: 13.5px;
-      transition: border-color .15s ease;
+      transition: border-color .15s ease, box-shadow .15s ease;
     }
     .input:hover, .select:hover { border-color: var(--muted); }
+    .input:focus, .select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
     .input::placeholder { color: var(--soft); }
     .select {
       appearance: none;
@@ -512,7 +519,10 @@
       background-position: right 11px center;
       cursor: pointer;
       min-width: 124px;
+      font-weight: 500;
+      color: var(--ink);
     }
+    .select:hover { background-color: var(--surface-2); }
     .search-wrap { position: relative; flex: 1 1 220px; min-width: 180px; }
     .toolbar-row .select { flex: 0 1 148px; width: auto; min-width: 132px; }
     .search-wrap > svg {
@@ -672,47 +682,130 @@
     .tpl-desc { font-size: 12px; color: var(--soft); line-height: 1.5; }
     .tpl-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
     .tpl-item { position: relative; }
-    .tpl-item .tpl-btn { padding-right: 36px; }
+    .tpl-item .tpl-btn { padding-right: 42px; }
     .tpl-del-btn {
       position: absolute;
       top: 50%;
-      right: 8px;
+      right: 10px;
       transform: translateY(-50%);
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
       padding: 0;
-      border: 1px solid transparent;
-      border-radius: 6px;
-      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
       color: var(--soft);
-      font-size: 11px;
       line-height: 1;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+      opacity: 0;
+      transition: opacity .15s ease, border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
     }
-    .tpl-del-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .tpl-del-btn svg { width: 14px; height: 14px; }
+    .tpl-item:hover .tpl-del-btn, .tpl-item:focus-within .tpl-del-btn, .tpl-del-btn:focus-visible { opacity: 1; }
+    .tpl-del-btn:hover, .tpl-del-btn:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
+      outline: none;
+    }
 
     .oa-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; flex: none; }
+    .oa-detail-info { min-width: 0; flex: 1 1 300px; }
     .oa-detail-head h2 { font-size: 18px; font-weight: 600; line-height: 1.35; }
     .oa-detail-sub { font-size: 12px; color: var(--soft); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
     .oa-detail-sub .sep { color: var(--rule-solid); }
     .oa-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .tpl-cat-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-    .tpl-cat-label { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
-    .tpl-cat-input { width: 160px; height: 32px; font-size: 12.5px; }
+    .tpl-edit-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 10px; }
+    .tpl-edit-label { display: block; font-size: 11.5px; font-weight: 500; color: var(--muted); margin-bottom: 4px; white-space: nowrap; }
+    .tpl-desc-field { flex: 1 1 220px; min-width: 180px; max-width: 420px; }
+    .tpl-desc-input { height: 34px; font-size: 12.5px; border-radius: 8px; }
+    .tpl-desc-input:hover { border-color: var(--muted); }
+    .tpl-desc-input:focus { border-color: var(--ink); }
+
+    /* Category picker（自定义下拉） */
+    .cat-picker { position: relative; flex: none; }
+    .cat-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 128px;
+      height: 34px;
+      padding: 0 8px 0 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+    }
+    .cat-trigger:hover { border-color: var(--ink); }
+    .cat-trigger:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .cat-trigger[aria-expanded="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .cat-trigger-text { overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+    .cat-trigger-chevron { width: 14px; height: 14px; color: var(--soft); flex: none; transition: transform .15s ease; }
+    .cat-trigger[aria-expanded="true"] .cat-trigger-chevron { transform: rotate(180deg); color: var(--ink); }
+    .cat-menu {
+      position: fixed;
+      z-index: 130;
+      min-width: 168px;
+      max-width: 240px;
+      padding: 5px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 10px;
+      box-shadow: 0 14px 34px rgba(20, 23, 32, 0.2);
+      animation: popIn .12s ease;
+    }
+    .cat-menu[hidden] { display: none; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .cat-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color .12s ease;
+    }
+    .cat-option:hover, .cat-option:focus-visible { background: var(--surface-2); outline: none; }
+    .cat-option.is-selected { color: var(--accent); font-weight: 600; }
+    .cat-option svg { width: 14px; height: 14px; flex: none; }
+    .cat-menu-sep { height: 1px; margin: 5px 4px; background: var(--rule); }
+    .cat-new-row { display: flex; gap: 6px; padding: 4px; }
+    .cat-new-row .input { height: 30px; font-size: 12px; border-radius: 6px; min-width: 0; }
+    .cat-new-row .btn { flex: none; }
+
+    .confirm-box { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); margin-bottom: 4px; }
+    .confirm-icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-tint); color: var(--accent); }
+    .confirm-icon svg { width: 18px; height: 18px; }
+    .confirm-target { font-size: 13.5px; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; }
+    .confirm-hint { margin-top: 4px; font-size: 12px; color: var(--soft); line-height: 1.55; }
     .tpl-cat-tag {
       display: inline-flex;
       align-items: center;
       padding: 1px 7px;
       border: 1px solid var(--rule-solid);
-      border-radius: 4px;
+      border-radius: 999px;
       font-family: var(--font-sans);
       font-size: 10.5px;
       color: var(--muted);
       white-space: nowrap;
+      background: var(--surface-2);
     }
 
     .cfg-section + .cfg-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
@@ -2220,7 +2313,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.08</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.09</span>
       </div>
     </div>
   </header>
@@ -2341,20 +2434,35 @@
 
             <div class="card" id="oa-detail" aria-live="polite">
               <div class="oa-detail-head">
-                <div>
+                <div class="oa-detail-info">
                   <p class="eyebrow">Template detail</p>
                   <h2 id="oa-detail-name">—</h2>
                   <p class="oa-detail-sub" id="oa-detail-sub"></p>
-                  <div class="tpl-cat-row">
-                    <label class="tpl-cat-label" for="oa-tpl-category">分类</label>
-                    <input class="input tpl-cat-input" id="oa-tpl-category" list="oa-tpl-category-list" type="text" placeholder="如 资产 / 权限" autocomplete="off">
-                    <datalist id="oa-tpl-category-list"></datalist>
+                  <div class="tpl-edit-row">
+                    <div class="cat-picker" id="oa-tpl-category-picker">
+                      <span class="tpl-edit-label">分类</span>
+                      <button class="cat-trigger" type="button" id="oa-tpl-category" aria-haspopup="listbox" aria-expanded="false" aria-controls="oa-tpl-category-menu">
+                        <span class="cat-trigger-text" id="oa-tpl-category-text">未分类</span>
+                        <svg class="cat-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </button>
+                      <div class="cat-menu" id="oa-tpl-category-menu" role="listbox" aria-label="选择分类" hidden></div>
+                    </div>
+                    <div class="tpl-desc-field">
+                      <label class="tpl-edit-label" for="oa-tpl-desc">说明</label>
+                      <input class="input tpl-desc-input" id="oa-tpl-desc" type="text" maxlength="120" placeholder="填写模板说明（员工在「选择审批」中可见）" autocomplete="off">
+                    </div>
                   </div>
                 </div>
                 <div class="oa-actions">
-                  <button class="btn btn-sm" type="button" id="oa-save-draft">保存草稿</button>
+                  <button class="btn btn-sm" type="button" id="oa-save-draft">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></svg>
+                    保存草稿
+                  </button>
                   <button class="btn btn-sm btn-primary" type="button" id="oa-toggle-publish">发布模板</button>
-                  <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">删除模板</button>
+                  <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+                    删除模板
+                  </button>
                 </div>
               </div>
 
@@ -2588,6 +2696,31 @@
         <button class="btn btn-sm btn-primary" type="submit" id="add-dept-save">添加</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- 删除审批模板确认对话框 -->
+  <dialog class="dialog dialog-sm" id="tpl-delete-dialog" aria-labelledby="tpl-delete-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="tpl-delete-title">删除审批模板</h2>
+        <button class="icon-btn" type="button" data-close-tpl-delete aria-label="关闭删除模板">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="confirm-box">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        </span>
+        <div class="confirm-text">
+          <p class="confirm-target">确认删除审批流程模板「<strong id="tpl-delete-name">—</strong>」？</p>
+          <p class="confirm-hint">删除后员工「发起审批」时不再显示该模板，已发起的审批单不受影响。</p>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-tpl-delete>取消</button>
+        <button class="btn btn-sm btn-danger-solid" type="button" id="tpl-delete-confirm">确认删除</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- 批量修改部门 / 移动成员 -->
@@ -4186,8 +4319,14 @@
     const oaDetailEl = document.getElementById('oa-detail');
     const oaNameEl = document.getElementById('oa-detail-name');
     const oaSubEl = document.getElementById('oa-detail-sub');
-    const oaTplCategory = document.getElementById('oa-tpl-category');
-    const oaTplCategoryList = document.getElementById('oa-tpl-category-list');
+    const oaTplCategoryTrigger = document.getElementById('oa-tpl-category');
+    const oaTplCategoryText = document.getElementById('oa-tpl-category-text');
+    const oaTplCategoryMenu = document.getElementById('oa-tpl-category-menu');
+    const oaTplCategoryPicker = document.getElementById('oa-tpl-category-picker');
+    const oaTplDescInput = document.getElementById('oa-tpl-desc');
+    const tplDeleteDialog = document.getElementById('tpl-delete-dialog');
+    const tplDeleteName = document.getElementById('tpl-delete-name');
+    const tplDeleteConfirm = document.getElementById('tpl-delete-confirm');
     const oaDeleteTemplate = document.getElementById('oa-delete-template');
     const oaFieldList = document.getElementById('oa-field-list');
     const oaFlowCanvas = document.getElementById('oa-flow-canvas');
@@ -4236,29 +4375,128 @@
 
     const uploadIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 
+    const TPL_CAT_PRESETS = ['资产', '权限', '数据', '其他'];
+    const TPL_DEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
     const tplCategoryOf = (tpl) => (tpl && typeof tpl.category === 'string' && tpl.category.trim()) ? tpl.category.trim() : '未分类';
-    const renderTplCategoryOptions = () => {
-      if (!oaTplCategoryList) return;
+    const tplCategoryList = () => {
       const seen = new Set();
       const list = [];
       OA_TEMPLATES.forEach((tpl) => {
         const c = tplCategoryOf(tpl);
-        if (c && !seen.has(c)) { seen.add(c); list.push(c); }
+        if (c && c !== '未分类' && !seen.has(c)) { seen.add(c); list.push(c); }
       });
-      ['资产', '权限', '数据', '其他'].forEach((c) => { if (!seen.has(c)) { seen.add(c); list.push(c); } });
-      oaTplCategoryList.innerHTML = list.map((c) => '<option value="' + escapeHtml(c) + '"></option>').join('');
+      TPL_CAT_PRESETS.forEach((c) => { if (!seen.has(c)) { seen.add(c); list.push(c); } });
+      return list;
     };
 
+    /* 分类自定义下拉（fixed 定位，避免被卡片 overflow 裁剪） */
+    let tplCatMenuOpen = false;
+    const openTplCatMenu = () => {
+      if (!oaTplCategoryMenu || tplCatMenuOpen) return;
+      tplCatMenuOpen = true;
+      const tpl = activeTpl();
+      const current = tpl ? (tpl.category || '') : '';
+      const cats = tplCategoryList();
+      oaTplCategoryMenu.innerHTML = cats.map((c) =>
+        '<button class="cat-option' + (c === current ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + (c === current) + '" data-cat-option="' + escapeHtml(c) + '">' +
+          '<span>' + escapeHtml(c) + '</span>' +
+          (c === current ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : '') +
+        '</button>'
+      ).join('') +
+        '<div class="cat-menu-sep" role="separator"></div>' +
+        '<div class="cat-new-row">' +
+          '<input class="input" id="oa-tpl-category-new" type="text" maxlength="20" placeholder="新建分类…" autocomplete="off">' +
+          '<button class="btn btn-sm" type="button" id="oa-tpl-category-add">添加</button>' +
+        '</div>';
+      oaTplCategoryMenu.hidden = false;
+      oaTplCategoryTrigger.setAttribute('aria-expanded', 'true');
+      const rect = oaTplCategoryTrigger.getBoundingClientRect();
+      const menu = oaTplCategoryMenu;
+      const mw = menu.offsetWidth;
+      const mh = menu.offsetHeight;
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - mw - 10));
+      const openUp = rect.bottom + 6 + mh > window.innerHeight - 10 && rect.top - 6 - mh > 8;
+      menu.style.left = Math.round(left) + 'px';
+      menu.style.top = Math.round(Math.max(8, Math.min(openUp ? rect.top - mh - 6 : rect.bottom + 6, window.innerHeight - mh - 10))) + 'px';
+    };
+    const closeTplCatMenu = () => {
+      if (!oaTplCategoryMenu || !tplCatMenuOpen) return;
+      tplCatMenuOpen = false;
+      oaTplCategoryMenu.hidden = true;
+      oaTplCategoryTrigger.setAttribute('aria-expanded', 'false');
+    };
+    const setTplCategory = (value) => {
+      const tpl = activeTpl();
+      const cat = String(value || '').trim();
+      if (!tpl) return;
+      tpl.category = cat;
+      if (oaTplCategoryText) oaTplCategoryText.textContent = cat || '未分类';
+      renderTemplates();
+      closeTplCatMenu();
+    };
+    if (oaTplCategoryTrigger) {
+      oaTplCategoryTrigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (tplCatMenuOpen) closeTplCatMenu(); else openTplCatMenu();
+      });
+      oaTplCategoryTrigger.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openTplCatMenu();
+        }
+      });
+      oaTplCategoryMenu.addEventListener('mousedown', (event) => {
+        if (event.target.closest('.cat-new-row')) event.preventDefault();
+      });
+      oaTplCategoryMenu.addEventListener('click', (event) => {
+        const opt = event.target.closest('[data-cat-option]');
+        if (opt) { setTplCategory(opt.dataset.catOption); return; }
+        if (event.target.closest('#oa-tpl-category-add')) {
+          const input = document.getElementById('oa-tpl-category-new');
+          const name = input ? input.value.trim() : '';
+          if (!name) { showToast('请输入分类名称'); if (input) input.focus(); return; }
+          setTplCategory(name);
+          showToast('已选择分类「' + name + '」');
+        }
+      });
+      oaTplCategoryMenu.addEventListener('keydown', (event) => {
+        if (event.target && event.target.id === 'oa-tpl-category-new') {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            const name = event.target.value.trim();
+            if (!name) { showToast('请输入分类名称'); return; }
+            setTplCategory(name);
+            showToast('已选择分类「' + name + '」');
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            closeTplCatMenu();
+            oaTplCategoryTrigger.focus();
+          }
+        }
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!tplCatMenuOpen) return;
+        if (oaTplCategoryPicker.contains(event.target) || oaTplCategoryMenu.contains(event.target)) return;
+        closeTplCatMenu();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && tplCatMenuOpen) closeTplCatMenu();
+      });
+      window.addEventListener('resize', closeTplCatMenu);
+      document.addEventListener('scroll', (event) => {
+        if (tplCatMenuOpen && event.target !== oaTplCategoryMenu) closeTplCatMenu();
+      }, true);
+    }
+
     const renderTemplates = () => {
-      renderTplCategoryOptions();
       tplListEl.innerHTML = OA_TEMPLATES.map((tpl) =>
         '<div class="tpl-item">' +
           '<button class="tpl-btn" type="button" data-tpl="' + escapeHtml(tpl.id) + '" aria-pressed="' + (tpl.id === activeTplId ? 'true' : 'false') + '">' +
             '<span class="tpl-top"><span class="tpl-name">' + escapeHtml(tpl.name) + '</span>' + statusPillHtml(tpl.status) + '</span>' +
-            '<span class="tpl-desc">' + escapeHtml(tpl.desc) + '</span>' +
+            '<span class="tpl-desc">' + escapeHtml(tpl.desc || '') + '</span>' +
             '<span class="tpl-meta"><span class="tpl-cat-tag">' + escapeHtml(tplCategoryOf(tpl)) + '</span> ' + escapeHtml(tpl.version) + ' · 更新于 ' + escapeHtml(tpl.updated) + '</span>' +
           '</button>' +
-          '<button class="tpl-del-btn" type="button" data-tpl-del="' + escapeHtml(tpl.id) + '" title="删除模板" aria-label="删除模板 ' + escapeHtml(tpl.name) + '">✕</button>' +
+          '<button class="tpl-del-btn" type="button" data-tpl-del="' + escapeHtml(tpl.id) + '" title="删除模板" aria-label="删除模板 ' + escapeHtml(tpl.name) + '">' + TPL_DEL_ICON + '</button>' +
         '</div>'
       ).join('');
       tplListEl.querySelectorAll('.tpl-btn').forEach((btn) => {
@@ -4521,9 +4759,12 @@
     const renderTemplateDetail = () => {
       const tpl = activeTpl();
       if (!tpl) {
+        closeTplCatMenu();
         oaNameEl.textContent = '暂无审批流程模板';
         oaSubEl.innerHTML = '<span>点击左侧「新建模板」创建审批流程模板，员工发起审批时即可选择。</span>';
-        if (oaTplCategory) { oaTplCategory.value = ''; oaTplCategory.disabled = true; }
+        if (oaTplCategoryText) oaTplCategoryText.textContent = '未分类';
+        if (oaTplCategoryTrigger) oaTplCategoryTrigger.disabled = true;
+        if (oaTplDescInput) { oaTplDescInput.value = ''; oaTplDescInput.disabled = true; }
         oaFieldList.innerHTML = '';
         oaFlowCanvas.innerHTML = '';
         oaFlowInspector.innerHTML = '';
@@ -4535,12 +4776,14 @@
         setDesignerTab(designerTab);
         return;
       }
+      closeTplCatMenu();
       oaNameEl.textContent = tpl.name;
       oaSubEl.innerHTML = statusPillHtml(tpl.status) +
         '<span class="mono">' + escapeHtml(tpl.version) + '</span>' +
-        '<span class="sep" aria-hidden="true">·</span><span>更新于 ' + escapeHtml(tpl.updated) + '</span>' +
-        '<span class="sep" aria-hidden="true">·</span><span>' + escapeHtml(tpl.desc) + '</span>';
-      if (oaTplCategory) { oaTplCategory.disabled = false; oaTplCategory.value = tpl.category || ''; }
+        '<span class="sep" aria-hidden="true">·</span><span>更新于 ' + escapeHtml(tpl.updated) + '</span>';
+      if (oaTplCategoryText) oaTplCategoryText.textContent = tpl.category || '未分类';
+      if (oaTplCategoryTrigger) oaTplCategoryTrigger.disabled = false;
+      if (oaTplDescInput) { oaTplDescInput.disabled = false; oaTplDescInput.value = tpl.desc || ''; }
       oaSaveDraft.disabled = false;
       oaTogglePublish.disabled = false;
       if (oaDeleteTemplate) oaDeleteTemplate.disabled = false;
@@ -4831,11 +5074,23 @@
     });
 
     /* Template actions */
-    function deleteTemplateById(id) {
+    let pendingDeleteTplId = null;
+    function requestDeleteTemplate(id) {
+      const tpl = OA_TEMPLATES.find((t) => t.id === id);
+      if (!tpl) return;
+      pendingDeleteTplId = id;
+      if (tplDeleteName) tplDeleteName.textContent = tpl.name;
+      if (tplDeleteDialog) tplDeleteDialog.showModal();
+      else confirmDeleteTemplate();
+    }
+    function confirmDeleteTemplate() {
+      const id = pendingDeleteTplId;
+      pendingDeleteTplId = null;
+      if (tplDeleteDialog && tplDeleteDialog.open) tplDeleteDialog.close();
+      if (!id) return;
       const idx = OA_TEMPLATES.findIndex((t) => t.id === id);
       if (idx < 0) return;
       const tpl = OA_TEMPLATES[idx];
-      if (!window.confirm('确认删除审批流程模板「' + tpl.name + '」？\n删除后员工发起审批时将不再显示该模板。')) return;
       OA_TEMPLATES.splice(idx, 1);
       requestableTpls = requestableTpls.filter((n) => n !== tpl.name);
       try { localStorage.setItem(OA_TPL_STORAGE_KEY, JSON.stringify(requestableTpls)); } catch (e) {}
@@ -4847,19 +5102,26 @@
       renderTemplateDetail();
       showToast('已删除模板「' + tpl.name + '」');
     }
-    if (oaTplCategory) {
-      oaTplCategory.addEventListener('input', () => {
+    function deleteTemplateById(id) { requestDeleteTemplate(id); }
+    if (tplDeleteDialog) {
+      tplDeleteDialog.querySelectorAll('[data-close-tpl-delete]').forEach((btn) => btn.addEventListener('click', () => {
+        pendingDeleteTplId = null;
+        tplDeleteDialog.close();
+      }));
+      if (tplDeleteConfirm) tplDeleteConfirm.addEventListener('click', confirmDeleteTemplate);
+    }
+    if (oaTplDescInput) {
+      oaTplDescInput.addEventListener('input', () => {
         const tpl = activeTpl();
         if (!tpl) return;
-        tpl.category = oaTplCategory.value.trim();
+        tpl.desc = oaTplDescInput.value;
         renderTemplates();
       });
-      /* 不因重绘列表而丢失焦点：列表渲染不触碰输入框，仅同步分类标签 */
     }
     if (oaDeleteTemplate) {
       oaDeleteTemplate.addEventListener('click', () => {
         const tpl = activeTpl();
-        if (tpl) deleteTemplateById(tpl.id);
+        if (tpl) requestDeleteTemplate(tpl.id);
       });
     }
     document.getElementById('new-template').addEventListener('click', () => {
