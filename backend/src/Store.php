@@ -42,6 +42,21 @@ class Store
     private function ensureAuthSchema()
     {
         try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM oa_templates LIKE 'category'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE oa_templates ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT '' COMMENT '审批分类（员工发起审批对话框分类栏）' AFTER description");
+                $backfillCat = array(
+                    '资产借用申请' => '资产', '资产归还申请' => '资产', '权限申请' => '权限', '数据查询申请' => '数据',
+                );
+                $updCat = $this->pdo->prepare("UPDATE oa_templates SET category = ? WHERE name = ? AND (category IS NULL OR category = '')");
+                foreach ($backfillCat as $name => $cat) {
+                    $updCat->execute(array($cat, $name));
+                }
+            }
+        } catch (Exception $e) {
+            // 无 ALTER 权限或 oa_templates 表尚未创建：忽略
+        }
+        try {
             $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'portal_account'")->fetch();
             if (!$col) {
                 $this->pdo->exec("ALTER TABLE members ADD COLUMN portal_account VARCHAR(128) NULL COMMENT 'Portal 认证账号' AFTER status, ADD KEY idx_members_portal (portal_account)");
@@ -162,6 +177,7 @@ class Store
                 'id' => $r['id'],
                 'name' => $r['name'],
                 'desc' => $r['description'],
+                'category' => isset($r['category']) ? (string) $r['category'] : '',
                 'version' => $r['version'],
                 'status' => $r['status'],
                 'updated' => $r['updated_date'],
@@ -477,7 +493,7 @@ class Store
         }
         $pdo->beginTransaction();
         try {
-            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, version, status, fields_json, flow_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
             $verStmt = $pdo->prepare('INSERT INTO oa_template_versions (template_id, version, name, description, status, fields_json, flow_json, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), status = VALUES(status), published_at = NOW()');
             $keep = array();
             foreach ($templates as $i => $t) {
@@ -496,11 +512,12 @@ class Store
                 $version = isset($t['version']) && $t['version'] !== '' ? (string) $t['version'] : 'v1.0';
                 $updated = isset($t['updated']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $t['updated']) ? (string) $t['updated'] : date('Y-m-d');
                 $desc = isset($t['desc']) ? (string) $t['desc'] : '';
+                $category = isset($t['category']) ? trim((string) $t['category']) : '';
                 $fields = isset($t['fields']) && is_array($t['fields']) ? $t['fields'] : array();
                 $flow = isset($t['flow']) && is_array($t['flow']) ? $t['flow'] : array();
                 $fieldsJson = ams_jencode($fields);
                 $flowJson = ams_jencode($flow);
-                $upsert->execute(array($id, $name, $desc, $version, $status, $fieldsJson, $flowJson, $updated, (int) $i));
+                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $updated, (int) $i));
                 $keep[$id] = true;
                 $old = isset($existing[$id]) ? $existing[$id] : null;
                 $changed = !$old
@@ -509,7 +526,8 @@ class Store
                     || $old['fields_json'] !== $fieldsJson
                     || $old['flow_json'] !== $flowJson
                     || $old['name'] !== $name
-                    || $old['description'] !== $desc;
+                    || $old['description'] !== $desc
+                    || (isset($old['category']) ? (string) $old['category'] : '') !== $category;
                 if ($status === 'published' && $changed) {
                     $verStmt->execute(array($id, $version, $name, $desc, $status, $fieldsJson, $flowJson));
                 }

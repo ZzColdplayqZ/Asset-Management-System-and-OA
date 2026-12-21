@@ -851,6 +851,68 @@
       font-weight: 500;
     }
     .type-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* ---------- Approval picker ---------- */
+    .oa-pick {
+      width: min(560px, calc(100vw - 32px));
+      margin: auto;
+      border: 1px solid var(--rule-solid);
+      border-radius: 12px;
+      padding: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .oa-pick::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
+    .pick-body { padding: 24px 26px 22px; }
+    .pick-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pick-cat {
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 4px 13px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      background: transparent;
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .pick-cat:hover { border-color: var(--ink); color: var(--ink); }
+    .pick-cat[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 500; }
+    .pick-list { display: grid; gap: 8px; max-height: min(52vh, 380px); overflow-y: auto; padding-right: 2px; }
+    .pick-item {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      padding: 12px 14px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .pick-item:hover { border-color: var(--accent); background: var(--accent-tint); }
+    .pick-item-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .pick-item-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .pick-item-cat { font-size: 10.5px; color: var(--soft); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+    .pick-item-desc { font-size: 12px; color: var(--soft); line-height: 1.5; }
+    .pick-empty { padding: 18px 4px; text-align: center; font-size: 12.5px; color: var(--soft); }
+    .oa-tpl-picked {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface-2);
+      margin-bottom: 16px;
+    }
+    .oa-tpl-picked-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .oa-tpl-picked-name { font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .oa-tpl-picked-meta { font-size: 11.5px; color: var(--soft); }
+    .oa-tpl-picked .pill { flex: none; }
     .field { margin-bottom: 14px; }
     .field:last-child { margin-bottom: 0; }
     .field .optional { font-weight: 400; color: var(--soft); font-size: 11px; }
@@ -1310,7 +1372,23 @@
     </div>
   </main>
 
-  <!-- OA 申请对话框 -->
+  <!-- 选择审批对话框（分类栏由模板分类自动生成） -->
+  <dialog class="oa-pick" id="oa-pick-dialog" aria-labelledby="oa-pick-title" closedby="any">
+    <div class="pick-body">
+      <div class="dialog-head">
+        <div>
+          <h2 id="oa-pick-title">选择审批</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-pick aria-label="关闭选择审批">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="pick-cats" id="oa-pick-cats" role="group" aria-label="按分类筛选审批"></div>
+      <div class="pick-list" id="oa-pick-list" role="list"></div>
+    </div>
+  </dialog>
+
+  <!-- 发起审批对话框 -->
   <dialog class="oa-dialog" id="oa-dialog" aria-labelledby="oa-dialog-title" closedby="any">
     <form class="oa-form" id="oa-form">
       <div class="dialog-head">
@@ -1322,15 +1400,13 @@
         </button>
       </div>
 
-      <fieldset class="type-fieldset">
-        <legend>申请类型</legend>
-        <div class="type-options">
-          <label class="type-option"><input type="radio" name="oa-type" value="资产借用" checked><span>资产借用</span></label>
-          <label class="type-option"><input type="radio" name="oa-type" value="资产归还"><span>资产归还</span></label>
-          <label class="type-option"><input type="radio" name="oa-type" value="权限申请"><span>权限申请</span></label>
-          <label class="type-option"><input type="radio" name="oa-type" value="数据查询"><span>数据查询</span></label>
+      <div class="oa-tpl-picked" id="oa-tpl-picked">
+        <div class="oa-tpl-picked-info">
+          <span class="oa-tpl-picked-name" id="oa-tpl-picked-name">—</span>
+          <span class="oa-tpl-picked-meta" id="oa-tpl-picked-meta"></span>
         </div>
-      </fieldset>
+        <button class="text-btn" type="button" id="oa-repick">重新选择</button>
+      </div>
 
       <div class="field">
         <label for="oa-subject">申请说明</label>
@@ -1414,13 +1490,106 @@
     });
     window.addEventListener('pageshow', syncMeta);
 
-    /* ---------- OA dialog ---------- */
+    /* ---------- 审批模板（来自后端，含分类；分类栏由模板分类自动生成） ---------- */
+    const DEFAULT_APPROVAL_TPLS = [
+      { id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', status: 'published' },
+      { id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', category: '资产', status: 'published' },
+      { id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', status: 'published' },
+      { id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', status: 'published' }
+    ];
+    const APPROVAL_TPLS = (() => {
+      const src = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS;
+      return src.filter((t) => t && t.status === 'published' && t.name).map((t) => ({
+        id: String(t.id || t.name),
+        name: String(t.name),
+        desc: t.desc ? String(t.desc) : '',
+        category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他'
+      }));
+    })();
+    const APPROVAL_CATS = (() => {
+      const seen = new Set();
+      const cats = [];
+      APPROVAL_TPLS.forEach((t) => { if (t.category && !seen.has(t.category)) { seen.add(t.category); cats.push(t.category); } });
+      return cats;
+    })();
+    const templateDisplayType = (tpl) => String(tpl.name || '').replace(/申请$/, '') || tpl.name;
+
+    /* ---------- 选择审批 / 发起审批对话框 ---------- */
+    const oaPickDialog = document.getElementById('oa-pick-dialog');
+    const oaPickCats = document.getElementById('oa-pick-cats');
+    const oaPickList = document.getElementById('oa-pick-list');
     const oaDialog = document.getElementById('oa-dialog');
     const oaForm = document.getElementById('oa-form');
-    const oaTypeRadios = Array.from(oaForm.querySelectorAll('input[name="oa-type"]'));
+    const oaTplPickedName = document.getElementById('oa-tpl-picked-name');
+    const oaTplPickedMeta = document.getElementById('oa-tpl-picked-meta');
     const oaFilesInput = document.getElementById('oa-files');
     const oaFileList = document.getElementById('oa-file-list');
     let oaFiles = [];
+    let pickCategory = 'all';
+    let selectedTemplate = null;
+
+    const renderPickCats = () => {
+      const cats = [{ key: 'all', label: '全部' }].concat(APPROVAL_CATS.map((c) => ({ key: c, label: c })));
+      oaPickCats.innerHTML = cats.map((c) =>
+        '<button class="pick-cat" type="button" data-pick-cat="' + esc(c.key) + '" aria-pressed="' + (pickCategory === c.key ? 'true' : 'false') + '">' + esc(c.label) + '</button>'
+      ).join('');
+      oaPickCats.hidden = cats.length <= 1;
+    };
+    const renderPickList = () => {
+      const list = APPROVAL_TPLS.filter((t) => pickCategory === 'all' || t.category === pickCategory);
+      oaPickList.innerHTML = list.length
+        ? list.map((t) =>
+            '<button class="pick-item" type="button" role="listitem" data-pick-tpl="' + esc(t.id) + '">' +
+              '<span class="pick-item-top"><span class="pick-item-name">' + esc(t.name) + '</span><span class="pick-item-cat">' + esc(t.category) + '</span></span>' +
+              (t.desc ? '<span class="pick-item-desc">' + esc(t.desc) + '</span>' : '') +
+            '</button>'
+          ).join('')
+        : '<p class="pick-empty">暂无可选择的审批模板，请联系管理员发布审批流程模板</p>';
+    };
+    const openPick = () => {
+      pickCategory = 'all';
+      renderPickCats();
+      renderPickList();
+      oaPickDialog.showModal();
+    };
+    oaPickCats.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-pick-cat]');
+      if (!btn) return;
+      pickCategory = btn.dataset.pickCat;
+      renderPickCats();
+      renderPickList();
+    });
+    oaPickList.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-pick-tpl]');
+      if (!btn) return;
+      const tpl = APPROVAL_TPLS.find((t) => t.id === btn.dataset.pickTpl);
+      if (!tpl) return;
+      selectedTemplate = tpl;
+      oaPickDialog.close();
+      openOaForm();
+    });
+    oaPickDialog.querySelectorAll('[data-close-pick]').forEach((btn) => btn.addEventListener('click', () => oaPickDialog.close()));
+    document.getElementById('oa-repick').addEventListener('click', () => {
+      oaDialog.close();
+      openPick();
+    });
+
+    const renderPickedTemplate = () => {
+      if (!selectedTemplate) {
+        oaTplPickedName.textContent = '—';
+        oaTplPickedMeta.textContent = '';
+        return;
+      }
+      oaTplPickedName.textContent = selectedTemplate.name;
+      oaTplPickedMeta.textContent = selectedTemplate.category + (selectedTemplate.desc ? ' · ' + selectedTemplate.desc : '');
+    };
+    const openOaForm = () => {
+      renderPickedTemplate();
+      oaFiles = [];
+      renderOaFiles();
+      oaDialog.showModal();
+      document.getElementById('oa-subject').focus();
+    };
 
     const formatFileSize = (bytes) => {
       if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
@@ -1479,21 +1648,27 @@
       oaFilesInput.value = '';
     });
 
-    const openOa = (type) => {
-      if (type) {
-        oaTypeRadios.forEach((radio) => { radio.checked = radio.value === type; });
+    const openOa = (presetType) => {
+      if (presetType) {
+        const matched = APPROVAL_TPLS.find((t) =>
+          t.name === presetType || t.name === presetType + '申请' || templateDisplayType(t) === presetType
+        );
+        if (matched) {
+          selectedTemplate = matched;
+          openOaForm();
+          return;
+        }
       }
-      oaFiles = [];
-      renderOaFiles();
-      oaDialog.showModal();
-      document.getElementById('oa-subject').focus();
+      openPick();
     };
     oaDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
       btn.addEventListener('click', () => oaDialog.close());
     });
     oaForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const type = (oaTypeRadios.find((r) => r.checked) || oaTypeRadios[0]).value;
+      const tpl = selectedTemplate || APPROVAL_TPLS[0] || { name: '资产借用申请', desc: '', category: '其他' };
+      const type = templateDisplayType(tpl);
+      const templateName = tpl.name;
       const subjectEl = document.getElementById('oa-subject');
       const assetEl = document.getElementById('oa-asset');
       const dateEl = document.getElementById('oa-date');
@@ -1503,6 +1678,7 @@
       const files = oaFiles.slice();
       oaForm.reset();
       oaFiles = [];
+      selectedTemplate = null;
       renderOaFiles();
       oaDialog.close();
       if (!(window.AMS && window.AMS.enabled)) {
@@ -1518,7 +1694,7 @@
       ), Promise.resolve([]));
       uploads.then((uploaded) => window.AMS.createRequest({
         type: type,
-        templateName: TPL_NAME_MAP[type] || type,
+        templateName: templateName,
         subject: subject,
         asset: assetCode,
         date: date,
@@ -1587,7 +1763,6 @@
         heroTitle.appendChild(dot);
       }
     }
-    const TPL_NAME_MAP = { '资产借用': '资产借用申请', '资产归还': '资产归还申请', '权限申请': '权限申请', '数据查询': '数据查询申请' };
     let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
     const assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
     const esc = (value) => String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, (ch) => ({

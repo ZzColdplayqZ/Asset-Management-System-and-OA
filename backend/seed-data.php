@@ -19,7 +19,7 @@ return array(
 
     'templates' => array(
         array(
-            'id' => 'tpl-asset-borrow', 'name' => '资产借用申请', 'desc' => '笔记本、测试机等设备的借用与归还', 'version' => 'v2.3', 'status' => 'published', 'updated' => '2026-12-08',
+            'id' => 'tpl-asset-borrow', 'name' => '资产借用申请', 'desc' => '笔记本、测试机等设备的借用与归还', 'category' => '资产', 'version' => 'v2.3', 'status' => 'published', 'updated' => '2026-12-08',
             'fields' => array(
                 array('name' => '借用原因', 'type' => '多行文本', 'required' => true),
                 array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true),
@@ -41,7 +41,7 @@ return array(
             )),
         ),
         array(
-            'id' => 'tpl-asset-return', 'name' => '资产归还申请', 'desc' => '预约归还设备并完成验收', 'version' => 'v1.4', 'status' => 'published', 'updated' => '2026-11-26',
+            'id' => 'tpl-asset-return', 'name' => '资产归还申请', 'desc' => '预约归还设备并完成验收', 'category' => '资产', 'version' => 'v1.4', 'status' => 'published', 'updated' => '2026-11-26',
             'fields' => array(
                 array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true),
                 array('name' => '归还日期', 'type' => '日期', 'required' => true),
@@ -56,7 +56,7 @@ return array(
             )),
         ),
         array(
-            'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'version' => 'v3.1', 'status' => 'published', 'updated' => '2026-12-10',
+            'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'category' => '权限', 'version' => 'v3.1', 'status' => 'published', 'updated' => '2026-12-10',
             'fields' => array(
                 array('name' => '权限类型', 'type' => '单选', 'required' => true),
                 array('name' => '目标系统 / 区域', 'type' => '单行文本', 'required' => true),
@@ -79,7 +79,7 @@ return array(
             )),
         ),
         array(
-            'id' => 'tpl-data-query', 'name' => '数据查询申请', 'desc' => '门禁数据、监控等敏感数据的脱敏查询', 'version' => 'v1.2', 'status' => 'draft', 'updated' => '2026-12-12',
+            'id' => 'tpl-data-query', 'name' => '数据查询申请', 'desc' => '门禁数据、监控等敏感数据的脱敏查询', 'category' => '数据', 'version' => 'v1.2', 'status' => 'draft', 'updated' => '2026-12-12',
             'fields' => array(
                 array('name' => '查询范围', 'type' => '单行文本', 'required' => true),
                 array('name' => '查询用途', 'type' => '多行文本', 'required' => true),

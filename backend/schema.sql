@@ -58,6 +58,7 @@ CREATE TABLE `oa_templates` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(160) NOT NULL,
   `description` VARCHAR(500) NOT NULL DEFAULT '',
+  `category` VARCHAR(80) NOT NULL DEFAULT '' COMMENT '审批分类（员工发起审批对话框分类栏）',
   `version` VARCHAR(32) NOT NULL DEFAULT 'v1.0',
   `status` VARCHAR(20) NOT NULL DEFAULT 'draft' COMMENT 'draft | published | disabled',
   `fields_json` LONGTEXT NOT NULL,

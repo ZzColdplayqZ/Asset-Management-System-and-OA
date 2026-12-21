@@ -670,13 +670,50 @@
     .tpl-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .tpl-name { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.4; }
     .tpl-desc { font-size: 12px; color: var(--soft); line-height: 1.5; }
-    .tpl-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); }
+    .tpl-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+    .tpl-item { position: relative; }
+    .tpl-item .tpl-btn { padding-right: 36px; }
+    .tpl-del-btn {
+      position: absolute;
+      top: 50%;
+      right: 8px;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--soft);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .tpl-del-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
 
     .oa-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; flex: none; }
     .oa-detail-head h2 { font-size: 18px; font-weight: 600; line-height: 1.35; }
     .oa-detail-sub { font-size: 12px; color: var(--soft); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
     .oa-detail-sub .sep { color: var(--rule-solid); }
     .oa-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tpl-cat-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .tpl-cat-label { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .tpl-cat-input { width: 160px; height: 32px; font-size: 12.5px; }
+    .tpl-cat-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 4px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
 
     .cfg-section + .cfg-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
     .cfg-title {
@@ -2183,7 +2220,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.07</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.08</span>
       </div>
     </div>
   </header>
@@ -2308,10 +2345,16 @@
                   <p class="eyebrow">Template detail</p>
                   <h2 id="oa-detail-name">—</h2>
                   <p class="oa-detail-sub" id="oa-detail-sub"></p>
+                  <div class="tpl-cat-row">
+                    <label class="tpl-cat-label" for="oa-tpl-category">分类</label>
+                    <input class="input tpl-cat-input" id="oa-tpl-category" list="oa-tpl-category-list" type="text" placeholder="如 资产 / 权限" autocomplete="off">
+                    <datalist id="oa-tpl-category-list"></datalist>
+                  </div>
                 </div>
                 <div class="oa-actions">
                   <button class="btn btn-sm" type="button" id="oa-save-draft">保存草稿</button>
                   <button class="btn btn-sm btn-primary" type="button" id="oa-toggle-publish">发布模板</button>
+                  <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">删除模板</button>
                 </div>
               </div>
 
@@ -4064,9 +4107,9 @@
       { id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
     ] });
 
-    let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates) && __AMS_S.templates.length) ? __AMS_S.templates : [
+    let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : [
       {
-        id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', version: 'v2.3', status: 'published', updated: '2026-12-08',
+        id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', version: 'v2.3', status: 'published', updated: '2026-12-08',
         fields: [
           { name: '借用原因', type: '多行文本', required: true },
           { name: '关联资产编号', type: '资产选择', required: true },
@@ -4084,7 +4127,7 @@
         ]
       },
       {
-        id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', version: 'v1.4', status: 'published', updated: '2026-11-26',
+        id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', category: '资产', version: 'v1.4', status: 'published', updated: '2026-11-26',
         fields: [
           { name: '关联资产编号', type: '资产选择', required: true },
           { name: '归还日期', type: '日期', required: true },
@@ -4099,7 +4142,7 @@
         ]
       },
       {
-        id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', version: 'v3.1', status: 'published', updated: '2026-12-10',
+        id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', version: 'v3.1', status: 'published', updated: '2026-12-10',
         fields: [
           { name: '权限类型', type: '单选', required: true },
           { name: '目标系统 / 区域', type: '单行文本', required: true },
@@ -4116,7 +4159,7 @@
         ]
       },
       {
-        id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', version: 'v1.2', status: 'draft', updated: '2026-12-12',
+        id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', version: 'v1.2', status: 'draft', updated: '2026-12-12',
         fields: [
           { name: '查询范围', type: '单行文本', required: true },
           { name: '查询用途', type: '多行文本', required: true },
@@ -4133,13 +4176,19 @@
         ]
       }
     ];
-    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据） */
-    OA_TEMPLATES.forEach((tpl) => { tpl.flow = normalizeFlowGraph(tpl.flow); });
+    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据），并补齐分类字段 */
+    OA_TEMPLATES.forEach((tpl) => {
+      tpl.flow = normalizeFlowGraph(tpl.flow);
+      tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
+    });
 
     const tplListEl = document.getElementById('tpl-list');
     const oaDetailEl = document.getElementById('oa-detail');
     const oaNameEl = document.getElementById('oa-detail-name');
     const oaSubEl = document.getElementById('oa-detail-sub');
+    const oaTplCategory = document.getElementById('oa-tpl-category');
+    const oaTplCategoryList = document.getElementById('oa-tpl-category-list');
+    const oaDeleteTemplate = document.getElementById('oa-delete-template');
     const oaFieldList = document.getElementById('oa-field-list');
     const oaFlowCanvas = document.getElementById('oa-flow-canvas');
     const oaFlowInspector = document.getElementById('oa-flow-inspector');
@@ -4154,7 +4203,7 @@
     const designerFormPanel = document.getElementById('designer-form-panel');
     const designerFlowPanel = document.getElementById('designer-flow-panel');
     const todayIso = () => '2026-12-15';
-    let activeTplId = OA_TEMPLATES[0].id;
+    let activeTplId = OA_TEMPLATES.length ? OA_TEMPLATES[0].id : '';
     let designerTab = 'form';
     let newTplSeq = 0;
     let flowSelected = null; // { path: 'root' | 'root/0:1/2:0', index: number, id: string }
@@ -4163,7 +4212,7 @@
       '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>'
     ).join('');
 
-    const activeTpl = () => OA_TEMPLATES.find((t) => t.id === activeTplId) || OA_TEMPLATES[0];
+    const activeTpl = () => OA_TEMPLATES.find((t) => t.id === activeTplId) || OA_TEMPLATES[0] || null;
 
     const statusPillHtml = (status) => status === 'published'
       ? '<span class="pill pill-ok">已发布</span>'
@@ -4187,13 +4236,30 @@
 
     const uploadIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
 
+    const tplCategoryOf = (tpl) => (tpl && typeof tpl.category === 'string' && tpl.category.trim()) ? tpl.category.trim() : '未分类';
+    const renderTplCategoryOptions = () => {
+      if (!oaTplCategoryList) return;
+      const seen = new Set();
+      const list = [];
+      OA_TEMPLATES.forEach((tpl) => {
+        const c = tplCategoryOf(tpl);
+        if (c && !seen.has(c)) { seen.add(c); list.push(c); }
+      });
+      ['资产', '权限', '数据', '其他'].forEach((c) => { if (!seen.has(c)) { seen.add(c); list.push(c); } });
+      oaTplCategoryList.innerHTML = list.map((c) => '<option value="' + escapeHtml(c) + '"></option>').join('');
+    };
+
     const renderTemplates = () => {
+      renderTplCategoryOptions();
       tplListEl.innerHTML = OA_TEMPLATES.map((tpl) =>
-        '<button class="tpl-btn" type="button" data-tpl="' + escapeHtml(tpl.id) + '" aria-pressed="' + (tpl.id === activeTplId ? 'true' : 'false') + '">' +
-          '<span class="tpl-top"><span class="tpl-name">' + escapeHtml(tpl.name) + '</span>' + statusPillHtml(tpl.status) + '</span>' +
-          '<span class="tpl-desc">' + escapeHtml(tpl.desc) + '</span>' +
-          '<span class="tpl-meta">' + escapeHtml(tpl.version) + ' · 更新于 ' + escapeHtml(tpl.updated) + '</span>' +
-        '</button>'
+        '<div class="tpl-item">' +
+          '<button class="tpl-btn" type="button" data-tpl="' + escapeHtml(tpl.id) + '" aria-pressed="' + (tpl.id === activeTplId ? 'true' : 'false') + '">' +
+            '<span class="tpl-top"><span class="tpl-name">' + escapeHtml(tpl.name) + '</span>' + statusPillHtml(tpl.status) + '</span>' +
+            '<span class="tpl-desc">' + escapeHtml(tpl.desc) + '</span>' +
+            '<span class="tpl-meta"><span class="tpl-cat-tag">' + escapeHtml(tplCategoryOf(tpl)) + '</span> ' + escapeHtml(tpl.version) + ' · 更新于 ' + escapeHtml(tpl.updated) + '</span>' +
+          '</button>' +
+          '<button class="tpl-del-btn" type="button" data-tpl-del="' + escapeHtml(tpl.id) + '" title="删除模板" aria-label="删除模板 ' + escapeHtml(tpl.name) + '">✕</button>' +
+        '</div>'
       ).join('');
       tplListEl.querySelectorAll('.tpl-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -4201,6 +4267,12 @@
           flowSelected = null;
           renderTemplates();
           renderTemplateDetail();
+        });
+      });
+      tplListEl.querySelectorAll('[data-tpl-del]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          deleteTemplateById(btn.dataset.tplDel);
         });
       });
     };
@@ -4448,12 +4520,30 @@
 
     const renderTemplateDetail = () => {
       const tpl = activeTpl();
-      if (!tpl) return;
+      if (!tpl) {
+        oaNameEl.textContent = '暂无审批流程模板';
+        oaSubEl.innerHTML = '<span>点击左侧「新建模板」创建审批流程模板，员工发起审批时即可选择。</span>';
+        if (oaTplCategory) { oaTplCategory.value = ''; oaTplCategory.disabled = true; }
+        oaFieldList.innerHTML = '';
+        oaFlowCanvas.innerHTML = '';
+        oaFlowInspector.innerHTML = '';
+        tabFormCount.textContent = '0 字段';
+        tabFlowCount.textContent = '0 节点';
+        oaSaveDraft.disabled = true;
+        oaTogglePublish.disabled = true;
+        if (oaDeleteTemplate) oaDeleteTemplate.disabled = true;
+        setDesignerTab(designerTab);
+        return;
+      }
       oaNameEl.textContent = tpl.name;
       oaSubEl.innerHTML = statusPillHtml(tpl.status) +
         '<span class="mono">' + escapeHtml(tpl.version) + '</span>' +
         '<span class="sep" aria-hidden="true">·</span><span>更新于 ' + escapeHtml(tpl.updated) + '</span>' +
         '<span class="sep" aria-hidden="true">·</span><span>' + escapeHtml(tpl.desc) + '</span>';
+      if (oaTplCategory) { oaTplCategory.disabled = false; oaTplCategory.value = tpl.category || ''; }
+      oaSaveDraft.disabled = false;
+      oaTogglePublish.disabled = false;
+      if (oaDeleteTemplate) oaDeleteTemplate.disabled = false;
       updateTabCounts(tpl);
       renderFormDesigner(tpl);
       renderFlowDesigner(tpl);
@@ -4741,12 +4831,44 @@
     });
 
     /* Template actions */
+    function deleteTemplateById(id) {
+      const idx = OA_TEMPLATES.findIndex((t) => t.id === id);
+      if (idx < 0) return;
+      const tpl = OA_TEMPLATES[idx];
+      if (!window.confirm('确认删除审批流程模板「' + tpl.name + '」？\n删除后员工发起审批时将不再显示该模板。')) return;
+      OA_TEMPLATES.splice(idx, 1);
+      requestableTpls = requestableTpls.filter((n) => n !== tpl.name);
+      try { localStorage.setItem(OA_TPL_STORAGE_KEY, JSON.stringify(requestableTpls)); } catch (e) {}
+      flowSelected = null;
+      if (activeTplId === id) {
+        activeTplId = OA_TEMPLATES.length ? OA_TEMPLATES[Math.min(idx, OA_TEMPLATES.length - 1)].id : '';
+      }
+      renderTemplates();
+      renderTemplateDetail();
+      showToast('已删除模板「' + tpl.name + '」');
+    }
+    if (oaTplCategory) {
+      oaTplCategory.addEventListener('input', () => {
+        const tpl = activeTpl();
+        if (!tpl) return;
+        tpl.category = oaTplCategory.value.trim();
+        renderTemplates();
+      });
+      /* 不因重绘列表而丢失焦点：列表渲染不触碰输入框，仅同步分类标签 */
+    }
+    if (oaDeleteTemplate) {
+      oaDeleteTemplate.addEventListener('click', () => {
+        const tpl = activeTpl();
+        if (tpl) deleteTemplateById(tpl.id);
+      });
+    }
     document.getElementById('new-template').addEventListener('click', () => {
       newTplSeq += 1;
       const tpl = {
         id: 'tpl-new-' + Date.now() + '-' + newTplSeq,
         name: '自定义审批模板 ' + newTplSeq,
         desc: '请配置表单字段与流程节点',
+        category: '其他',
         version: 'v0.1', status: 'draft', updated: todayIso(),
         fields: [
           { name: '申请说明', type: '多行文本', required: true },
