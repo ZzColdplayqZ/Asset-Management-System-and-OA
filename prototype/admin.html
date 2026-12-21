@@ -658,6 +658,151 @@
     }
     .id-note strong { color: var(--ink); font-weight: 600; }
 
+    /* ---------- Org custom roles ---------- */
+    .org-stack { grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+    .custom-role-list { display: grid; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding-right: 2px; }
+    .custom-role-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px 8px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .custom-role-item:hover { border-color: var(--rule-solid); box-shadow: 0 3px 10px rgba(20, 23, 32, 0.06); }
+    .custom-role-item.is-builtin { background: var(--surface-2); }
+    .custom-role-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .custom-role-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .custom-role-meta { font-size: 11.5px; color: var(--soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+    .custom-role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      line-height: 1.6;
+      border: 1px solid var(--rule-solid);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .custom-role-badge.is-cross { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .custom-role-tools { display: inline-flex; gap: 4px; flex: none; }
+    .custom-role-tools .mini-icon-btn { border-color: var(--rule); width: 28px; height: 28px; }
+    .role-empty { padding: 14px 6px; font-size: 12.5px; color: var(--soft); text-align: center; }
+
+    /* Dialog: custom role + switch */
+    .role-switch {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .role-switch:hover { border-color: var(--rule-solid); }
+    .role-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .role-switch-track {
+      flex: none;
+      width: 36px;
+      height: 20px;
+      margin-top: 1px;
+      border-radius: 999px;
+      background: var(--rule-solid);
+      position: relative;
+      transition: background-color .18s ease;
+    }
+    .role-switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(20, 23, 32, 0.3);
+      transition: transform .18s ease;
+    }
+    .role-switch input:checked + .role-switch-track { background: var(--accent); }
+    .role-switch input:checked + .role-switch-track .role-switch-thumb { transform: translateX(16px); }
+    .role-switch input:focus-visible + .role-switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .role-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .role-switch-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .role-switch-desc { font-size: 11.5px; color: var(--soft); line-height: 1.5; }
+
+    /* Approver picker dialog */
+    .approver-dialog-body { padding: 24px 26px 20px; }
+    .approver-search { position: relative; margin-bottom: 12px; }
+    .approver-search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--soft); pointer-events: none; }
+    .approver-search input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px 0 34px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 9px;
+      background: var(--surface);
+      font-size: 13px;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .approver-search input:hover { border-color: var(--muted); }
+    .approver-search input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .approver-list {
+      display: grid;
+      gap: 4px;
+      max-height: min(46vh, 360px);
+      overflow-y: auto;
+      padding: 2px;
+      margin: 0 0 4px;
+    }
+    .approver-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color .12s ease, border-color .12s ease;
+    }
+    .approver-row:hover { background: var(--surface-2); }
+    .approver-row.is-selected { border-color: var(--accent); background: var(--accent-tint); }
+    .approver-row.is-left { opacity: .45; cursor: not-allowed; }
+    .approver-row input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; cursor: pointer; }
+    .approver-avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+    .approver-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .approver-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .approver-meta { font-size: 11.5px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .approver-empty { padding: 18px; text-align: center; font-size: 12.5px; color: var(--soft); }
+    .approver-empty[hidden] { display: none; }
+    .approver-foot { margin-top: 12px; padding-top: 12px; }
+    .approver-foot .spacer { flex: 1 1 auto; }
+    .approver-count { font-size: 12px; color: var(--muted); }
+    .approver-count strong { color: var(--ink); }
+    .fi-approver-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .fi-picked-chip { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--ink); }
+    .dept-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .dept-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+    .dept-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); font-weight: 500; }
+    .dept-chip input { width: 13px; height: 13px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+    /* Form field options editor */
+    .field-options { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 8px; border: 1px dashed var(--rule-solid); border-radius: 8px; background: var(--surface); }
+    .field-opt-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface-2); font-size: 12px; color: var(--ink); }
+    .field-opt-chip button { border: 0; background: transparent; color: var(--soft); cursor: pointer; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; line-height: 1; }
+    .field-opt-chip button:hover { background: var(--accent-tint); color: var(--accent); }
+    .field-opt-add { display: inline-flex; align-items: center; gap: 4px; flex: 1 1 130px; min-width: 110px; }
+    .field-opt-add input { flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 7px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); font-size: 12px; }
+    .field-opt-add input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 2px var(--accent-tint); }
+    .field-opt-add button { flex: none; height: 26px; padding: 0 9px; border: 1px solid var(--rule-solid); border-radius: 6px; background: var(--surface); font-size: 11.5px; color: var(--ink); cursor: pointer; }
+    .field-opt-add button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .field-opt-note { font-size: 11px; color: var(--soft); }
+    .field-opt-empty { font-size: 11.5px; color: var(--soft); }
+
     /* ---------- OA config ---------- */
     .tpl-list { display: grid; gap: 6px; flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding-right: 2px; }
     .tpl-btn {
@@ -2338,7 +2483,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.10</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.11</span>
       </div>
     </div>
   </header>
@@ -2349,23 +2494,37 @@
         <!-- ================= 1. 组织管理 ================= -->
         <section class="panel" id="panel-org" data-panel-panel="org" aria-label="组织管理">
           <div class="panel-grid">
-            <div class="card">
-              <div class="card-head">
-                <div>
-                  <h2>部门</h2>
+            <div class="stack org-stack">
+              <div class="card">
+                <div class="card-head">
+                  <div>
+                    <h2>部门</h2>
+                  </div>
+                  <button class="btn btn-sm btn-primary" type="button" id="add-dept-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    添加部门
+                  </button>
                 </div>
-                <button class="btn btn-sm btn-primary" type="button" id="add-dept-btn">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  添加部门
-                </button>
+                <div class="batch-bar" id="dept-batch-bar" hidden>
+                  <span class="batch-count" id="dept-batch-count">已选 0 个部门</span>
+                  <button class="btn btn-sm btn-danger" type="button" id="delete-depts-btn">删除选中部门</button>
+                  <button class="btn btn-sm" type="button" id="clear-dept-selection">取消选择</button>
+                </div>
+                <ul class="dept-list" id="dept-list"></ul>
               </div>
-              <div class="batch-bar" id="dept-batch-bar" hidden>
-                <span class="batch-count" id="dept-batch-count">已选 0 个部门</span>
-                <button class="btn btn-sm btn-danger" type="button" id="delete-depts-btn">删除选中部门</button>
-                <button class="btn btn-sm" type="button" id="clear-dept-selection">取消选择</button>
+
+              <div class="card" id="org-roles-card">
+                <div class="card-head">
+                  <div>
+                    <h2>角色管理</h2>
+                  </div>
+                  <button class="btn btn-sm btn-primary" type="button" id="add-custom-role-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    新建角色
+                  </button>
+                </div>
+                <ul class="custom-role-list" id="custom-role-list"></ul>
               </div>
-              <ul class="dept-list" id="dept-list"></ul>
-              
             </div>
 
             <div class="card">
@@ -2650,6 +2809,61 @@
       <div class="dialog-foot">
         <button class="btn btn-sm" type="button" data-close-role>取消</button>
         <button class="btn btn-sm btn-primary" type="button" id="save-role">保存角色</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 新建 / 编辑自定义角色 -->
+  <dialog class="dialog dialog-sm" id="custom-role-dialog" aria-labelledby="custom-role-title" closedby="any">
+    <form class="dialog-body" id="custom-role-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="custom-role-title">新建角色</h2>
+        <button class="icon-btn" type="button" data-close-custom-role aria-label="关闭角色设置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">自定义角色可分配给成员，并在审批节点中作为「指定角色」审批人。</p>
+      <div class="dlg-field">
+        <label for="custom-role-name">角色名称</label>
+        <input class="input" id="custom-role-name" type="text" maxlength="20" placeholder="如 部门审批人" autocomplete="off">
+      </div>
+      <div class="dlg-field">
+        <label class="role-switch" for="custom-role-cross-org">
+          <input type="checkbox" id="custom-role-cross-org">
+          <span class="role-switch-track" aria-hidden="true"><span class="role-switch-thumb"></span></span>
+          <span class="role-switch-text">
+            <span class="role-switch-title">跨组织审批</span>
+            <span class="role-switch-desc">开启后：该角色可收到所有组织的审批流程；关闭则只接收本组织（申请人所在部门）的审批。</span>
+          </span>
+        </label>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-custom-role>取消</button>
+        <button class="btn btn-sm btn-primary" type="submit" id="custom-role-save">保存角色</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 选择审批人对话框 -->
+  <dialog class="dialog" id="approver-picker-dialog" aria-labelledby="approver-picker-title" closedby="any">
+    <div class="dialog-body approver-dialog-body">
+      <div class="dialog-head">
+        <h2 id="approver-picker-title">选择审批人</h2>
+        <button class="icon-btn" type="button" data-close-approver aria-label="关闭选择审批人">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="approver-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        <input id="approver-picker-search" type="search" placeholder="搜索姓名、部门、岗位或 Portal 账号…" autocomplete="off" aria-label="搜索审批人">
+      </div>
+      <ul class="approver-list" id="approver-picker-list" role="listbox" aria-label="成员列表"></ul>
+      <p class="approver-empty" id="approver-picker-empty" hidden>没有匹配的成员</p>
+      <div class="dialog-foot approver-foot">
+        <span class="approver-count">已选 <strong id="approver-picker-count">0</strong> 人</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" data-close-approver>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="approver-picker-ok">确定</button>
       </div>
     </div>
   </dialog>
@@ -3143,9 +3357,50 @@
     const ALL_ROLES = ['员工', '管理员'];
     const ADMIN_ROLES = ['管理员'];
     const ADMIN_LEGACY_ROLES = ['管理员', '系统管理员', '资产管理员', '审计员', '超级管理员'];
+    const CUSTOM_ROLE_KEY = 'ams-org-custom-roles-v1';
+    const normalizeCustomRoleList = (list) => {
+      const out = [];
+      const seen = new Set();
+      (Array.isArray(list) ? list : []).forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const name = String(item.name === undefined || item.name === null ? '' : item.name).trim();
+        if (!name || ALL_ROLES.indexOf(name) >= 0 || ADMIN_LEGACY_ROLES.indexOf(name) >= 0 || seen.has(name)) return;
+        seen.add(name);
+        out.push({ name, crossOrg: !!item.crossOrg });
+      });
+      return out;
+    };
+    let CUSTOM_ROLES = (() => {
+      if (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.customRoles)) {
+        return normalizeCustomRoleList(__AMS_S.config.customRoles);
+      }
+      try { return normalizeCustomRoleList(JSON.parse(localStorage.getItem(CUSTOM_ROLE_KEY) || '[]')); } catch (e) { return []; }
+    })();
+    const persistCustomRoles = () => {
+      try {
+        if (CUSTOM_ROLES.length) localStorage.setItem(CUSTOM_ROLE_KEY, JSON.stringify(CUSTOM_ROLES));
+        else localStorage.removeItem(CUSTOM_ROLE_KEY);
+      } catch (e) {}
+    };
+    const allRoleNames = () => ALL_ROLES.concat(CUSTOM_ROLES.map((r) => r.name).filter((n) => ALL_ROLES.indexOf(n) < 0));
+    const roleCrossOrgOf = (name) => {
+      const r = CUSTOM_ROLES.find((x) => x.name === name);
+      return r ? !!r.crossOrg : true;
+    };
     const normalizeRoles = (roles) => {
       const arr = Array.isArray(roles) ? roles : [];
-      return arr.some((r) => ADMIN_LEGACY_ROLES.indexOf(r) >= 0) ? ['员工', '管理员'] : ['员工'];
+      let isAdmin = false;
+      const custom = [];
+      arr.forEach((r) => {
+        const name = String(r === undefined || r === null ? '' : r).trim();
+        if (!name || name === '员工') return;
+        if (ADMIN_LEGACY_ROLES.indexOf(name) >= 0) { isAdmin = true; return; }
+        if (CUSTOM_ROLES.some((cr) => cr.name === name) && !custom.includes(name)) custom.push(name);
+      });
+      const out = ['员工'];
+      if (isAdmin) out.push('管理员');
+      custom.forEach((c) => { if (out.indexOf(c) < 0) out.push(c); });
+      return out;
     };
 
     let MEMBERS = (__AMS_S && Array.isArray(__AMS_S.members) && __AMS_S.members.length) ? __AMS_S.members : [
@@ -3415,10 +3670,125 @@
       return view;
     };
 
+    /* 自定义角色管理（名称 + 跨组织审批开关） */
+    const customRoleListEl = document.getElementById('custom-role-list');
+    const customRoleDialog = document.getElementById('custom-role-dialog');
+    const customRoleForm = document.getElementById('custom-role-form');
+    const customRoleNameInput = document.getElementById('custom-role-name');
+    const customRoleCrossInput = document.getElementById('custom-role-cross-org');
+    const customRoleTitleEl = document.getElementById('custom-role-title');
+    let editingCustomRoleName = null;
+
+    const roleMemberCount = (name) => MEMBERS.filter((m) => Array.isArray(m.roles) && m.roles.indexOf(name) >= 0 && m.status !== '离职').length;
+    const renderCustomRoleList = () => {
+      if (!customRoleListEl) return;
+      const items = [
+        '<li class="custom-role-item is-builtin"><div class="custom-role-main"><span class="custom-role-name">员工</span>' +
+          '<span class="custom-role-meta"><span class="custom-role-badge">基础角色</span><span>' + roleMemberCount('员工') + ' 人</span></span></div></li>',
+        '<li class="custom-role-item is-builtin"><div class="custom-role-main"><span class="custom-role-name">管理员</span>' +
+          '<span class="custom-role-meta"><span class="custom-role-badge is-cross">跨组织审批</span><span>' + roleMemberCount('管理员') + ' 人</span></span></div></li>'
+      ];
+      CUSTOM_ROLES.forEach((cr) => {
+        items.push('<li class="custom-role-item" data-custom-role="' + escapeHtml(cr.name) + '">' +
+          '<div class="custom-role-main"><span class="custom-role-name">' + escapeHtml(cr.name) + '</span>' +
+            '<span class="custom-role-meta"><span class="custom-role-badge' + (cr.crossOrg ? ' is-cross' : '') + '">' + (cr.crossOrg ? '跨组织审批' : '仅本组织审批') + '</span><span>' + roleMemberCount(cr.name) + ' 人</span></span></div>' +
+          '<span class="custom-role-tools">' +
+            '<button class="mini-icon-btn" type="button" data-custom-role-edit="' + escapeHtml(cr.name) + '" title="编辑角色" aria-label="编辑角色 ' + escapeHtml(cr.name) + '">✎</button>' +
+            '<button class="mini-icon-btn is-danger" type="button" data-custom-role-del="' + escapeHtml(cr.name) + '" title="删除角色" aria-label="删除角色 ' + escapeHtml(cr.name) + '">✕</button>' +
+          '</span></li>');
+      });
+      if (!CUSTOM_ROLES.length) items.push('<li class="role-empty">暂无自定义角色，点击右上角「新建角色」创建（可设置是否跨组织审批）。</li>');
+      customRoleListEl.innerHTML = items.join('');
+    };
+    const syncOrgConfigNow = () => { try { if (window.AMS && window.AMS.flushNow) window.AMS.flushNow(); } catch (e) {} };
+    let templateSyncTimer = 0;
+    const scheduleTemplateSync = () => {
+      clearTimeout(templateSyncTimer);
+      templateSyncTimer = setTimeout(syncOrgConfigNow, 150);
+    };
+    const openCustomRoleDialog = (role) => {
+      if (!customRoleDialog) return;
+      editingCustomRoleName = role ? role.name : null;
+      customRoleTitleEl.textContent = role ? '编辑角色' : '新建角色';
+      customRoleNameInput.value = role ? role.name : '';
+      customRoleNameInput.classList.remove('is-invalid');
+      customRoleCrossInput.checked = role ? !!role.crossOrg : false;
+      customRoleDialog.showModal();
+      setTimeout(() => { customRoleNameInput.focus(); customRoleNameInput.select(); }, 30);
+    };
+    if (customRoleListEl) {
+      customRoleListEl.addEventListener('click', (event) => {
+        const editBtn = event.target.closest('[data-custom-role-edit]');
+        if (editBtn) {
+          const role = CUSTOM_ROLES.find((r) => r.name === editBtn.dataset.customRoleEdit);
+          if (role) openCustomRoleDialog(role);
+          return;
+        }
+        const delBtn = event.target.closest('[data-custom-role-del]');
+        if (delBtn) {
+          const name = delBtn.dataset.customRoleDel;
+          if (!window.confirm('确认删除自定义角色「' + name + '」？\n成员身上的该角色将被同时移除。')) return;
+          CUSTOM_ROLES = CUSTOM_ROLES.filter((r) => r.name !== name);
+          MEMBERS.forEach((m) => { if (Array.isArray(m.roles)) m.roles = m.roles.filter((r) => r !== name); if (!m.roles || !m.roles.length) m.roles = ['员工']; });
+          persistCustomRoles();
+          renderOrgAll();
+          syncOrgConfigNow();
+          showToast('已删除角色「' + name + '」');
+        }
+      });
+    }
+    document.getElementById('add-custom-role-btn').addEventListener('click', () => openCustomRoleDialog(null));
+    if (customRoleDialog) {
+      customRoleDialog.querySelectorAll('[data-close-custom-role]').forEach((btn) => btn.addEventListener('click', () => customRoleDialog.close()));
+    }
+    if (customRoleForm) {
+      customRoleForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = customRoleNameInput.value.replace(/\s+/g, ' ').trim();
+        if (!name) { showToast('请输入角色名称'); customRoleNameInput.focus(); return; }
+        if (ALL_ROLES.indexOf(name) >= 0 || ADMIN_LEGACY_ROLES.indexOf(name) >= 0) {
+          showToast('「' + name + '」为系统保留角色名称');
+          customRoleNameInput.focus();
+          return;
+        }
+        const dup = CUSTOM_ROLES.some((r) => r.name === name && r.name !== editingCustomRoleName);
+        if (dup) { showToast('角色「' + name + '」已存在'); customRoleNameInput.focus(); return; }
+        const crossOrg = !!customRoleCrossInput.checked;
+        if (editingCustomRoleName) {
+          const role = CUSTOM_ROLES.find((r) => r.name === editingCustomRoleName);
+          if (role) {
+            const oldName = role.name;
+            role.name = name;
+            role.crossOrg = crossOrg;
+            if (name !== oldName) {
+              MEMBERS.forEach((m) => {
+                if (!Array.isArray(m.roles)) return;
+                const idx = m.roles.indexOf(oldName);
+                if (idx >= 0) m.roles[idx] = name;
+              });
+            }
+          }
+          customRoleDialog.close();
+          persistCustomRoles();
+          renderOrgAll();
+          syncOrgConfigNow();
+          showToast('已保存角色「' + name + '」' + (crossOrg ? '（跨组织审批）' : '（仅本组织审批）'));
+          return;
+        }
+        CUSTOM_ROLES.push({ name, crossOrg });
+        customRoleDialog.close();
+        persistCustomRoles();
+        renderOrgAll();
+        syncOrgConfigNow();
+        showToast('已创建角色「' + name + '」' + (crossOrg ? '（跨组织审批）' : '（仅本组织审批）'));
+      });
+    }
+
     const renderOrgAll = () => {
       const view = renderOrgStats();
       renderDeptList(view);
       renderMembers(view);
+      renderCustomRoleList();
     };
 
     memberQuery.addEventListener('input', () => {
@@ -3446,14 +3816,16 @@
       roleCountEl.textContent = String(checked);
     };
     const renderRoleOptions = (selected) => {
-      roleOptionsEl.innerHTML = ALL_ROLES.map((role) => {
+      roleOptionsEl.innerHTML = allRoleNames().map((role) => {
         const isBase = role === '员工';
         const checked = isBase || selected.includes(role);
+        const custom = CUSTOM_ROLES.find((cr) => cr.name === role);
+        const tag = isBase ? '基础角色' : (custom ? (custom.crossOrg ? '跨组织' : '仅本组织') : '');
         return '<li><label class="check-option">' +
           '<input type="checkbox" name="member-role" value="' + escapeHtml(role) + '"' +
             (checked ? ' checked' : '') + (isBase ? ' disabled' : '') + '>' +
           '<span class="option-text">' + escapeHtml(role) + '</span>' +
-          (isBase ? '<span class="option-tag">基础角色</span>' : '') +
+          (tag ? '<span class="option-tag">' + escapeHtml(tag) + '</span>' : '') +
         '</label></li>';
       }).join('');
       updateRoleCount();
@@ -3481,7 +3853,7 @@
       roleOptionsEl.querySelectorAll('input[name="member-role"]').forEach((input) => {
         if (input.checked && !selected.includes(input.value)) selected.push(input.value);
       });
-      const roles = ALL_ROLES.filter((r) => selected.includes(r));
+      const roles = allRoleNames().filter((r) => selected.includes(r));
       const portalAccount = rolePortalInput ? rolePortalInput.value.trim() : '';
       if (portalAccount && !/^[A-Za-z0-9_.@\-]{1,128}$/.test(portalAccount)) {
         showToast('Portal 账号只能包含字母、数字、下划线、点、@、中划线');
@@ -3874,12 +4246,14 @@
     document.getElementById('batch-set-role').addEventListener('click', () => {
       if (!memberSelection.size) return;
       document.getElementById('batch-role-count').textContent = String(memberSelection.size);
-      batchRoleOptionsEl.innerHTML = ALL_ROLES.map((role) => {
+      batchRoleOptionsEl.innerHTML = allRoleNames().map((role) => {
         const isBase = role === '员工';
+        const custom = CUSTOM_ROLES.find((cr) => cr.name === role);
+        const tag = isBase ? '基础角色' : (custom ? (custom.crossOrg ? '跨组织' : '仅本组织') : '');
         return '<li><label class="check-option">' +
           '<input type="checkbox" name="batch-member-role" value="' + escapeHtml(role) + '"' + (isBase ? ' checked disabled' : '') + '>' +
           '<span class="option-text">' + escapeHtml(role) + '</span>' +
-          (isBase ? '<span class="option-tag">基础角色</span>' : '') +
+          (tag ? '<span class="option-tag">' + escapeHtml(tag) + '</span>' : '') +
         '</label></li>';
       }).join('');
       updateBatchRoleTotal();
@@ -3891,7 +4265,7 @@
       batchRoleOptionsEl.querySelectorAll('input[name="batch-member-role"]').forEach((input) => {
         if (input.checked && !selected.includes(input.value)) selected.push(input.value);
       });
-      const roles = ALL_ROLES.filter((r) => selected.includes(r));
+      const roles = allRoleNames().filter((r) => selected.includes(r));
       const view = buildOrgIndex();
       let n = 0;
       Array.from(memberSelection).forEach((name) => {
@@ -4094,12 +4468,16 @@
     };
     /* ---------- 节点式流程模型（提交 → 节点 → 结束），兼容旧版线性 flow 数组 ---------- */
     const APPROVER_TYPE_OPTIONS = [
-      { value: 'deptLeader', label: '部门负责人' },
-      { value: 'superior', label: '直属上级' },
-      { value: 'members', label: '指定成员' },
-      { value: 'role', label: '角色' },
-      { value: 'portalAccount', label: 'Portal 账号' }
+      { value: 'deptAll', label: '指定部门所有人' },
+      { value: 'role', label: '指定角色' },
+      { value: 'members', label: '指定人' }
     ];
+    const APPROVER_TYPE_LEGACY = [
+      { value: 'deptLeader', label: '部门负责人（旧）' },
+      { value: 'superior', label: '直属上级（旧）' },
+      { value: 'portalAccount', label: 'Portal 账号（旧）' }
+    ];
+    const ALL_APPROVER_TYPES = APPROVER_TYPE_OPTIONS.concat(APPROVER_TYPE_LEGACY);
     const APPROVER_MODES = [
       { value: 'or', label: '或签', hint: '任一审批人通过即进入下一节点' },
       { value: 'all', label: '会签', hint: '所有审批人都通过才进入下一节点' },
@@ -4143,8 +4521,8 @@
       return m.label;
     };
     const approverTypeLabel = (type) => {
-      const t = APPROVER_TYPE_OPTIONS.find((x) => x.value === type);
-      return t ? t.label : '部门负责人';
+      const t = ALL_APPROVER_TYPES.find((x) => x.value === type);
+      return t ? t.label : '指定角色';
     };
     const normalizeFlowNode = (raw) => {
       if (!raw || typeof raw !== 'object') return null;
@@ -4170,7 +4548,7 @@
         return { id: raw.id || newFlowId(), type: 'handle', title: raw.title || '办理节点', assignee: typeof raw.assignee === 'string' ? raw.assignee : '' };
       }
       let approverType = typeof raw.approverType === 'string' ? raw.approverType : '';
-      if (!APPROVER_TYPE_OPTIONS.some((o) => o.value === approverType)) {
+      if (!ALL_APPROVER_TYPES.some((o) => o.value === approverType)) {
         const legacy = typeof raw.approver === 'string' ? raw.approver.trim() : '部门负责人';
         if (legacy === '直属上级') approverType = 'superior';
         else if (legacy === '指定成员') approverType = 'members';
@@ -4178,6 +4556,7 @@
         else if (legacy.indexOf('角色') === 0) approverType = 'role';
         else approverType = 'deptLeader';
       }
+      const departments = Array.isArray(raw.departments) ? raw.departments.map((x) => String(x)).filter(Boolean) : [];
       let mode = typeof raw.mode === 'string' ? raw.mode : 'or';
       if (FLOW_LEGACY_MODES[mode]) mode = FLOW_LEGACY_MODES[mode];
       if (!APPROVER_MODES.some((m) => m.value === mode)) mode = 'or';
@@ -4194,6 +4573,7 @@
         title: raw.title && String(raw.title).trim() ? String(raw.title) : '审批节点',
         approverType,
         approvers,
+        departments,
         roleValue,
         portalAccounts,
         mode
@@ -4235,7 +4615,7 @@
       return sum + 1 + child;
     }, 0);
     const NODE_DEFAULTS = {
-      approval: () => ({ id: newFlowId(), type: 'approval', title: '审批节点', approverType: 'deptLeader', approvers: [], roleValue: '管理员', portalAccounts: [], mode: 'or' }),
+      approval: () => ({ id: newFlowId(), type: 'approval', title: '审批节点', approverType: 'role', approvers: [], departments: [], roleValue: '管理员', portalAccounts: [], mode: 'or' }),
       condition: () => ({
         id: newFlowId(), type: 'condition', title: '条件分支',
         branches: [
@@ -4288,7 +4668,7 @@
       {
         id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', version: 'v3.1', status: 'published', updated: '2026-12-10',
         fields: [
-          { name: '权限类型', type: '单选', required: true },
+          { name: '权限类型', type: '单选', required: true, options: ['软件权限', '门禁权限', 'Windows 域权限'] },
           { name: '目标系统 / 区域', type: '单行文本', required: true },
           { name: '授权期限', type: '日期范围', required: true },
           { name: '申请理由', type: '多行文本', required: true },
@@ -4308,7 +4688,7 @@
           { name: '查询范围', type: '单行文本', required: true },
           { name: '查询用途', type: '多行文本', required: true },
           { name: '有效期', type: '日期范围', required: true },
-          { name: '审批级别', type: '单选', required: true },
+          { name: '审批级别', type: '单选', required: true, options: ['普通查询', '敏感查询'] },
           { name: '附件', type: '附件', required: false }
         ],
         flow: [
@@ -4444,6 +4824,7 @@
       if (oaTplCategoryText) oaTplCategoryText.textContent = cat || '未分类';
       renderTemplates();
       closeTplCatMenu();
+      syncOrgConfigNow();
     };
     if (oaTplCategoryTrigger) {
       oaTplCategoryTrigger.addEventListener('click', (event) => {
@@ -4529,6 +4910,9 @@
     const renderFormDesigner = (tpl) => {
       oaFieldList.innerHTML = tpl.fields.map((f, i) => {
         const upload = UPLOAD_HINT[f.type];
+        const isChoice = f.type === '单选' || f.type === '多选';
+        const fopts = Array.isArray(f.options) ? f.options : [];
+        if (isChoice && !Array.isArray(f.options)) f.options = [];
         const typeOptions = FIELD_TYPES.map((t) =>
           '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
         ).join('');
@@ -4539,6 +4923,15 @@
                 '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + i + '">' +
               '</label>' +
               '<p class="upload-files" data-upload-files="' + i + '" hidden></p>' +
+            '</div>'
+          : '';
+        const optionsBlock = isChoice
+          ? '<div class="field-options" data-field-options="' + i + '">' +
+              (fopts.length
+                ? fopts.map((o, oi) => '<span class="field-opt-chip">' + escapeHtml(o) + '<button type="button" data-field-option-del="' + i + ':' + oi + '" aria-label="移除选项 ' + escapeHtml(o) + '">✕</button></span>').join('')
+                : '<span class="field-opt-empty">暂无选项</span>') +
+              '<span class="field-opt-add"><input type="text" data-field-option-input="' + i + '" placeholder="输入选项后回车添加" aria-label="添加选项"><button type="button" data-field-option-add="' + i + '">添加</button></span>' +
+              '<span class="field-opt-note">选项可作为流程条件分支的判断值，用于配置不同审批路线</span>' +
             '</div>'
           : '';
         return '<li class="field-card" data-field-index="' + i + '">' +
@@ -4553,6 +4946,7 @@
               (upload ? '<span class="field-type-note">上传控件 · 图片 / 文件</span>' : '') +
             '</div>' +
             uploadBlock +
+            optionsBlock +
           '</div>' +
           '<div class="field-card-actions">' +
             '<button class="mini-icon-btn" type="button" data-field-move="up" data-field-index="' + i + '" aria-label="上移字段" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -4561,6 +4955,7 @@
           '</div>' +
         '</li>';
       }).join('');
+      if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
 
     /* ---------- 节点式可视化流程图：渲染与选中 ---------- */
@@ -4607,11 +5002,30 @@
       }
       return opts;
     };
+    const approverTypeOptionList = (current) => APPROVER_TYPE_OPTIONS.concat(APPROVER_TYPE_LEGACY.filter((o) => o.value === current));
+    const flowDeptOptions = () => {
+      const seen = new Set();
+      const list = [];
+      MEMBERS.forEach((m) => {
+        const d = String(m.dept || '').trim();
+        if (d && d !== '未分配' && !seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); list.push(d); }
+      });
+      ORG_DEPTS.forEach((d) => {
+        if (d && !seen.has(d) && ORG_HIDDEN_DEPTS.indexOf(d) < 0) { seen.add(d); list.push(d); }
+      });
+      return list;
+    };
+    const flowOptionField = (tpl, fieldKey) => {
+      if (!fieldKey || fieldKey.indexOf('field:') !== 0 || !tpl) return null;
+      const f = (tpl.fields || []).find((x) => x && x.name === fieldKey.slice(6));
+      return f && (f.type === '单选' || f.type === '多选') ? f : null;
+    };
     const flowNodeSummary = (node) => {
       if (node.type === 'approval') {
         let who = approverTypeLabel(node.approverType);
-        if (node.approverType === 'members') who = node.approvers && node.approvers.length ? ('指定成员：' + node.approvers.join('、')) : '指定成员（未选择）';
-        else if (node.approverType === 'role') who = '角色：' + (node.roleValue || '管理员');
+        if (node.approverType === 'deptAll') who = (node.departments || []).length ? ('指定部门所有人：' + node.departments.join('、')) : '指定部门所有人（未选择部门）';
+        else if (node.approverType === 'members') who = node.approvers && node.approvers.length ? ('指定人：' + node.approvers.join('、')) : '指定人（未选择）';
+        else if (node.approverType === 'role') who = '指定角色：' + (node.roleValue || '管理员') + (roleCrossOrgOf(node.roleValue || '管理员') ? '' : '（仅本组织）');
         else if (node.approverType === 'portalAccount') who = 'Portal 账号：' + ((node.portalAccounts || []).join('、') || '未填写');
         return who + ' · ' + modeLabelOf(node.mode);
       }
@@ -4692,16 +5106,31 @@
       const meta = NODE_META[node.type] || NODE_META.approval;
       let body = '';
       if (node.type === 'approval') {
-        const members = MEMBERS.filter((m) => m.status !== '离职');
-        const selected = new Set(node.approvers || []);
-        const memberList = members.map((m) => '<label class="fi-member"><input type="checkbox" data-fi-member="' + escapeHtml(m.name) + '"' + (selected.has(m.name) ? ' checked' : '') + '><span>' + escapeHtml(m.name) + '</span></label>').join('');
         const type = node.approverType || 'deptLeader';
         let typeCfg = '';
-        if (type === 'members') {
-          typeCfg = '<div class="fi-field"><span class="fi-label">选择成员（可多选）</span><div class="fi-members">' + (memberList || '<span class="fi-hint">暂无可用成员</span>') + '</div></div>';
+        if (type === 'deptAll') {
+          const opts = flowDeptOptions();
+          const picked = new Set(node.departments || []);
+          picked.forEach((d) => { if (opts.indexOf(d) < 0) opts.push(d); });
+          const chips = opts.map((d) => '<label class="dept-chip"><input type="checkbox" data-fi-dept="' + escapeHtml(d) + '"' + (picked.has(d) ? ' checked' : '') + '><span>' + escapeHtml(d) + '</span></label>').join('');
+          typeCfg = '<div class="fi-field"><span class="fi-label">指定部门（可多选，所选部门的全部在职成员）</span>' +
+            '<div class="dept-chips">' + (chips || '<span class="fi-hint">暂无部门</span>') + '</div></div>';
         } else if (type === 'role') {
-          typeCfg = '<div class="fi-field"><label for="fi-role">审批角色</label><select class="select" id="fi-role" data-fi-prop="roleValue">' +
-            ['管理员', '员工'].map((r) => '<option value="' + r + '"' + (r === (node.roleValue || '管理员') ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>';
+          const roleVal = node.roleValue || '管理员';
+          const cross = roleCrossOrgOf(roleVal);
+          typeCfg = '<div class="fi-field"><label for="fi-role">指定角色</label><select class="select" id="fi-role" data-fi-prop="roleValue">' +
+            allRoleNames().map((r) => '<option value="' + escapeHtml(r) + '"' + (r === roleVal ? ' selected' : '') + '>' + escapeHtml(r) + '</option>').join('') + '</select>' +
+            '<span class="fi-hint">' + (cross ? '该角色可跨组织审批：所有组织的流程都会流转到该角色成员。' : '该角色仅本组织审批：只接收申请人所在部门的流程。') + '</span></div>';
+        } else if (type === 'members') {
+          const picked = Array.isArray(node.approvers) ? node.approvers : [];
+          const pickedHtml = picked.length
+            ? '<div class="fi-approver-picked">' + picked.map((n) => '<span class="fi-picked-chip">' + escapeHtml(n) + '</span>').join('') + '</div>'
+            : '<span class="fi-hint">尚未选择审批人，点击右侧按钮打开成员列表多选。</span>';
+          typeCfg = '<div class="fi-field"><span class="fi-label">指定人（可多选）</span>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<button class="btn btn-sm" type="button" id="open-approver-picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>选择审批人</button>' +
+              '<span class="fi-hint">已选 ' + picked.length + ' 人</span>' +
+            '</div>' + pickedHtml + '</div>';
         } else if (type === 'portalAccount') {
           typeCfg = '<div class="fi-field"><label for="fi-portal-accounts">Portal 账号（多个用逗号分隔）</label><input class="input" id="fi-portal-accounts" type="text" data-fi-prop="portalAccounts" value="' + escapeHtml((node.portalAccounts || []).join(', ')) + '" placeholder="如 liming, zhangwei"></div>';
         } else {
@@ -4709,10 +5138,11 @@
         }
         const mode = node.mode || 'or';
         const modeHint = (APPROVER_MODES.find((m) => m.value === mode) || APPROVER_MODES[0]).hint;
+        const typeOptions = approverTypeOptionList(type);
         body = '<div class="fi-grid">' +
             '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '" placeholder="如 部门负责人审批"></div>' +
-            '<div class="fi-field"><label for="fi-approver-type">审批人类型（动态解析）</label><select class="select" id="fi-approver-type" data-fi-prop="approverType">' +
-              APPROVER_TYPE_OPTIONS.map((o) => '<option value="' + o.value + '"' + (o.value === type ? ' selected' : '') + '>' + o.label + '</option>').join('') + '</select></div>' +
+            '<div class="fi-field"><label for="fi-approver-type">审批人类型</label><select class="select" id="fi-approver-type" data-fi-prop="approverType">' +
+              typeOptions.map((o) => '<option value="' + o.value + '"' + (o.value === type ? ' selected' : '') + '>' + o.label + '</option>').join('') + '</select></div>' +
             typeCfg +
           '</div>' +
           '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">审批方式（多位审批人时生效）</span>' +
@@ -4727,6 +5157,19 @@
           const fieldOpts = flowFieldOptionsFor(tpl, br.field);
           const op = br.op || 'eq';
           const noValue = NO_VALUE_OPS.includes(op);
+          const optField = flowOptionField(tpl, br.field);
+          const disabledVal = br.isDefault || noValue;
+          let valueHtml;
+          if (optField) {
+            const opts = (optField.options || []).filter(Boolean);
+            if (br.value && opts.indexOf(br.value) < 0) opts.push(br.value);
+            valueHtml = '<select class="select" data-fi-branch-prop="value" data-fi-branch-index="' + bi + '"' + (disabledVal ? ' disabled' : '') + '>' +
+              '<option value="">' + (opts.length ? '（请选择选项）' : '（该字段未设置选项）') + '</option>' +
+              opts.map((o) => '<option value="' + escapeHtml(o) + '"' + (o === br.value ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') +
+            '</select>';
+          } else {
+            valueHtml = '<input class="input" type="text" data-fi-branch-prop="value" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.value || '') + '" placeholder="' + (noValue ? '无需填写' : '如 5000 或 门禁') + '"' + (disabledVal ? ' disabled' : '') + '>';
+          }
           return '<div class="fi-branch" data-fi-branch="' + bi + '">' +
             '<div class="fi-branch-head">' +
               '<input class="input fi-branch-name" type="text" data-fi-branch-prop="label" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.label || '') + '" placeholder="分支名称（如 设备成本 > 5000）" aria-label="分支名称">' +
@@ -4741,7 +5184,7 @@
               '<div class="fi-field"><label>条件</label><select class="select" data-fi-branch-prop="op" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' disabled' : '') + '>' +
                 FLOW_OPS.map((o) => '<option value="' + o.value + '"' + (o.value === op ? ' selected' : '') + '>' + o.label + '</option>').join('') +
               '</select></div>' +
-              '<div class="fi-field"><label>比较值</label><input class="input" type="text" data-fi-branch-prop="value" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.value || '') + '" placeholder="' + (noValue ? '无需填写' : '如 5000 或 门禁') + '"' + (br.isDefault || noValue ? ' disabled' : '') + '></div>' +
+              '<div class="fi-field"><label>' + (optField ? '选择选项' : '比较值') + '</label>' + valueHtml + '</div>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -4765,7 +5208,74 @@
       if (!tpl.flow || !Array.isArray(tpl.flow.nodes)) tpl.flow = normalizeFlowGraph(tpl.flow);
       renderFlowCanvas(tpl);
       renderFlowInspector(tpl);
+      if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
+
+    /* 选择审批人对话框：顶部搜索栏 + 全部成员列表 + 多选 */
+    const approverDialog = document.getElementById('approver-picker-dialog');
+    const approverSearchInput = document.getElementById('approver-picker-search');
+    const approverListEl = document.getElementById('approver-picker-list');
+    const approverEmptyEl = document.getElementById('approver-picker-empty');
+    const approverCountEl = document.getElementById('approver-picker-count');
+    let approverPickerCtx = null;
+    const renderApproverPickerList = () => {
+      if (!approverPickerCtx) return;
+      const q = String(approverPickerCtx.query || '').trim().toLowerCase();
+      const list = MEMBERS.filter((m) => {
+        if (!q) return true;
+        return [m.name, m.dept, m.title, m.portalAccount, m.uid].join(' ').toLowerCase().includes(q);
+      });
+      approverEmptyEl.hidden = list.length !== 0;
+      approverListEl.innerHTML = list.map((m) => {
+        const selected = approverPickerCtx.selected.has(m.name);
+        const left = m.status === '离职';
+        const meta = [m.dept || '未分配', m.title && m.title !== '—' ? m.title : '', m.portalAccount ? 'Portal：' + m.portalAccount : '', left ? '离职' : ''].filter(Boolean).join(' · ');
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (left ? ' is-left' : '') + '" data-approver-name="' + escapeHtml(m.name) + '" role="option" aria-selected="' + selected + '">' +
+          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + (left ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(m.name) + '">' +
+          '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(m.name || '?').slice(0, 1)) + '</span>' +
+          '<span class="approver-info"><span class="approver-name">' + escapeHtml(m.name) + (left ? '（离职）' : '') + '</span><span class="approver-meta">' + escapeHtml(meta || '—') + '</span></span>' +
+        '</li>';
+      }).join('');
+      approverCountEl.textContent = String(approverPickerCtx.selected.size);
+    };
+    const openApproverPicker = (node) => {
+      if (!approverDialog) return;
+      approverPickerCtx = { node, selected: new Set(Array.isArray(node.approvers) ? node.approvers : []), query: '' };
+      approverSearchInput.value = '';
+      renderApproverPickerList();
+      approverDialog.showModal();
+      setTimeout(() => approverSearchInput.focus(), 30);
+    };
+    if (approverDialog) {
+      approverSearchInput.addEventListener('input', () => {
+        if (!approverPickerCtx) return;
+        approverPickerCtx.query = approverSearchInput.value;
+        renderApproverPickerList();
+      });
+      approverListEl.addEventListener('click', (event) => {
+        if (!approverPickerCtx) return;
+        const row = event.target.closest('[data-approver-name]');
+        if (!row || row.classList.contains('is-left')) return;
+        const name = row.dataset.approverName;
+        if (approverPickerCtx.selected.has(name)) approverPickerCtx.selected.delete(name);
+        else approverPickerCtx.selected.add(name);
+        renderApproverPickerList();
+      });
+      approverDialog.querySelectorAll('[data-close-approver]').forEach((btn) => btn.addEventListener('click', () => approverDialog.close()));
+      document.getElementById('approver-picker-ok').addEventListener('click', () => {
+        if (!approverPickerCtx) { approverDialog.close(); return; }
+        const { node, selected } = approverPickerCtx;
+        const ordered = [];
+        MEMBERS.forEach((m) => { if (selected.has(m.name)) ordered.push(m.name); });
+        selected.forEach((n) => { if (ordered.indexOf(n) < 0) ordered.push(n); });
+        node.approvers = ordered;
+        approverPickerCtx = null;
+        approverDialog.close();
+        const tpl = activeTpl();
+        if (tpl) renderFlowDesigner(tpl);
+      });
+      approverDialog.addEventListener('close', () => { approverPickerCtx = null; });
+    }
 
     const renderTemplateDetail = () => {
       const tpl = activeTpl();
@@ -4825,7 +5335,7 @@
       let name = base;
       let n = 1;
       while (tpl.fields.some((f) => f.name === name)) { n += 1; name = base + ' ' + n; }
-      tpl.fields.push({ name, type, required: false });
+      tpl.fields.push({ name, type, required: false, options: [] });
       renderFormDesigner(tpl);
       updateTabCounts(tpl);
       showToast('已添加' + type + '字段「' + name + '」');
@@ -4847,7 +5357,11 @@
       if (!tpl) return;
       if (target.matches('[data-field-type]')) {
         const idx = Number(target.dataset.fieldType);
-        if (tpl.fields[idx]) { tpl.fields[idx].type = target.value; renderFormDesigner(tpl); }
+        if (tpl.fields[idx]) {
+          tpl.fields[idx].type = target.value;
+          if (!Array.isArray(tpl.fields[idx].options)) tpl.fields[idx].options = [];
+          renderFormDesigner(tpl);
+        }
       } else if (target.matches('[data-field-required]')) {
         const idx = Number(target.dataset.fieldRequired);
         if (tpl.fields[idx]) tpl.fields[idx].required = target.checked;
@@ -4862,6 +5376,28 @@
       }
     });
 
+    const addFieldOption = (tpl, idx, rawValue) => {
+      const field = tpl.fields[idx];
+      const value = String(rawValue || '').trim();
+      if (!field || !value) return false;
+      if (!Array.isArray(field.options)) field.options = [];
+      if (field.options.indexOf(value) >= 0) { showToast('选项「' + value + '」已存在'); return false; }
+      field.options.push(value);
+      renderFormDesigner(tpl);
+      const input = oaFieldList.querySelector('[data-field-option-input="' + idx + '"]');
+      if (input) input.focus();
+      return true;
+    };
+    oaFieldList.addEventListener('keydown', (event) => {
+      const target = event.target;
+      if (!target || !target.matches || !target.matches('[data-field-option-input]')) return;
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      const tpl = activeTpl();
+      if (!tpl) return;
+      const idx = Number(target.dataset.fieldOptionInput);
+      if (addFieldOption(tpl, idx, target.value)) showToast('已添加选项');
+    });
     oaFieldList.addEventListener('click', (event) => {
       const tpl = activeTpl();
       if (!tpl) return;
@@ -4873,6 +5409,25 @@
         const moved = tpl.fields.splice(i, 1)[0];
         tpl.fields.splice(to, 0, moved);
         renderFormDesigner(tpl);
+        return;
+      }
+      const optDel = event.target.closest('[data-field-option-del]');
+      if (optDel) {
+        const pair = String(optDel.dataset.fieldOptionDel || '').split(':');
+        const idx = Number(pair[0]);
+        const oi = Number(pair[1]);
+        const field = tpl.fields[idx];
+        if (field && Array.isArray(field.options) && oi >= 0 && oi < field.options.length) {
+          field.options.splice(oi, 1);
+          renderFormDesigner(tpl);
+        }
+        return;
+      }
+      const optAdd = event.target.closest('[data-field-option-add]');
+      if (optAdd) {
+        const idx = Number(optAdd.dataset.fieldOptionAdd);
+        const input = oaFieldList.querySelector('[data-field-option-input="' + idx + '"]');
+        if (input && addFieldOption(tpl, idx, input.value)) showToast('已添加选项');
         return;
       }
       const delBtn = event.target.closest('[data-field-del]');
@@ -4972,16 +5527,17 @@
       const ctx = activeFlowNode();
       if (!ctx || !target.dataset) return;
       const { tpl, node } = ctx;
-      if (target.dataset.fiMember !== undefined) {
-        const name = target.dataset.fiMember;
-        if (!Array.isArray(node.approvers)) node.approvers = [];
-        if (target.checked) { if (!node.approvers.includes(name)) node.approvers.push(name); }
-        else node.approvers = node.approvers.filter((x) => x !== name);
+      if (target.dataset.fiDept !== undefined) {
+        const d = target.dataset.fiDept;
+        if (!Array.isArray(node.departments)) node.departments = [];
+        if (target.checked) { if (node.departments.indexOf(d) < 0) node.departments.push(d); }
+        else node.departments = node.departments.filter((x) => x !== d);
         renderFlowCanvas(tpl);
         return;
       }
       if (target.dataset.fiProp === 'approverType') {
         node.approverType = target.value;
+        if (node.approverType === 'deptAll' && !Array.isArray(node.departments)) node.departments = [];
         if (node.approverType === 'members' && !Array.isArray(node.approvers)) node.approvers = [];
         if (node.approverType === 'role' && !node.roleValue) node.roleValue = '管理员';
         if (node.approverType === 'portalAccount' && !Array.isArray(node.portalAccounts)) node.portalAccounts = [];
@@ -4990,7 +5546,7 @@
       }
       if (target.dataset.fiProp === 'roleValue') {
         node.roleValue = target.value;
-        renderFlowCanvas(tpl);
+        renderFlowDesigner(tpl);
         return;
       }
       if (target.dataset.fiBranchProp) {
@@ -5010,10 +5566,19 @@
         }
         if (prop === 'field' || prop === 'op') {
           br[prop] = target.value;
+          if (prop === 'field') {
+            const optField = flowOptionField(tpl, br.field);
+            if (optField && (optField.options || []).indexOf(br.value) < 0) br.value = '';
+          }
           renderFlowDesigner(tpl);
           return;
         }
-        // label/value 的输入已在 input 事件中实时刷新画布，这里不再重绘画布（避免失焦重绘导致点击落空）
+        if (prop === 'value') {
+          br.value = target.value;
+          renderFlowCanvas(tpl);
+          return;
+        }
+        // label 的输入已在 input 事件中实时刷新画布，这里不再重绘画布（避免失焦重绘导致点击落空）
         br[prop] = target.value;
       }
     });
@@ -5023,6 +5588,10 @@
       const ctx = activeFlowNode();
       if (!tpl || !ctx) return;
       const node = ctx.node;
+      if (event.target.closest('#open-approver-picker')) {
+        openApproverPicker(node);
+        return;
+      }
       const modeBtn = event.target.closest('[data-fi-mode]');
       if (modeBtn) {
         node.mode = modeBtn.dataset.fiMode;
@@ -5116,6 +5685,7 @@
       }
       renderTemplates();
       renderTemplateDetail();
+      syncOrgConfigNow();
       showToast('已删除模板「' + tpl.name + '」');
     }
     function deleteTemplateById(id) { requestDeleteTemplate(id); }
@@ -5133,6 +5703,7 @@
         tpl.desc = oaTplDescInput.value;
         renderTemplates();
       });
+      oaTplDescInput.addEventListener('change', () => syncOrgConfigNow());
     }
     /* 模板改名：输入时校验（非空、不重名）通过即实时更新列表并同步后端；失焦时非法输入回退 */
     const commitTemplateRename = (next, oldName) => {
@@ -5142,6 +5713,7 @@
         try { localStorage.setItem(OA_TPL_STORAGE_KEY, JSON.stringify(requestableTpls)); } catch (e) {}
       }
       renderTemplates();
+      syncOrgConfigNow();
     };
     if (oaTplNameInput) {
       oaTplNameInput.addEventListener('input', () => {
@@ -5169,6 +5741,7 @@
           oaTplNameInput.value = val;
         }
         oaTplNameInput.classList.remove('is-invalid');
+        syncOrgConfigNow();
       });
       oaTplNameInput.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') { event.preventDefault(); oaTplNameInput.blur(); }
@@ -5202,6 +5775,7 @@
       flowSelected = null;
       renderTemplates();
       renderTemplateDetail();
+      syncOrgConfigNow();
       showToast('已新建模板「' + tpl.name + '」，可在设计器中配置表单与流程');
     });
 
@@ -5211,6 +5785,7 @@
       tpl.updated = todayIso();
       renderTemplates();
       renderTemplateDetail();
+      syncOrgConfigNow();
       showToast('已保存草稿「' + tpl.name + '」（' + tpl.fields.length + ' 字段 / ' + countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 节点）');
     });
 
@@ -5229,6 +5804,7 @@
       tpl.updated = todayIso();
       renderTemplates();
       renderTemplateDetail();
+      syncOrgConfigNow();
     });
 
     /* =====================================================
@@ -8348,7 +8924,8 @@
           oaTemplates: requestableTpls,
           orgDepts: ORG_DEPTS,
           orgDeptOverrides: ORG_DEPT_OVERRIDES,
-          orgHiddenDepts: ORG_HIDDEN_DEPTS
+          orgHiddenDepts: ORG_HIDDEN_DEPTS,
+          customRoles: CUSTOM_ROLES.map((r) => ({ name: r.name, crossOrg: !!r.crossOrg }))
         })
       });
     }

@@ -8,20 +8,36 @@ require_once __DIR__ . '/PortalMatcher.php';
 
 class Store
 {
-    /** 系统角色仅保留 员工 / 管理员；旧角色（系统管理员、资产管理员、审计员、超级管理员）映射为管理员，其余（审批人等）归为员工。 */
+    /** 系统内置角色 员工 / 管理员；旧角色（系统管理员、资产管理员、审计员、超级管理员）映射为管理员；其余保留为自定义角色。 */
     const ROLE_ADMIN_LEGACY = array('管理员', '系统管理员', '资产管理员', '审计员', '超级管理员');
 
     public static function normalizeRoles($roles)
     {
+        $out = array('员工');
         $isAdmin = false;
+        $extra = array();
         if (is_array($roles)) {
             foreach ($roles as $r) {
-                if (in_array((string) $r, self::ROLE_ADMIN_LEGACY, true)) {
+                $r = trim((string) $r);
+                if ($r === '' || $r === '员工') {
+                    continue;
+                }
+                if (in_array($r, self::ROLE_ADMIN_LEGACY, true)) {
                     $isAdmin = true;
+                } elseif (!in_array($r, $extra, true)) {
+                    $extra[] = $r;
                 }
             }
         }
-        return $isAdmin ? array('员工', '管理员') : array('员工');
+        if ($isAdmin) {
+            $out[] = '管理员';
+        }
+        foreach ($extra as $r) {
+            if (!in_array($r, $out, true)) {
+                $out[] = $r;
+            }
+        }
+        return $out;
     }
 
     const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
@@ -357,6 +373,21 @@ class Store
         }
         $hiddenValues = isset($settings['asset_hidden_values']) && is_array($settings['asset_hidden_values']) && count($settings['asset_hidden_values']) > 0 ? $settings['asset_hidden_values'] : new stdClass();
         $colWidths = isset($settings['asset_col_widths']) && is_array($settings['asset_col_widths']) && count($settings['asset_col_widths']) > 0 ? $settings['asset_col_widths'] : new stdClass();
+        $customRoles = array();
+        if (isset($settings['org_custom_roles']) && is_array($settings['org_custom_roles'])) {
+            $seenRole = array();
+            foreach ($settings['org_custom_roles'] as $cr) {
+                if (!is_array($cr)) {
+                    continue;
+                }
+                $crName = isset($cr['name']) ? trim((string) $cr['name']) : '';
+                if ($crName === '' || in_array($crName, array('员工', '管理员'), true) || isset($seenRole[$crName])) {
+                    continue;
+                }
+                $seenRole[$crName] = true;
+                $customRoles[] = array('name' => $crName, 'crossOrg' => !empty($cr['crossOrg']));
+            }
+        }
         return array(
             'customFields' => $custom,
             'fieldOverrides' => $overrides,
@@ -364,6 +395,7 @@ class Store
             'hiddenValues' => $hiddenValues,
             'colWidths' => $colWidths,
             'deletedFields' => isset($settings['asset_deleted_fields']) && is_array($settings['asset_deleted_fields']) ? array_values($settings['asset_deleted_fields']) : array(),
+            'customRoles' => $customRoles,
             'oaTemplates' => isset($settings['asset_requestable_templates']) && is_array($settings['asset_requestable_templates']) ? $settings['asset_requestable_templates'] : null,
             'orgDepts' => isset($settings['org_depts']) && is_array($settings['org_depts']) ? array_values($settings['org_depts']) : array(),
             'orgDeptOverrides' => isset($settings['org_dept_overrides']) && is_array($settings['org_dept_overrides']) && count($settings['org_dept_overrides']) > 0 ? $settings['org_dept_overrides'] : new stdClass(),
@@ -746,17 +778,38 @@ class Store
             'orgDepts' => 'org_depts',
             'orgDeptOverrides' => 'org_dept_overrides',
             'orgHiddenDepts' => 'org_hidden_depts',
+            'customRoles' => 'org_custom_roles',
         );
         $pdo->beginTransaction();
         try {
             $setStmt = $pdo->prepare('INSERT INTO app_settings (setting_key, value_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE value_json = VALUES(value_json)');
             foreach ($map as $field => $key) {
+                if ($field === 'customRoles') {
+                    continue;
+                }
                 if (array_key_exists($field, $config)) {
                     $val = $config[$field];
                     $isMap = ($field === 'hiddenValues' || $field === 'colWidths' || $field === 'orgDeptOverrides');
                     $json = ($isMap && (empty($val) || !is_array($val))) ? '{}' : ams_jencode($val);
                     $setStmt->execute(array($key, $json));
                 }
+            }
+            if (array_key_exists('customRoles', $config)) {
+                $list = is_array($config['customRoles']) ? $config['customRoles'] : array();
+                $cleanRoles = array();
+                $seenRoleNames = array();
+                foreach ($list as $cr) {
+                    if (!is_array($cr)) {
+                        continue;
+                    }
+                    $crName = isset($cr['name']) ? trim((string) $cr['name']) : '';
+                    if ($crName === '' || in_array($crName, array('员工', '管理员'), true) || isset($seenRoleNames[$crName])) {
+                        continue;
+                    }
+                    $seenRoleNames[$crName] = true;
+                    $cleanRoles[] = array('name' => $crName, 'crossOrg' => !empty($cr['crossOrg']));
+                }
+                $setStmt->execute(array('org_custom_roles', ams_jencode($cleanRoles)));
             }
             if (array_key_exists('customFields', $config)) {
                 $list = is_array($config['customFields']) ? $config['customFields'] : array();
@@ -917,9 +970,10 @@ class Store
                 $approverType = 'deptLeader';
             }
         }
-        if (!in_array($approverType, array('deptLeader', 'superior', 'members', 'role', 'portalAccount'), true)) {
+        if (!in_array($approverType, array('deptLeader', 'superior', 'members', 'role', 'portalAccount', 'deptAll'), true)) {
             $approverType = 'deptLeader';
         }
+        $departments = isset($n['departments']) && is_array($n['departments']) ? array_values(array_filter(array_map(function ($d) { return trim((string) $d); }, $n['departments']))) : array();
         if ($approverType === 'role' && $roleValue === '') {
             $roleValue = '管理员';
         }
@@ -937,7 +991,7 @@ class Store
         return array(
             'id' => $id, 'type' => 'approval',
             'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '审批节点',
-            'approverType' => $approverType, 'approvers' => $approvers,
+            'approverType' => $approverType, 'approvers' => $approvers, 'departments' => $departments,
             'roleValue' => $roleValue, 'portalAccounts' => $portalAccounts, 'mode' => $mode,
         );
     }
@@ -953,8 +1007,8 @@ class Store
         return '或签';
     }
 
-    /** 动态审批人解析：部门负责人 / 直属上级 / 指定成员 / 角色 / Portal 账号。 */
-    public function resolveFlowApprovers($node, $ctx, $members)
+    /** 动态审批人解析：指定部门所有人 / 指定角色 / 指定人 / 部门负责人 / 直属上级 / Portal 账号。 */
+    public function resolveFlowApprovers($node, $ctx, $members, $customRoles = array())
     {
         $active = array();
         foreach ($members as $m) {
@@ -966,6 +1020,20 @@ class Store
         $type = isset($node['approverType']) ? $node['approverType'] : 'deptLeader';
         $dept = isset($ctx['applicantDept']) ? trim((string) $ctx['applicantDept']) : '';
         $applicant = isset($ctx['applicantName']) ? (string) $ctx['applicantName'] : '';
+        if ($type === 'deptAll') {
+            $depts = isset($node['departments']) && is_array($node['departments']) ? array_map(function ($d) { return trim((string) $d); }, $node['departments']) : array();
+            $depts = array_values(array_filter($depts));
+            if (count($depts) === 0) {
+                return array();
+            }
+            $found = array();
+            foreach ($active as $m) {
+                if (isset($m['dept']) && in_array(trim((string) $m['dept']), $depts, true)) {
+                    $found[] = $m['name'];
+                }
+            }
+            return $found;
+        }
         if ($type === 'members') {
             $want = isset($node['approvers']) && is_array($node['approvers']) ? $node['approvers'] : array();
             $found = array();
@@ -983,19 +1051,35 @@ class Store
         }
         if ($type === 'role') {
             $role = isset($node['roleValue']) && $node['roleValue'] !== '' ? (string) $node['roleValue'] : '管理员';
+            // 自定义角色的「跨组织审批」开关：未勾选时该角色只接收本组织（申请人所在部门）的审批流
+            $crossOrg = true;
+            foreach ($customRoles as $cr) {
+                if (is_array($cr) && isset($cr['name']) && (string) $cr['name'] === $role) {
+                    $crossOrg = !empty($cr['crossOrg']);
+                    break;
+                }
+            }
             $found = array();
             foreach ($active as $m) {
                 $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
-                if (in_array($role, $roles, true) && $m['name'] !== $applicant) {
-                    $found[] = $m['name'];
+                if (!in_array($role, $roles, true) || $m['name'] === $applicant) {
+                    continue;
                 }
+                if (!$crossOrg && $dept !== '' && trim((string) (isset($m['dept']) ? $m['dept'] : '')) !== $dept) {
+                    continue;
+                }
+                $found[] = $m['name'];
             }
             if (count($found) === 0) {
                 foreach ($active as $m) {
                     $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
-                    if (in_array($role, $roles, true)) {
-                        $found[] = $m['name'];
+                    if (!in_array($role, $roles, true)) {
+                        continue;
                     }
+                    if (!$crossOrg && $dept !== '' && trim((string) (isset($m['dept']) ? $m['dept'] : '')) !== $dept) {
+                        continue;
+                    }
+                    $found[] = $m['name'];
                 }
             }
             return $found;
@@ -1102,11 +1186,11 @@ class Store
     }
 
     /** 按节点图展开运行步骤（条件分支按上下文选路）。 */
-    public function buildFlowSteps($flow, $ctx, $members)
+    public function buildFlowSteps($flow, $ctx, $members, $customRoles = array())
     {
         $graph = self::normalizeFlowGraph($flow);
         $steps = array();
-        $walk = function ($nodes) use (&$walk, &$steps, $ctx, $members) {
+        $walk = function ($nodes) use (&$walk, &$steps, $ctx, $members, $customRoles) {
             foreach ($nodes as $node) {
                 $type = isset($node['type']) ? $node['type'] : 'approval';
                 if ($type === 'condition') {
@@ -1154,7 +1238,7 @@ class Store
                     );
                     continue;
                 }
-                $approvers = $this->resolveFlowApprovers($node, $ctx, $members);
+                $approvers = $this->resolveFlowApprovers($node, $ctx, $members, $customRoles);
                 $step = array(
                     'id' => $node['id'], 'type' => 'approval',
                     'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '审批节点',
@@ -1173,9 +1257,9 @@ class Store
         return $steps;
     }
 
-    public function prepareFlowRuntime($flow, $ctx, $members)
+    public function prepareFlowRuntime($flow, $ctx, $members, $customRoles = array())
     {
-        $steps = $this->buildFlowSteps($flow, $ctx, $members);
+        $steps = $this->buildFlowSteps($flow, $ctx, $members, $customRoles);
         $first = null;
         foreach ($steps as $i => $s) {
             if ($s['state'] === 'pending') {
@@ -1508,17 +1592,30 @@ class Store
         $now = date('Y-m-d H:i');
         $today = date('Ymd');
 
-        // 关联模板（按模板名称匹配，未命中时按类型名匹配；优先已发布模板）
+        // 关联模板（优先按模板 ID 精确匹配；其次按模板名称，未命中时按类型名匹配；优先已发布模板）
         $tplId = null;
         $tplRow = null;
-        $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
-        foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
-            $tplStmt->execute(array($candidate));
-            $tpl = $tplStmt->fetch();
+        $requestedTplId = isset($input['templateId']) ? trim((string) $input['templateId']) : '';
+        if ($requestedTplId !== '') {
+            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE id = ? LIMIT 1');
+            $byId->execute(array($requestedTplId));
+            $tpl = $byId->fetch();
             if ($tpl) {
                 $tplId = $tpl['id'];
                 $tplRow = $tpl;
-                break;
+                $templateName = (string) $tpl['name'];
+            }
+        }
+        if ($tplRow === null) {
+            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
+            foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
+                $tplStmt->execute(array($candidate));
+                $tpl = $tplStmt->fetch();
+                if ($tpl) {
+                    $tplId = $tpl['id'];
+                    $tplRow = $tpl;
+                    break;
+                }
             }
         }
 
@@ -1559,7 +1656,9 @@ class Store
         if ($tplRow && isset($tplRow['flow_json']) && $tplRow['flow_json'] !== '') {
             $tplFlow = ams_jdecode($tplRow['flow_json'], array());
             if (is_array($tplFlow) && count($tplFlow) > 0) {
-                $runtime = $this->prepareFlowRuntime($tplFlow, $ctx, $members);
+                $flowCfg = $this->fetchConfig();
+                $flowCustomRoles = isset($flowCfg['customRoles']) && is_array($flowCfg['customRoles']) ? $flowCfg['customRoles'] : array();
+                $runtime = $this->prepareFlowRuntime($tplFlow, $ctx, $members, $flowCustomRoles);
             }
         }
 

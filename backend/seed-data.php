@@ -58,7 +58,7 @@ return array(
         array(
             'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'category' => '权限', 'version' => 'v3.1', 'status' => 'published', 'updated' => '2026-12-10',
             'fields' => array(
-                array('name' => '权限类型', 'type' => '单选', 'required' => true),
+                array('name' => '权限类型', 'type' => '单选', 'required' => true, 'options' => array('软件权限', '门禁权限', 'Windows 域权限')),
                 array('name' => '目标系统 / 区域', 'type' => '单行文本', 'required' => true),
                 array('name' => '授权期限', 'type' => '日期范围', 'required' => true),
                 array('name' => '申请理由', 'type' => '多行文本', 'required' => true),
@@ -84,7 +84,7 @@ return array(
                 array('name' => '查询范围', 'type' => '单行文本', 'required' => true),
                 array('name' => '查询用途', 'type' => '多行文本', 'required' => true),
                 array('name' => '有效期', 'type' => '日期范围', 'required' => true),
-                array('name' => '审批级别', 'type' => '单选', 'required' => true),
+                array('name' => '审批级别', 'type' => '单选', 'required' => true, 'options' => array('普通查询', '敏感查询')),
                 array('name' => '附件', 'type' => '附件', 'required' => false),
             ),
             'flow' => array('nodes' => array(

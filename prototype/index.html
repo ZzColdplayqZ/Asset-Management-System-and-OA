@@ -1497,21 +1497,45 @@
       { id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', status: 'published' },
       { id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', status: 'published' }
     ];
-    const APPROVAL_TPLS = (() => {
-      const src = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS;
-      return src.filter((t) => t && t.status === 'published' && t.name).map((t) => ({
-        id: String(t.id || t.name),
-        name: String(t.name),
-        desc: t.desc ? String(t.desc) : '',
-        category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他'
-      }));
-    })();
-    const APPROVAL_CATS = (() => {
+    const buildApprovalTpls = (src) => (Array.isArray(src) ? src : []).filter((t) => t && t.status === 'published' && t.name).map((t) => ({
+      id: String(t.id || t.name),
+      name: String(t.name),
+      desc: t.desc ? String(t.desc) : '',
+      category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他'
+    }));
+    let APPROVAL_TPLS = buildApprovalTpls((__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS);
+    let APPROVAL_CATS = [];
+    const rebuildApprovalCats = () => {
       const seen = new Set();
       const cats = [];
       APPROVAL_TPLS.forEach((t) => { if (t.category && !seen.has(t.category)) { seen.add(t.category); cats.push(t.category); } });
-      return cats;
-    })();
+      APPROVAL_CATS = cats;
+    };
+    rebuildApprovalCats();
+    const applyApprovalTemplates = (templates) => {
+      APPROVAL_TPLS = buildApprovalTpls(templates);
+      rebuildApprovalCats();
+      if (selectedTemplate && !APPROVAL_TPLS.some((t) => t.id === selectedTemplate.id)) {
+        const fresh = APPROVAL_TPLS.find((t) => t.name === selectedTemplate.name);
+        selectedTemplate = fresh || null;
+      } else if (selectedTemplate) {
+        const fresh = APPROVAL_TPLS.find((t) => t.id === selectedTemplate.id);
+        if (fresh) selectedTemplate = fresh;
+      }
+      if (oaPickDialog.open) {
+        if (!APPROVAL_CATS.includes(pickCategory) && pickCategory !== 'all') pickCategory = 'all';
+        renderPickCats();
+        renderPickList();
+      }
+    };
+    /* 与管理端模板设置保持同步：每次打开「选择审批」都向后端拉取最新模板（发布/改名/分类/说明/流程） */
+    const refreshApprovalTemplates = () => {
+      if (!(window.AMS && window.AMS.enabled) || typeof fetch !== 'function') return Promise.resolve();
+      return fetch('../backend/index.php?action=state', { cache: 'no-store', credentials: 'same-origin' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => { if (data && data.ok && Array.isArray(data.templates)) applyApprovalTemplates(data.templates); })
+        .catch(() => {});
+    };
     const templateDisplayType = (tpl) => String(tpl.name || '').replace(/申请$/, '') || tpl.name;
 
     /* ---------- 选择审批 / 发起审批对话框 ---------- */
@@ -1551,6 +1575,7 @@
       renderPickCats();
       renderPickList();
       oaPickDialog.showModal();
+      refreshApprovalTemplates();
     };
     oaPickCats.addEventListener('click', (event) => {
       const btn = event.target.closest('[data-pick-cat]');
@@ -1695,6 +1720,7 @@
       uploads.then((uploaded) => window.AMS.createRequest({
         type: type,
         templateName: templateName,
+        templateId: tpl.id || '',
         subject: subject,
         asset: assetCode,
         date: date,
@@ -1928,6 +1954,9 @@
     if (assetsData) {
       renderDevices();
     }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') refreshApprovalTemplates();
+    });
   })();
   </script>
 </body>
