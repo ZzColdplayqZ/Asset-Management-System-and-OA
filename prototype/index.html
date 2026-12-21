@@ -804,6 +804,8 @@
       padding: 0;
       background: var(--paper);
       color: var(--ink);
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
     }
     .oa-dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
     .oa-form { padding: 24px 26px 22px; }
@@ -929,7 +931,50 @@
     .field textarea { min-height: 86px; }
     .field input:hover, .field textarea:hover { border-color: var(--muted); }
     .field input::placeholder, .field textarea::placeholder { color: var(--soft); }
+    .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .field select {
+      width: 100%;
+      height: 40px;
+      padding: 0 34px 0 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2363708a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>") no-repeat right 11px center;
+      appearance: none;
+      font-size: 13.5px;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .field select:hover { border-color: var(--muted); }
+    .field .req { color: var(--accent); margin-left: 2px; font-weight: 600; }
+    .field.is-invalid input, .field.is-invalid textarea, .field.is-invalid select { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .field select:focus, .field input:focus, .field textarea:focus { outline: none; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .oa-fields { display: flex; flex-direction: column; gap: 14px; }
+    .oa-fields .field { margin-bottom: 0; }
+    .range-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
+    .range-row .range-sep { font-size: 12px; color: var(--soft); }
+    .opt-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt-chip { position: relative; cursor: pointer; }
+    .opt-chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; cursor: pointer; }
+    .opt-chip span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 5px 14px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      font-size: 13px;
+      color: var(--muted);
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+    }
+    .opt-chip input:hover + span { border-color: var(--ink); color: var(--ink); }
+    .opt-chip input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 500; }
+    .opt-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .opt-chip.multi input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); }
+    .opt-chip.multi input:checked + span::before { content: "✓"; color: var(--accent); font-weight: 700; font-size: 12px; }
     .dialog-foot {
       display: flex;
       justify-content: flex-end;
@@ -1408,30 +1453,7 @@
         <button class="text-btn" type="button" id="oa-repick">重新选择</button>
       </div>
 
-      <div class="field">
-        <label for="oa-subject">申请说明</label>
-        <textarea id="oa-subject" name="subject" rows="3" placeholder="填写用途、期限与范围，例如：项目演示借用 iPad 测试机 7 天"></textarea>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="oa-asset">关联资产编号 <span class="optional">选填</span></label>
-          <input id="oa-asset" name="asset" placeholder="如 AMS-TS-0007" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="oa-date">预计归还日期 <span class="optional">选填</span></label>
-          <input id="oa-date" name="date" type="date">
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="field-heading" id="oa-files-heading">图片 / 文件附件 <span class="optional">选填</span></span>
-        <label class="upload-zone">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span class="upload-zone-desc"><strong>点击上传图片或文件</strong><span>支持 JPG / PNG / PDF / Word / Excel，单个文件 ≤ 20MB</span></span>
-          <input class="visually-hidden" id="oa-files" name="files" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt" aria-labelledby="oa-files-heading">
-        </label>
-        <ul class="upload-list" id="oa-file-list" aria-live="polite"></ul>
-      </div>
+      <div class="oa-fields" id="oa-fields"></div>
 
       <div class="dialog-foot">
         <button class="btn" type="button" data-close-dialog>取消</button>
@@ -1492,16 +1514,43 @@
 
     /* ---------- 审批模板（来自后端，含分类；分类栏由模板分类自动生成） ---------- */
     const DEFAULT_APPROVAL_TPLS = [
-      { id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', status: 'published' },
-      { id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', category: '资产', status: 'published' },
-      { id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', status: 'published' },
-      { id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', status: 'published' }
+      { id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', status: 'published', fields: [
+        { name: '借用原因', type: '多行文本', required: true },
+        { name: '关联资产编号', type: '资产选择', required: true },
+        { name: '预计归还日期', type: '日期', required: true },
+        { name: '附件 / 凭证', type: '附件', required: false }
+      ] },
+      { id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', category: '资产', status: 'published', fields: [
+        { name: '关联资产编号', type: '资产选择', required: true },
+        { name: '归还日期', type: '日期', required: true },
+        { name: '设备状况说明', type: '多行文本', required: false },
+        { name: '验收单附件', type: '附件', required: false }
+      ] },
+      { id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', status: 'published', fields: [
+        { name: '权限类型', type: '单选', required: true, options: ['软件权限', '门禁权限', 'Windows 域权限'] },
+        { name: '申请理由', type: '多行文本', required: true },
+        { name: '附件', type: '附件', required: false }
+      ] },
+      { id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', status: 'published', fields: [
+        { name: '查询范围', type: '单行文本', required: true },
+        { name: '查询用途', type: '多行文本', required: true },
+        { name: '附件', type: '附件', required: false }
+      ] }
     ];
+    const normalizeApprovalField = (f, i) => {
+      if (!f || typeof f !== 'object') return null;
+      const name = String(f.name === undefined || f.name === null ? '' : f.name).trim();
+      if (!name) return null;
+      const type = typeof f.type === 'string' && f.type ? f.type : '单行文本';
+      const options = Array.isArray(f.options) ? f.options.map((o) => String(o === undefined || o === null ? '' : o).trim()).filter(Boolean) : [];
+      return { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options };
+    };
     const buildApprovalTpls = (src) => (Array.isArray(src) ? src : []).filter((t) => t && t.status === 'published' && t.name).map((t) => ({
       id: String(t.id || t.name),
       name: String(t.name),
       desc: t.desc ? String(t.desc) : '',
-      category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他'
+      category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他',
+      fields: Array.isArray(t.fields) ? t.fields.map(normalizeApprovalField).filter(Boolean) : []
     }));
     let APPROVAL_TPLS = buildApprovalTpls((__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS);
     let APPROVAL_CATS = [];
@@ -1546,9 +1595,9 @@
     const oaForm = document.getElementById('oa-form');
     const oaTplPickedName = document.getElementById('oa-tpl-picked-name');
     const oaTplPickedMeta = document.getElementById('oa-tpl-picked-meta');
-    const oaFilesInput = document.getElementById('oa-files');
-    const oaFileList = document.getElementById('oa-file-list');
-    let oaFiles = [];
+    const oaFieldsEl = document.getElementById('oa-fields');
+    let oaFieldFiles = {};
+    let currentOaFields = [];
     let pickCategory = 'all';
     let selectedTemplate = null;
 
@@ -1608,25 +1657,44 @@
       oaTplPickedName.textContent = selectedTemplate.name;
       oaTplPickedMeta.textContent = selectedTemplate.category + (selectedTemplate.desc ? ' · ' + selectedTemplate.desc : '');
     };
-    const openOaForm = () => {
-      renderPickedTemplate();
-      oaFiles = [];
-      renderOaFiles();
-      oaDialog.showModal();
-      document.getElementById('oa-subject').focus();
+
+    /* ---------- 按模板「表单设计」动态渲染发起审批表单字段 ---------- */
+    const oaFormMembers = () => {
+      const src = (__AMS_S && Array.isArray(__AMS_S.members)) ? __AMS_S.members : [
+        { name: '周子健', dept: '研发中心', status: '在职' }, { name: '李明', dept: '研发中心', status: '在职' },
+        { name: '王芳', dept: '行政部', status: '在职' }, { name: '张伟', dept: '运维部', status: '在职' },
+        { name: '陈晨', dept: '测试中心', status: '在职' }, { name: '赵磊', dept: '数据平台部', status: '在职' },
+        { name: '刘洋', dept: '研发中心', status: '在职' }, { name: '何静', dept: '审计部', status: '在职' }
+      ];
+      return src.filter((m) => m && m.name && m.status !== '离职').map((m) => m.name);
     };
+    const oaFormDepts = () => {
+      const seen = new Set();
+      const list = [];
+      const add = (d) => { const s = String(d === undefined || d === null ? '' : d).trim(); if (s && s !== '未分配' && !seen.has(s)) { seen.add(s); list.push(s); } };
+      if (__AMS_S && __AMS_S.config) {
+        (Array.isArray(__AMS_S.config.orgDepts) ? __AMS_S.config.orgDepts : []).forEach(add);
+        const overrides = (__AMS_S.config.orgDeptOverrides && typeof __AMS_S.config.orgDeptOverrides === 'object') ? __AMS_S.config.orgDeptOverrides : {};
+        Object.keys(overrides).forEach((k) => add(overrides[k]));
+      }
+      if (__AMS_S && Array.isArray(__AMS_S.members)) __AMS_S.members.forEach((m) => add(m.dept));
+      return list;
+    };
+    const oaFormAssets = () => ((__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : []).map((a) => ({ id: a.id, name: a.name || '' }));
 
     const formatFileSize = (bytes) => {
       if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
       return Math.max(1, Math.round(bytes / 1024)) + ' KB';
     };
 
-    const renderOaFiles = () => {
-      oaFileList.replaceChildren();
-      oaFiles.forEach((file, index) => {
+    const renderFieldFiles = (key) => {
+      const listEl = oaFieldsEl.querySelector('[data-file-list="' + key + '"]');
+      if (!listEl) return;
+      const files = oaFieldFiles[key] || [];
+      listEl.replaceChildren();
+      files.forEach((file, index) => {
         const li = document.createElement('li');
         li.className = 'upload-item';
-
         const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         icon.setAttribute('viewBox', '0 0 24 24');
         icon.setAttribute('fill', 'none');
@@ -1640,38 +1708,149 @@
         } else {
           icon.innerHTML = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>';
         }
-
         const nameEl = document.createElement('span');
         nameEl.className = 'upload-item-name';
         nameEl.textContent = file.name;
-
         const sizeEl = document.createElement('span');
         sizeEl.className = 'upload-item-size';
         sizeEl.textContent = formatFileSize(file.size);
-
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
         removeBtn.className = 'upload-item-remove';
         removeBtn.setAttribute('aria-label', '移除附件 ' + file.name);
         removeBtn.textContent = '✕';
         removeBtn.addEventListener('click', () => {
-          oaFiles.splice(index, 1);
-          renderOaFiles();
+          const list = oaFieldFiles[key] || [];
+          list.splice(index, 1);
+          if (list.length) oaFieldFiles[key] = list; else delete oaFieldFiles[key];
+          renderFieldFiles(key);
         });
-
         li.append(icon, nameEl, sizeEl, removeBtn);
-        oaFileList.append(li);
+        listEl.append(li);
       });
     };
 
-    oaFilesInput.addEventListener('change', () => {
-      const picked = Array.from(oaFilesInput.files || []);
-      if (picked.length) {
-        oaFiles = oaFiles.concat(picked);
-        renderOaFiles();
+    const renderOaFieldHtml = (f, i) => {
+      const type = f.type || '单行文本';
+      const fid = 'oa-f-' + i;
+      const safeName = String(f.name);
+      const req = f.required ? '<span class="req" aria-hidden="true">*</span>' : '<span class="optional">选填</span>';
+      const placeholder = '请输入' + safeName;
+      if (type === '图片' || type === '附件') {
+        const isImage = type === '图片';
+        const accept = isImage ? 'image/*' : '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt';
+        const title = isImage ? '点击上传图片' : '点击上传文件';
+        const sub = isImage ? '支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB' : '支持 PDF / Word / Excel / ZIP，可多选，单个 ≤ 20MB';
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<div class="field-heading">' + esc(safeName) + ' ' + req + '</div>' +
+          '<label class="upload-zone">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>' +
+            '<span class="upload-zone-desc"><strong>' + title + '</strong><span>' + sub + '</span></span>' +
+            '<input class="visually-hidden" type="file" multiple accept="' + accept + '" data-file-field="' + i + '" aria-label="上传' + esc(safeName) + '">' +
+          '</label>' +
+          '<ul class="upload-list" data-file-list="' + i + '" aria-live="polite"></ul>' +
+        '</div>';
       }
-      oaFilesInput.value = '';
-    });
+      if (type === '多行文本') {
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<textarea id="' + fid + '" rows="3" placeholder="' + esc(placeholder) + '" data-oa-input></textarea>' +
+        '</div>';
+      }
+      if (type === '数字') {
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<input id="' + fid + '" type="number" step="any" placeholder="' + esc(placeholder) + '" data-oa-input autocomplete="off">' +
+        '</div>';
+      }
+      if (type === '日期') {
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<input id="' + fid + '" type="date" data-oa-input>' +
+        '</div>';
+      }
+      if (type === '日期范围') {
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<span class="field-heading">' + esc(safeName) + ' ' + req + '</span>' +
+          '<div class="range-row">' +
+            '<input type="date" data-oa-range-start aria-label="' + esc(safeName) + '开始日期">' +
+            '<span class="range-sep">至</span>' +
+            '<input type="date" data-oa-range-end aria-label="' + esc(safeName) + '结束日期">' +
+          '</div>' +
+        '</div>';
+      }
+      if (type === '单选' || type === '多选') {
+        const isMulti = type === '多选';
+        const opts = Array.isArray(f.options) ? f.options : [];
+        if (!opts.length) {
+          return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+            '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+            '<input id="' + fid + '" type="text" placeholder="' + esc(placeholder) + '" data-oa-input autocomplete="off">' +
+          '</div>';
+        }
+        const chips = opts.map((opt) =>
+          '<label class="opt-chip' + (isMulti ? ' multi' : '') + '"><input type="' + (isMulti ? 'checkbox' : 'radio') + '" name="oa-f-' + i + '" value="' + esc(opt) + '" data-oa-option><span>' + esc(opt) + '</span></label>'
+        ).join('');
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<span class="field-heading">' + esc(safeName) + ' ' + req + '</span>' +
+          '<div class="opt-group" role="group" aria-label="' + esc(safeName) + '">' + chips + '</div>' +
+        '</div>';
+      }
+      if (type === '成员') {
+        const options = oaFormMembers().map((n) => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<select id="' + fid + '" data-oa-input><option value="">请选择成员</option>' + options + '</select>' +
+        '</div>';
+      }
+      if (type === '部门') {
+        const options = oaFormDepts().map((d) => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join('');
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<select id="' + fid + '" data-oa-input><option value="">请选择部门</option>' + options + '</select>' +
+        '</div>';
+      }
+      if (type === '资产选择') {
+        const dlId = 'oa-asset-list-' + i;
+        const options = oaFormAssets().map((a) => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('');
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<input id="' + fid + '" type="text" list="' + dlId + '" placeholder="输入或选择资产编号，如 AMS-TS-0007" data-oa-input autocomplete="off">' +
+          '<datalist id="' + dlId + '">' + options + '</datalist>' +
+        '</div>';
+      }
+      return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+        '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+        '<input id="' + fid + '" type="text" placeholder="' + esc(placeholder) + '" data-oa-input autocomplete="off">' +
+      '</div>';
+    };
+
+    const renderDynamicForm = (tpl) => {
+      const fields = (tpl && Array.isArray(tpl.fields) ? tpl.fields : []).filter((f) => f && f.name);
+      currentOaFields = fields.length ? fields : [
+        { name: '申请说明', type: '多行文本', required: true, options: [] },
+        { name: '附件', type: '附件', required: false, options: [] }
+      ];
+      oaFieldFiles = {};
+      oaFieldsEl.innerHTML = currentOaFields.map((f, i) => renderOaFieldHtml(f, i)).join('');
+      oaFieldsEl.querySelectorAll('input[type="file"][data-file-field]').forEach((inp) => {
+        inp.addEventListener('change', () => {
+          const key = inp.dataset.fileField;
+          const picked = Array.from(inp.files || []);
+          if (picked.length) oaFieldFiles[key] = (oaFieldFiles[key] || []).concat(picked);
+          inp.value = '';
+          renderFieldFiles(key);
+        });
+      });
+    };
+
+    const openOaForm = () => {
+      renderPickedTemplate();
+      renderDynamicForm(selectedTemplate);
+      oaDialog.showModal();
+      const first = oaFieldsEl.querySelector('input:not([type="file"]),textarea,select');
+      if (first) first.focus();
+    };
 
     const openOa = (presetType) => {
       if (presetType) {
@@ -1691,20 +1870,62 @@
     });
     oaForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const tpl = selectedTemplate || APPROVAL_TPLS[0] || { name: '资产借用申请', desc: '', category: '其他' };
+      const tpl = selectedTemplate || APPROVAL_TPLS[0] || { name: '资产借用申请', desc: '', category: '其他', fields: [] };
       const type = templateDisplayType(tpl);
       const templateName = tpl.name;
-      const subjectEl = document.getElementById('oa-subject');
-      const assetEl = document.getElementById('oa-asset');
-      const dateEl = document.getElementById('oa-date');
-      const subject = subjectEl ? subjectEl.value.trim() : '';
-      const assetCode = assetEl ? assetEl.value.trim() : '';
-      const date = dateEl ? dateEl.value : '';
-      const files = oaFiles.slice();
+      const fieldsObj = {};
+      const errors = [];
+      Array.from(oaFieldsEl.querySelectorAll('[data-oa-field]')).forEach((w) => {
+        const key = w.dataset.fieldName;
+        const ftype = w.dataset.fieldType;
+        let value = '';
+        if (ftype === '图片' || ftype === '附件') {
+          value = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name).join('、');
+        } else if (ftype === '日期范围') {
+          const a = w.querySelector('[data-oa-range-start]');
+          const b = w.querySelector('[data-oa-range-end]');
+          const av = a ? a.value : '';
+          const bv = b ? b.value : '';
+          value = (av || bv) ? (av + ' 至 ' + bv) : '';
+        } else if (ftype === '单选' || ftype === '多选') {
+          const picked = Array.from(w.querySelectorAll('[data-oa-option]:checked')).map((i) => i.value);
+          if (picked.length) value = picked.join('、');
+          else { const t = w.querySelector('[data-oa-input]'); value = t ? String(t.value || '').trim() : ''; }
+        } else {
+          const el = w.querySelector('[data-oa-input]');
+          value = el ? String(el.value || '').trim() : '';
+        }
+        fieldsObj[key] = value;
+        const invalid = w.dataset.oaRequired === '1' && !value;
+        w.classList.toggle('is-invalid', invalid);
+        if (invalid) errors.push({ w, key });
+      });
+      if (errors.length) {
+        showToast('请填写必填项：「' + errors[0].key + '」');
+        const target = errors[0].w.querySelector('input,textarea,select');
+        if (target && target.focus) target.focus();
+        try { errors[0].w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+        return;
+      }
+      const findFieldValue = (types, names) => {
+        for (const name of names) { if (fieldsObj[name]) return fieldsObj[name]; }
+        const def = currentOaFields.find((f) => types.indexOf(f.type) >= 0 && fieldsObj[f.name]);
+        return def ? fieldsObj[def.name] : '';
+      };
+      const subject = findFieldValue(['多行文本'], ['申请说明', '借用原因', '申请理由', '查询用途', '查询范围', '设备状况说明'])
+        || Object.keys(fieldsObj).map((k) => fieldsObj[k]).find((v) => v) || '';
+      const assetCode = findFieldValue(['资产选择'], ['关联资产编号', '关联资产']);
+      let date = findFieldValue(['日期'], ['预计归还日期', '归还日期', '授权期限', '有效期', '期望日期']);
+      if (!date) {
+        const rangeDef = currentOaFields.find((f) => f.type === '日期范围');
+        if (rangeDef && fieldsObj[rangeDef.name]) date = fieldsObj[rangeDef.name];
+      }
+      const files = Object.keys(oaFieldFiles).sort((a, b) => Number(a) - Number(b)).reduce((all, k) => all.concat(oaFieldFiles[k] || []), []);
       oaForm.reset();
-      oaFiles = [];
+      oaFieldsEl.innerHTML = '';
+      oaFieldFiles = {};
+      currentOaFields = [];
       selectedTemplate = null;
-      renderOaFiles();
       oaDialog.close();
       if (!(window.AMS && window.AMS.enabled)) {
         const attachmentNote = files.length ? '，附件 ' + files.length + ' 个' : '';
@@ -1724,6 +1945,7 @@
         subject: subject,
         asset: assetCode,
         date: date,
+        fields: fieldsObj,
         attachments: uploaded,
         applicantName: CURRENT_USER.name,
         applicantUid: CURRENT_USER.uid,

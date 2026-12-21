@@ -2508,7 +2508,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.12</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.13</span>
       </div>
     </div>
   </header>
@@ -5341,10 +5341,28 @@
     const approverEmptyEl = document.getElementById('approver-picker-empty');
     const approverCountEl = document.getElementById('approver-picker-count');
     let approverPickerCtx = null;
+    /* 组织内所有成员（包含仅出现在资产使用人中的派生成员），确保所有人都能被选为审批人 */
+    const orgPeopleForPicker = () => {
+      const list = [];
+      const seen = new Set();
+      let rows = [];
+      try { rows = buildOrgIndex().rows || []; } catch (e) { rows = []; }
+      rows.forEach((r) => {
+        if (!r || !r.name || seen.has(r.name)) return;
+        seen.add(r.name);
+        list.push({ name: r.name, dept: r.dept || '', title: (r.title && r.title !== '—') ? r.title : '', portalAccount: r.portalAccount || '', uid: r.uid || '', status: r.status || '在职' });
+      });
+      MEMBERS.forEach((m) => {
+        if (!m || !m.name || seen.has(m.name)) return;
+        seen.add(m.name);
+        list.push({ name: m.name, dept: m.dept || '', title: (m.title && m.title !== '—') ? m.title : '', portalAccount: m.portalAccount || '', uid: m.uid || '', status: m.status || '在职' });
+      });
+      return list;
+    };
     const renderApproverPickerList = () => {
       if (!approverPickerCtx) return;
       const q = String(approverPickerCtx.query || '').trim().toLowerCase();
-      const list = MEMBERS.filter((m) => {
+      const list = orgPeopleForPicker().filter((m) => {
         if (!q) return true;
         return [m.name, m.dept, m.title, m.portalAccount, m.uid].join(' ').toLowerCase().includes(q);
       });
@@ -5389,7 +5407,7 @@
         if (!approverPickerCtx) { approverDialog.close(); return; }
         const { node, selected } = approverPickerCtx;
         const ordered = [];
-        MEMBERS.forEach((m) => { if (selected.has(m.name)) ordered.push(m.name); });
+        orgPeopleForPicker().forEach((m) => { if (selected.has(m.name)) ordered.push(m.name); });
         selected.forEach((n) => { if (ordered.indexOf(n) < 0) ordered.push(n); });
         node.approvers = ordered;
         approverPickerCtx = null;
