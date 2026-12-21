@@ -646,6 +646,7 @@
     .req-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
     .req-head h2 { font-family: var(--font-serif); font-weight: 400; font-size: 1.8rem; line-height: 1.15; letter-spacing: -0.01em; }
     .req-head .eyebrow { margin-bottom: 4px; }
+    .req-tpls-label { font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
     .req-asset { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); margin-bottom: 12px; font-size: 13px; }
     .req-asset .mono { font-size: 11.5px; color: var(--soft); }
     .req-tpls { display: grid; gap: 6px; }
@@ -952,7 +953,6 @@
     <form class="req-body" id="req-form">
       <div class="req-head">
         <div>
-          <p class="eyebrow">Request to use</p>
           <h2 id="req-dialog-title">申请使用</h2>
         </div>
         <button class="icon-btn" type="button" data-close-req aria-label="关闭申请使用">
@@ -960,7 +960,7 @@
         </button>
       </div>
       <div class="req-asset" id="req-asset"></div>
-      <p class="eyebrow" style="margin-bottom: 6px;">选择 OA 模板</p>
+      <p class="req-tpls-label">选择 OA 模板</p>
       <div class="req-tpls" id="req-tpls" role="radiogroup" aria-label="选择 OA 模板"></div>
       <div class="req-foot">
         <button class="btn btn-sm" type="button" data-close-req>取消</button>

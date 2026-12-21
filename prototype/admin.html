@@ -1865,6 +1865,63 @@
       border-top: 1px solid var(--rule);
     }
     .dialog-foot .left { margin-right: auto; }
+    .dialog-sm { width: min(440px, calc(100vw - 32px)); }
+    .dlg-field { margin-bottom: 14px; }
+    .dlg-field > label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+
+    /* Department picker (custom dropdown) */
+    .dept-picker { position: relative; }
+    .dept-picker .input { padding-right: 40px; }
+    .dept-picker-toggle {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--soft);
+      cursor: pointer;
+    }
+    .dept-picker-toggle:hover { background: var(--surface-2); color: var(--ink); }
+    .dept-picker-toggle svg { width: 15px; height: 15px; transition: transform .15s ease; }
+    .dept-picker.is-open .dept-picker-toggle svg { transform: rotate(180deg); }
+    .dept-picker.is-open .input { border-color: var(--ink); }
+    .dept-picker-list {
+      position: fixed;
+      z-index: 120;
+      max-height: 184px;
+      overflow-y: auto;
+      padding: 4px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 9px;
+      box-shadow: 0 10px 28px rgba(20, 23, 32, 0.18);
+    }
+    .dept-picker-list[hidden] { display: none; }
+    .dept-picker-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .dept-picker-option:hover, .dept-picker-option.is-active { background: var(--surface-2); }
+    .dept-picker-option.is-selected { color: var(--accent); font-weight: 600; }
+    .dept-picker-option svg { width: 14px; height: 14px; flex: none; }
+    .dept-picker-empty { padding: 9px 10px; font-size: 12.5px; color: var(--soft); }
 
     .asset-detail-grid {
       display: grid;
@@ -2023,7 +2080,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.03</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.04</span>
       </div>
     </div>
   </header>
@@ -2040,7 +2097,10 @@
                   <p class="eyebrow">Departments</p>
                   <h2>部门</h2>
                 </div>
-                <button class="btn btn-sm" type="button" id="add-dept-btn">添加部门</button>
+                <button class="btn btn-sm btn-primary" type="button" id="add-dept-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  添加部门
+                </button>
               </div>
               <div class="batch-bar" id="dept-batch-bar" hidden>
                 <span class="batch-count" id="dept-batch-count">已选 0 个部门</span>
@@ -2339,10 +2399,15 @@
         <label for="add-member-phone" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">入职手机号</label>
         <input class="input" id="add-member-phone" type="tel" style="width: 100%;" placeholder="如 13800000002" autocomplete="off">
       </div>
-      <div style="margin-bottom: 12px;">
-        <label for="add-member-dept" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">部门</label>
-        <input class="input" id="add-member-dept" list="add-member-dept-list" type="text" style="width: 100%;" placeholder="选择或输入部门" autocomplete="off">
-        <datalist id="add-member-dept-list"></datalist>
+      <div class="dlg-field">
+        <label for="add-member-dept">部门</label>
+        <div class="dept-picker" id="add-member-dept-picker">
+          <input class="input" id="add-member-dept" type="text" placeholder="选择或输入部门" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="add-member-dept-list" aria-autocomplete="list">
+          <button class="dept-picker-toggle" type="button" tabindex="-1" aria-label="展开部门列表" data-dept-picker-toggle>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="dept-picker-list" id="add-member-dept-list" role="listbox" aria-label="部门列表" hidden></div>
+        </div>
       </div>
       <div style="margin-bottom: 14px;">
         <label class="check-option" style="display: inline-flex; align-items: center; gap: 8px;"><input type="checkbox" id="add-member-admin" style="width: 15px; height: 15px; accent-color: var(--accent);"><span class="option-text">管理员</span></label>
@@ -2352,6 +2417,27 @@
         <button class="btn btn-sm btn-primary" type="button" id="add-member-save">保存</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- 添加部门 -->
+  <dialog class="dialog dialog-sm" id="add-dept-dialog" aria-labelledby="add-dept-title" closedby="any">
+    <form class="dialog-body" id="add-dept-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="add-dept-title">添加部门</h2>
+        <button class="icon-btn" type="button" data-close-add-dept aria-label="关闭添加部门">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">输入新部门名称，添加后可分配给成员与资产。</p>
+      <div class="dlg-field">
+        <label for="add-dept-name">部门名称</label>
+        <input class="input" id="add-dept-name" type="text" placeholder="如 产品部" autocomplete="off">
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-add-dept>取消</button>
+        <button class="btn btn-sm btn-primary" type="submit" id="add-dept-save">添加</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- 批量修改部门 / 移动成员 -->
@@ -3198,17 +3284,152 @@
       showToast('已将 ' + name + ' 移动到部门「' + dept + '」');
     };
 
-    document.getElementById('add-dept-btn').addEventListener('click', () => {
-      const input = window.prompt('请输入部门名称');
-      const name = input ? input.trim() : '';
-      if (!name) return;
+    /* 自定义部门下拉（可输入筛选，也可直接输入新部门名称） */
+    const setupDeptPicker = (picker) => {
+      if (!picker) return { setOptions() {}, close() {} };
+      const input = picker.querySelector('input');
+      const list = picker.querySelector('.dept-picker-list');
+      const toggle = picker.querySelector('[data-dept-picker-toggle]');
+      let options = [];
+      let activeIdx = -1;
+      const isOpen = () => !list.hidden;
+      const matches = () => {
+        const q = input.value.trim().toLowerCase();
+        return q ? options.filter((d) => d.toLowerCase().includes(q)) : options;
+      };
+      const render = () => {
+        const items = matches();
+        if (!items.length) {
+          activeIdx = -1;
+          list.innerHTML = '<div class="dept-picker-empty">' + (options.length ? '无匹配部门，将使用输入的名称' : '暂无部门，可直接输入新部门名称') + '</div>';
+          return;
+        }
+        if (activeIdx >= items.length) activeIdx = items.length - 1;
+        const current = input.value.trim();
+        list.innerHTML = items.map((d, i) => {
+          const cls = 'dept-picker-option' + (d === current ? ' is-selected' : '') + (i === activeIdx ? ' is-active' : '');
+          return '<button class="' + cls + '" type="button" role="option" aria-selected="' + (d === current) + '" data-dept-option="' + escapeHtml(d) + '">' +
+            '<span>' + escapeHtml(d) + '</span>' +
+            (d === current ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : '') +
+            '</button>';
+        }).join('');
+      };
+      const positionList = () => {
+        if (list.hidden) return;
+        const rect = input.getBoundingClientRect();
+        const gap = 4;
+        const margin = 10;
+        const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+        const spaceAbove = rect.top - gap - margin;
+        const desired = Math.min(184, Math.max(80, matches().length * 36 + 10));
+        const openUp = spaceBelow < Math.min(desired, 140) && spaceAbove > spaceBelow;
+        const height = Math.min(desired, openUp ? spaceAbove : spaceBelow);
+        list.style.left = Math.round(rect.left) + 'px';
+        list.style.width = Math.round(rect.width) + 'px';
+        list.style.maxHeight = Math.max(80, Math.round(height)) + 'px';
+        if (openUp) {
+          list.style.top = 'auto';
+          list.style.bottom = Math.round(window.innerHeight - rect.top + gap) + 'px';
+        } else {
+          list.style.bottom = 'auto';
+          list.style.top = Math.round(rect.bottom + gap) + 'px';
+        }
+      };
+      const open = () => {
+        if (isOpen()) { render(); positionList(); return; }
+        activeIdx = -1;
+        list.hidden = false;
+        picker.classList.add('is-open');
+        input.setAttribute('aria-expanded', 'true');
+        render();
+        positionList();
+      };
+      const close = () => {
+        if (!isOpen()) return;
+        list.hidden = true;
+        picker.classList.remove('is-open');
+        input.setAttribute('aria-expanded', 'false');
+        activeIdx = -1;
+      };
+      const choose = (value) => {
+        input.value = value;
+        close();
+        input.focus();
+      };
+      input.addEventListener('focus', open);
+      input.addEventListener('click', open);
+      input.addEventListener('input', () => { activeIdx = -1; open(); render(); });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (!isOpen()) { open(); return; }
+          const items = matches();
+          if (!items.length) return;
+          const delta = event.key === 'ArrowDown' ? 1 : -1;
+          activeIdx = activeIdx < 0 ? (delta > 0 ? 0 : items.length - 1) : (activeIdx + delta + items.length) % items.length;
+          render();
+          const active = list.querySelector('.dept-picker-option.is-active');
+          if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+        } else if (event.key === 'Enter' && isOpen()) {
+          const items = matches();
+          if (activeIdx >= 0 && items[activeIdx]) {
+            event.preventDefault();
+            choose(items[activeIdx]);
+          }
+        } else if (event.key === 'Escape' && isOpen()) {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      });
+      if (toggle) {
+        toggle.addEventListener('mousedown', (event) => event.preventDefault());
+        toggle.addEventListener('click', (event) => {
+          event.preventDefault();
+          if (isOpen()) close(); else { input.focus(); open(); }
+        });
+      }
+      list.addEventListener('mousedown', (event) => event.preventDefault());
+      list.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-dept-option]');
+        if (btn) choose(btn.dataset.deptOption);
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (isOpen() && !picker.contains(event.target) && !list.contains(event.target)) close();
+      });
+      picker.addEventListener('focusout', (event) => {
+        if (isOpen() && event.relatedTarget && !picker.contains(event.relatedTarget) && !list.contains(event.relatedTarget)) close();
+      });
+      window.addEventListener('resize', positionList);
+      const dialogEl = picker.closest('dialog');
+      if (dialogEl) dialogEl.addEventListener('scroll', positionList, { passive: true });
+      return {
+        setOptions(next) { options = Array.isArray(next) ? next.slice() : []; activeIdx = -1; if (isOpen()) { render(); positionList(); } else list.innerHTML = ''; },
+        close
+      };
+    };
+
+    const addDeptDialog = document.getElementById('add-dept-dialog');
+    const addDeptForm = document.getElementById('add-dept-form');
+    const addDeptName = document.getElementById('add-dept-name');
+    const submitAddDept = () => {
+      const name = addDeptName ? addDeptName.value.trim() : '';
+      if (!name) { showToast('请输入部门名称'); if (addDeptName) addDeptName.focus(); return; }
       if (name === '未分配' || name === 'all') { showToast('该名称为系统保留'); return; }
       const view = buildOrgIndex();
-      if (view.depts.includes(name) || view.deptCounts.has(name)) { showToast('部门「' + name + '」已存在'); return; }
+      if (view.depts.includes(name) || view.deptCounts.has(name)) { showToast('部门「' + name + '」已存在'); if (addDeptName) addDeptName.focus(); return; }
       ensureOrgDept(name);
+      addDeptDialog.close();
       renderOrgAll();
       showToast('已添加部门「' + name + '」');
+    };
+    document.getElementById('add-dept-btn').addEventListener('click', () => {
+      if (addDeptName) addDeptName.value = '';
+      addDeptDialog.showModal();
+      setTimeout(() => { if (addDeptName) addDeptName.focus(); }, 30);
     });
+    addDeptDialog.querySelectorAll('[data-close-add-dept]').forEach((btn) => btn.addEventListener('click', () => addDeptDialog.close()));
+    if (addDeptForm) addDeptForm.addEventListener('submit', (event) => { event.preventDefault(); submitAddDept(); });
 
     document.getElementById('delete-depts-btn').addEventListener('click', () => {
       const names = Array.from(deptSelection);
@@ -3238,18 +3459,17 @@
     const addMemberPortal = document.getElementById('add-member-portal');
     const addMemberPhone = document.getElementById('add-member-phone');
     const addMemberDept = document.getElementById('add-member-dept');
-    const addMemberDeptList = document.getElementById('add-member-dept-list');
+    const addMemberDeptPicker = setupDeptPicker(document.getElementById('add-member-dept-picker'));
     const addMemberAdmin = document.getElementById('add-member-admin');
     document.getElementById('add-member-btn').addEventListener('click', () => {
       const view = buildOrgIndex();
-      if (addMemberDeptList) {
-        addMemberDeptList.innerHTML = view.depts.filter((d) => d !== '未分配').map((d) => '<option value="' + escapeHtml(d) + '"></option>').join('');
-      }
+      addMemberDeptPicker.setOptions(view.depts.filter((d) => d !== '未分配'));
       if (addMemberName) addMemberName.value = '';
       if (addMemberPortal) addMemberPortal.value = '';
       if (addMemberPhone) addMemberPhone.value = '';
       if (addMemberDept) addMemberDept.value = activeDept !== 'all' ? activeDept : '';
       if (addMemberAdmin) addMemberAdmin.checked = false;
+      addMemberDeptPicker.close();
       addMemberDialog.showModal();
       if (addMemberName) addMemberName.focus();
     });
