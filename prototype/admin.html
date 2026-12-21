@@ -1300,6 +1300,35 @@
     .fv-kind { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; padding: 1px 6px; border: 1px solid var(--rule-solid); border-radius: 4px; color: var(--soft); white-space: nowrap; flex: none; }
     .fv-kind.is-approval { border-color: var(--accent); color: var(--accent); }
     .fv-kind.is-condition { border-color: var(--ink); color: var(--ink); }
+    .fv-kind.is-asset-op { border-color: var(--accent); color: var(--accent); }
+    /* Asset operation node panel in approval card */
+    .asset-op-panel {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 9px;
+      background: var(--surface-2);
+      display: grid;
+      gap: 8px;
+    }
+    .asset-op-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+    .asset-op-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .asset-op-hint { font-size: 11.5px; color: var(--soft); }
+    .asset-op-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .asset-op-main { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .asset-op-id { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
+    .asset-op-name { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .asset-op-row .select { width: auto; flex: 0 1 128px; height: 30px; font-size: 12px; min-width: 108px; }
+    .asset-op-arrow { font-size: 11px; color: var(--soft); white-space: nowrap; }
     .fv-title { font-size: 13px; font-weight: 600; color: var(--ink); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fv-sub { font-size: 11.5px; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
     .fv-cond { width: 100%; display: flex; flex-direction: column; align-items: center; }
@@ -2508,7 +2537,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.14</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.15</span>
       </div>
     </div>
   </header>
@@ -2693,6 +2722,7 @@
                 <div class="flow-toolbar">
                   <span class="palette-label">添加节点</span>
                   <button class="btn btn-sm" type="button" data-add-node="approval">+ 审批节点</button>
+                  <button class="btn btn-sm" type="button" data-add-node="assetOp">+ 资产操作节点</button>
                   <button class="btn btn-sm" type="button" data-add-node="condition">+ 条件分支</button>
                   <button class="btn btn-sm" type="button" data-add-node="cc">+ 抄送节点</button>
                   <button class="btn btn-sm" type="button" data-add-node="handle">+ 办理节点</button>
@@ -4561,10 +4591,21 @@
     };
     const NODE_META = {
       approval: { kind: '审批节点', cls: 'is-approval' },
+      assetOp: { kind: '资产操作', cls: 'is-asset-op' },
       condition: { kind: '条件分支', cls: 'is-condition' },
       cc: { kind: '抄送节点', cls: '' },
       handle: { kind: '办理节点', cls: '' }
     };
+    const ASSET_STATUS_DEFAULTS = ['在库', '使用中', '借出', '维修中', '已报废'];
+    const assetStatusOptionsOf = (tpl) => {
+      const fields = (tpl && Array.isArray(tpl.fields)) ? tpl.fields : [];
+      for (let i = 0; i < fields.length; i += 1) {
+        const f = fields[i];
+        if (f && f.type === '资产选择' && Array.isArray(f.statuses) && f.statuses.length) return f.statuses.slice();
+      }
+      return ASSET_STATUS_DEFAULTS.slice();
+    };
+    const assetFieldsOf = (tpl) => ((tpl && Array.isArray(tpl.fields)) ? tpl.fields : []).filter((f) => f && f.type === '资产选择');
     const FLOW_LEGACY_MODES = { '或签': 'or', '会签': 'all', '依次审批': 'seq' };
     const newFlowId = (prefix) => (prefix || 'n') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const modeLabelOf = (mode) => {
@@ -4597,6 +4638,9 @@
       }
       if (type === 'handle') {
         return { id: raw.id || newFlowId(), type: 'handle', title: raw.title || '办理节点', assignee: typeof raw.assignee === 'string' ? raw.assignee : '' };
+      }
+      if (type === 'assetOp') {
+        return { id: raw.id || newFlowId(), type: 'assetOp', title: raw.title || '资产操作' };
       }
       let approverType = typeof raw.approverType === 'string' ? raw.approverType : '';
       if (!ALL_APPROVER_TYPES.some((o) => o.value === approverType)) {
@@ -4653,6 +4697,8 @@
           nodes.push({ id: item.id || newFlowId(), type: 'cc', title: item.title || '抄送', recipients: item.recipients || '' });
         } else if (item.type === 'handle') {
           nodes.push({ id: item.id || newFlowId(), type: 'handle', title: item.title || '办理节点', assignee: item.assignee || '' });
+        } else if (item.type === 'assetOp') {
+          nodes.push({ id: item.id || newFlowId(), type: 'assetOp', title: item.title || '资产操作' });
         } else {
           nodes.push(normalizeFlowNode(item));
         }
@@ -4675,7 +4721,8 @@
         ]
       }),
       cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }),
-      handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' })
+      handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' }),
+      assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作' })
     };
     const defaultFlow = () => ({ nodes: [
       { id: newFlowId(), type: 'approval', title: '部门负责人审批', approverType: 'deptLeader', approvers: [], mode: 'or' },
@@ -4687,7 +4734,7 @@
         id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', version: 'v2.3', status: 'published', updated: '2026-12-08',
         fields: [
           { name: '借用原因', type: '多行文本', required: true },
-          { name: '关联资产编号', type: '资产选择', required: true },
+          { name: '关联资产编号', type: '资产选择', required: true, multi: true, statuses: ['使用中', '借出', '在库', '维修中', '已报废'] },
           { name: '预计归还日期', type: '日期', required: true },
           { name: '借用部门', type: '部门', required: false },
           { name: '设备照片', type: '图片', required: false },
@@ -4697,6 +4744,7 @@
           { type: 'approval', title: '部门负责人审批', approver: '部门负责人', mode: '或签' },
           { type: 'condition', title: '条件分支', desc: '设备成本 > ¥5,000 时进入财务审批，否则直达资产执行' },
           { type: 'approval', title: '财务负责人审批', approver: '指定成员', mode: '依次审批' },
+          { type: 'assetOp', title: '资产操作' },
           { type: 'handle', title: '资产管理员执行', assignee: '资产管理员' },
           { type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
         ]
@@ -4704,7 +4752,7 @@
       {
         id: 'tpl-asset-return', name: '资产归还申请', desc: '预约归还设备并完成验收', category: '资产', version: 'v1.4', status: 'published', updated: '2026-11-26',
         fields: [
-          { name: '关联资产编号', type: '资产选择', required: true },
+          { name: '关联资产编号', type: '资产选择', required: true, multi: true, statuses: ['在库', '使用中', '借出', '维修中', '已报废'] },
           { name: '归还日期', type: '日期', required: true },
           { name: '设备状况说明', type: '多行文本', required: false },
           { name: '现场照片', type: '图片', required: false },
@@ -4712,6 +4760,7 @@
         ],
         flow: [
           { type: 'approval', title: '部门负责人审批', approver: '部门负责人', mode: '或签' },
+          { type: 'assetOp', title: '资产操作' },
           { type: 'handle', title: '归还验收', assignee: '资产管理员' },
           { type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
         ]
@@ -4751,10 +4800,16 @@
         ]
       }
     ];
-    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据），并补齐分类字段 */
+    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据），并补齐分类字段与资产字段配置 */
     OA_TEMPLATES.forEach((tpl) => {
       tpl.flow = normalizeFlowGraph(tpl.flow);
       tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
+      (Array.isArray(tpl.fields) ? tpl.fields : []).forEach((f) => {
+        if (f && f.type === '资产选择') {
+          if (typeof f.multi !== 'boolean') f.multi = true;
+          if (!Array.isArray(f.statuses) || !f.statuses.length) f.statuses = ASSET_STATUS_DEFAULTS.slice();
+        }
+      });
     });
 
     const tplListEl = document.getElementById('tpl-list');
@@ -4962,8 +5017,13 @@
       oaFieldList.innerHTML = tpl.fields.map((f, i) => {
         const upload = UPLOAD_HINT[f.type];
         const isChoice = f.type === '单选' || f.type === '多选';
+        const isAsset = f.type === '资产选择';
         const fopts = Array.isArray(f.options) ? f.options : [];
         if (isChoice && !Array.isArray(f.options)) f.options = [];
+        if (isAsset) {
+          if (typeof f.multi !== 'boolean') f.multi = true;
+          if (!Array.isArray(f.statuses)) f.statuses = ASSET_STATUS_DEFAULTS.slice();
+        }
         const typeOptions = FIELD_TYPES.map((t) =>
           '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
         ).join('');
@@ -4985,6 +5045,16 @@
               '<span class="field-opt-note">选项可作为流程条件分支的判断值，用于配置不同审批路线</span>' +
             '</div>'
           : '';
+        const assetBlock = isAsset
+          ? '<div class="field-options" data-asset-field-options="' + i + '">' +
+              '<label class="mini-check" style="flex:1 1 100%;"><input type="checkbox" data-field-multi="' + i + '"' + (f.multi ? ' checked' : '') + '> 可多选资产（审批单中选择使用资产可多选）</label>' +
+              (f.statuses.length
+                ? f.statuses.map((s, si) => '<span class="field-opt-chip">' + escapeHtml(s) + '<button type="button" data-asset-status-del="' + i + ':' + si + '" aria-label="移除状态 ' + escapeHtml(s) + '">✕</button></span>').join('')
+                : '<span class="field-opt-empty">暂无状态选项</span>') +
+              '<span class="field-opt-add"><input type="text" data-asset-status-input="' + i + '" placeholder="输入状态后回车添加" aria-label="添加资产状态"><button type="button" data-asset-status-add="' + i + '">添加</button></span>' +
+              '<span class="field-opt-note">以上状态为「资产操作」节点可选择的资产使用状态</span>' +
+            '</div>'
+          : '';
         return '<li class="field-card" data-field-index="' + i + '">' +
           '<span class="field-idx" aria-hidden="true">' + (i + 1) + '</span>' +
           '<div class="field-card-main">' +
@@ -4998,6 +5068,7 @@
             '</div>' +
             uploadBlock +
             optionsBlock +
+            assetBlock +
           '</div>' +
           '<div class="field-card-actions">' +
             '<button class="mini-icon-btn" type="button" data-field-move="up" data-field-index="' + i + '" aria-label="上移字段" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
@@ -5085,6 +5156,7 @@
       }
       if (node.type === 'cc') return '抄送：' + (node.recipients || '未填写');
       if (node.type === 'handle') return '办理人：' + (node.assignee || '未填写');
+      if (node.type === 'assetOp') return '由上一审批人操作资产使用状态';
       if (node.type === 'condition') return (node.branches || []).length + ' 个分支';
       return '';
     };
@@ -5248,6 +5320,18 @@
         body = '<div class="fi-branches">' + branchHtml + '</div>' +
           '<button class="btn btn-sm" type="button" data-fi-add-branch>+ 添加分支</button>' +
           '<p class="fi-hint" style="margin-top:8px;">条件分支按顺序判断：先匹配的普通分支生效，都不匹配时走默认分支；每个分支内的节点可点击流程图中「分支内添加节点」继续编排。</p>';
+      } else if (node.type === 'assetOp') {
+        const statuses = assetStatusOptionsOf(tpl);
+        const afields = assetFieldsOf(tpl);
+        const afName = afields.length ? afields[0].name : '';
+        body = '<div class="fi-grid">' +
+            '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '" placeholder="如 资产操作"></div>' +
+            '<div class="fi-field"><span class="fi-label">办理人</span><span class="fi-hint">由上一个审批节点的审批人办理；默认条目为申请人选择的资产（' + (afName ? '表单字段「' + escapeHtml(afName) + '」' : '资产选择字段') + '）。</span></div>' +
+          '</div>' +
+          '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">资产状态选项（来自表单设计中「资产选择」字段配置）</span>' +
+            '<div class="fi-approver-picked">' + statuses.map((st) => '<span class="fi-picked-chip">' + escapeHtml(st) + '</span>').join('') + '</div>' +
+            '<span class="fi-hint">办理时可为每个资产选择操作后的使用状态，完成后自动更新资产管理中的对应资产并留下修改历史记录。</span>' +
+          '</div>';
       } else if (node.type === 'cc') {
         body = '<div class="fi-grid">' +
           '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '"></div>' +
@@ -5476,7 +5560,7 @@
       let name = base;
       let n = 1;
       while (tpl.fields.some((f) => f.name === name)) { n += 1; name = base + ' ' + n; }
-      tpl.fields.push({ name, type, required: false, options: [] });
+      tpl.fields.push({ name, type, required: false, options: [], multi: type === '资产选择' ? true : undefined, statuses: type === '资产选择' ? ASSET_STATUS_DEFAULTS.slice() : undefined });
       renderFormDesigner(tpl);
       updateTabCounts(tpl);
       showToast('已添加' + type + '字段「' + name + '」');
@@ -5501,11 +5585,18 @@
         if (tpl.fields[idx]) {
           tpl.fields[idx].type = target.value;
           if (!Array.isArray(tpl.fields[idx].options)) tpl.fields[idx].options = [];
+          if (target.value === '资产选择') {
+            if (typeof tpl.fields[idx].multi !== 'boolean') tpl.fields[idx].multi = true;
+            if (!Array.isArray(tpl.fields[idx].statuses) || !tpl.fields[idx].statuses.length) tpl.fields[idx].statuses = ASSET_STATUS_DEFAULTS.slice();
+          }
           renderFormDesigner(tpl);
         }
       } else if (target.matches('[data-field-required]')) {
         const idx = Number(target.dataset.fieldRequired);
         if (tpl.fields[idx]) tpl.fields[idx].required = target.checked;
+      } else if (target.matches('[data-field-multi]')) {
+        const idx = Number(target.dataset.fieldMulti);
+        if (tpl.fields[idx]) tpl.fields[idx].multi = target.checked;
       } else if (target.matches('[data-upload-preview]')) {
         const card = target.closest('.field-card');
         const filesEl = card ? card.querySelector('[data-upload-files]') : null;
@@ -5529,15 +5620,35 @@
       if (input) input.focus();
       return true;
     };
+    const addAssetStatus = (tpl, idx, rawValue) => {
+      const field = tpl.fields[idx];
+      const value = String(rawValue || '').trim();
+      if (!field || !value) return false;
+      if (!Array.isArray(field.statuses)) field.statuses = [];
+      if (field.statuses.indexOf(value) >= 0) { showToast('状态「' + value + '」已存在'); return false; }
+      field.statuses.push(value);
+      renderFormDesigner(tpl);
+      const input = oaFieldList.querySelector('[data-asset-status-input="' + idx + '"]');
+      if (input) input.focus();
+      if (typeof renderFlowDesigner === 'function') renderFlowDesigner(tpl);
+      return true;
+    };
     oaFieldList.addEventListener('keydown', (event) => {
       const target = event.target;
-      if (!target || !target.matches || !target.matches('[data-field-option-input]')) return;
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
+      if (!target || !target.matches) return;
       const tpl = activeTpl();
       if (!tpl) return;
-      const idx = Number(target.dataset.fieldOptionInput);
-      if (addFieldOption(tpl, idx, target.value)) showToast('已添加选项');
+      if (target.matches('[data-field-option-input]')) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const idx = Number(target.dataset.fieldOptionInput);
+        if (addFieldOption(tpl, idx, target.value)) showToast('已添加选项');
+      } else if (target.matches('[data-asset-status-input]')) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const idx = Number(target.dataset.assetStatusInput);
+        if (addAssetStatus(tpl, idx, target.value)) showToast('已添加资产状态');
+      }
     });
     oaFieldList.addEventListener('click', (event) => {
       const tpl = activeTpl();
@@ -5569,6 +5680,27 @@
         const idx = Number(optAdd.dataset.fieldOptionAdd);
         const input = oaFieldList.querySelector('[data-field-option-input="' + idx + '"]');
         if (input && addFieldOption(tpl, idx, input.value)) showToast('已添加选项');
+        return;
+      }
+      const stDel = event.target.closest('[data-asset-status-del]');
+      if (stDel) {
+        const pair = String(stDel.dataset.assetStatusDel || '').split(':');
+        const idx = Number(pair[0]);
+        const si = Number(pair[1]);
+        const field = tpl.fields[idx];
+        if (field && Array.isArray(field.statuses) && si >= 0 && si < field.statuses.length) {
+          if (field.statuses.length <= 1) { showToast('至少保留一个资产状态选项'); return; }
+          field.statuses.splice(si, 1);
+          renderFormDesigner(tpl);
+          if (typeof renderFlowDesigner === 'function') renderFlowDesigner(tpl);
+        }
+        return;
+      }
+      const stAdd = event.target.closest('[data-asset-status-add]');
+      if (stAdd) {
+        const idx = Number(stAdd.dataset.assetStatusAdd);
+        const input = oaFieldList.querySelector('[data-asset-status-input="' + idx + '"]');
+        if (input && addAssetStatus(tpl, idx, input.value)) showToast('已添加资产状态');
         return;
       }
       const delBtn = event.target.closest('[data-field-del]');
@@ -6038,9 +6170,30 @@
         const isOpen = expandedApprovals.has(ap.id);
         const isPending = ap.status === 'pending';
         const urgentPill = ap.urgent ? '<span class="pill pill-accent">加急</span>' : '';
+        const assetOp = (isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
+        const assetOpHtml = assetOp
+          ? '<div class="asset-op-panel">' +
+              '<div class="asset-op-head"><span class="asset-op-title">资产操作</span><span class="asset-op-hint">为申请人选择的资产设置操作后的使用状态，完成后自动更新资产台账并记录修改历史</span></div>' +
+              (Array.isArray(assetOp.assets) && assetOp.assets.length
+                ? assetOp.assets.map((a) => {
+                    const cur = a.status || '';
+                    const opts = (Array.isArray(assetOp.statuses) && assetOp.statuses.length) ? assetOp.statuses.slice() : (cur ? [cur] : []);
+                    if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
+                    const chosen = opts[0] || cur;
+                    return '<div class="asset-op-row" data-asset-op-row="' + escapeHtml(a.id) + '">' +
+                      '<span class="asset-op-main"><span class="asset-op-id">' + escapeHtml(a.id) + '</span><span class="asset-op-name">' + escapeHtml(a.name || '') + '</span></span>' +
+                      '<span class="asset-op-arrow">当前：' + escapeHtml(cur || '—') + ' →</span>' +
+                      '<select class="select" data-asset-op-status="' + escapeHtml(a.id) + '" aria-label="' + escapeHtml(a.id) + ' 操作后使用状态">' +
+                        opts.map((o) => '<option value="' + escapeHtml(o) + '"' + (o === chosen ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') +
+                      '</select>' +
+                    '</div>';
+                  }).join('')
+                : '<span class="asset-op-hint">申请人未选择资产，可直接完成</span>') +
+            '</div>'
+          : '';
         const actions = isPending
           ? '<div class="approval-actions">' +
-              '<button class="btn btn-sm btn-primary" type="button" data-approve="' + escapeHtml(ap.id) + '">同意</button>' +
+              '<button class="btn btn-sm btn-primary" type="button" data-approve="' + escapeHtml(ap.id) + '">' + (assetOp ? '完成资产操作' : '同意') + '</button>' +
               '<button class="btn btn-sm btn-danger" type="button" data-reject="' + escapeHtml(ap.id) + '">驳回</button>' +
               '<button class="btn btn-sm" type="button" data-forward="' + escapeHtml(ap.id) + '">转交</button>' +
               '<span class="spacer"></span>' +
@@ -6073,6 +6226,7 @@
             resultPill(ap) +
           '</div>' +
           '<p class="approval-body">' + escapeHtml(ap.summary) + '</p>' +
+          assetOpHtml +
           actions +
           '<div class="approval-detail" id="ap-detail-' + escapeHtml(ap.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
             '<dl>' + detailRows + '</dl>' +
@@ -6091,7 +6245,18 @@
         });
       });
       approvalListEl.querySelectorAll('[data-approve]').forEach((btn) => {
-        btn.addEventListener('click', () => decideApproval(btn.dataset.approve, true));
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.approve;
+          const ap = APPROVALS.find((a) => a.id === id);
+          let assetOps = null;
+          if (ap && ap.stepType === 'assetOp') {
+            assetOps = Array.from(approvalListEl.querySelectorAll('[data-asset-op-row]')).map((row) => {
+              const sel = row.querySelector('[data-asset-op-status]');
+              return { id: row.dataset.assetOpRow, status: sel ? sel.value : '' };
+            });
+          }
+          decideApproval(id, true, assetOps);
+        });
       });
       approvalListEl.querySelectorAll('[data-reject]').forEach((btn) => {
         btn.addEventListener('click', () => decideApproval(btn.dataset.reject, false));
@@ -6104,10 +6269,10 @@
       });
     };
 
-    const decideApproval = (id, approved) => {
+    const decideApproval = (id, approved, assetOps) => {
       const ap = APPROVALS.find((a) => a.id === id);
       if (!ap || ap.status !== 'pending') return;
-      const applyLocalResult = (resultApproval) => {
+      const applyLocalResult = (resultApproval, assetUpdates) => {
         if (resultApproval) {
           ap.status = resultApproval.status || ap.status;
           if (resultApproval.result !== undefined) ap.result = resultApproval.result;
@@ -6116,10 +6281,26 @@
           if (Array.isArray(resultApproval.approvers)) ap.approvers = resultApproval.approvers;
           if (Array.isArray(resultApproval.approvedBy)) ap.approvedBy = resultApproval.approvedBy;
           if (resultApproval.mode !== undefined) ap.mode = resultApproval.mode;
+          if (resultApproval.stepType !== undefined) ap.stepType = resultApproval.stepType;
+          if (resultApproval.assetOp !== undefined) ap.assetOp = resultApproval.assetOp;
+          else if (ap.stepType !== 'assetOp') delete ap.assetOp;
         } else {
           ap.status = 'processed';
           ap.result = approved ? '已同意' : '已驳回';
           ap.history.push(['2026-12-15 10:30', '周子健', approved ? '审批同意' : '审批驳回：请补充说明后重提']);
+        }
+        if (Array.isArray(assetUpdates) && assetUpdates.length) {
+          const actor = (currentSession && currentSession.name) ? currentSession.name : '周子健';
+          const nowText = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          assetUpdates.forEach((u) => {
+            const a = ASSETS.find((x) => x.id === u.id);
+            if (!a) return;
+            a.status = u.after;
+            if (!Array.isArray(a.modifyHistory)) a.modifyHistory = [];
+            a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用状态（审批资产操作）', before: u.before, after: u.after });
+          });
+          renderAssetStats();
+          if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
         }
         expandedApprovals.delete(id);
         renderApprovalStats();
@@ -6130,12 +6311,14 @@
           : ((approved ? '已同意' : '已驳回') + ' · ' + ap.applicant + ' 的「' + ap.type + '」申请'));
       };
       if (window.AMS && window.AMS.enabled) {
-        window.AMS.post('requests.decide', {
+        const payload = {
           id: id,
           action: approved ? 'approve' : 'reject',
           comment: approved ? '' : '请补充说明后重提'
-        }).then((res) => {
-          applyLocalResult(res.approval || null);
+        };
+        if (Array.isArray(assetOps)) payload.assetOps = assetOps;
+        window.AMS.post('requests.decide', payload).then((res) => {
+          applyLocalResult(res.approval || null, res.assetUpdates || null);
         }).catch((err) => {
           showToast('审批失败：' + (err && err.message ? err.message : '请检查后端服务'));
         });

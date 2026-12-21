@@ -287,7 +287,8 @@ try {
                 isset($body['id']) ? (string) $body['id'] : '',
                 isset($body['action']) ? (string) $body['action'] : 'approve',
                 $actor,
-                isset($body['comment']) ? (string) $body['comment'] : ''
+                isset($body['comment']) ? (string) $body['comment'] : '',
+                isset($body['assetOps']) && is_array($body['assetOps']) ? $body['assetOps'] : array()
             );
             ams_json_out(array('ok' => true) + $res);
             break;

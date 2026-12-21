@@ -22,7 +22,7 @@ return array(
             'id' => 'tpl-asset-borrow', 'name' => '资产借用申请', 'desc' => '笔记本、测试机等设备的借用与归还', 'category' => '资产', 'version' => 'v2.3', 'status' => 'published', 'updated' => '2026-12-08',
             'fields' => array(
                 array('name' => '借用原因', 'type' => '多行文本', 'required' => true),
-                array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true),
+                array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true, 'multi' => true, 'statuses' => array('使用中', '借出', '在库', '维修中', '已报废')),
                 array('name' => '预计归还日期', 'type' => '日期', 'required' => true),
                 array('name' => '借用部门', 'type' => '部门', 'required' => false),
                 array('name' => '设备照片', 'type' => '图片', 'required' => false),
@@ -36,6 +36,7 @@ return array(
                     )),
                     array('id' => 'ab-2-b', 'label' => '其他情况', 'isDefault' => true, 'nodes' => array()),
                 )),
+                array('id' => 'ab-op', 'type' => 'assetOp', 'title' => '资产操作'),
                 array('id' => 'ab-3', 'type' => 'handle', 'title' => '资产管理员执行', 'assignee' => '资产管理员'),
                 array('id' => 'ab-4', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
             )),
@@ -43,7 +44,7 @@ return array(
         array(
             'id' => 'tpl-asset-return', 'name' => '资产归还申请', 'desc' => '预约归还设备并完成验收', 'category' => '资产', 'version' => 'v1.4', 'status' => 'published', 'updated' => '2026-11-26',
             'fields' => array(
-                array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true),
+                array('name' => '关联资产编号', 'type' => '资产选择', 'required' => true, 'multi' => true, 'statuses' => array('在库', '使用中', '借出', '维修中', '已报废')),
                 array('name' => '归还日期', 'type' => '日期', 'required' => true),
                 array('name' => '设备状况说明', 'type' => '多行文本', 'required' => false),
                 array('name' => '现场照片', 'type' => '图片', 'required' => false),
@@ -51,6 +52,7 @@ return array(
             ),
             'flow' => array('nodes' => array(
                 array('id' => 'ar-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
+                array('id' => 'ar-op', 'type' => 'assetOp', 'title' => '资产操作'),
                 array('id' => 'ar-2', 'type' => 'handle', 'title' => '归还验收', 'assignee' => '资产管理员'),
                 array('id' => 'ar-3', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
             )),

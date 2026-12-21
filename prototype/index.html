@@ -1051,6 +1051,40 @@
     .asset-picked[hidden] { display: none; }
     .asset-picked .mono { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink); }
     .asset-picked .pill { font-size: 10.5px; padding: 1px 8px; }
+    .asset-picked.is-multi { flex-direction: column; align-items: stretch; gap: 6px; }
+    .asset-pick-chip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 7px;
+      padding: 5px 6px 5px 9px;
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .asset-pick-chip .mono { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .asset-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+    .asset-pick-chip .pill { font-size: 10.5px; padding: 1px 8px; flex: none; }
+    .asset-pick-remove {
+      margin-left: auto;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--soft);
+      font-size: 10px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .asset-pick-remove:hover { background: var(--accent-tint); color: var(--accent); }
     .dialog-foot {
       display: flex;
       justify-content: flex-end;
@@ -1619,7 +1653,9 @@
       if (!name) return null;
       const type = typeof f.type === 'string' && f.type ? f.type : '单行文本';
       const options = Array.isArray(f.options) ? f.options.map((o) => String(o === undefined || o === null ? '' : o).trim()).filter(Boolean) : [];
-      return { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options };
+      const statuses = Array.isArray(f.statuses) ? f.statuses.map((s) => String(s === undefined || s === null ? '' : s).trim()).filter(Boolean) : [];
+      const multi = type === '资产选择' ? (f.multi !== false) : false;
+      return { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options, multi, statuses };
     };
     const buildApprovalTpls = (src) => (Array.isArray(src) ? src : []).filter((t) => t && t.status === 'published' && t.name).map((t) => ({
       id: String(t.id || t.name),
@@ -1760,7 +1796,7 @@
       .filter((a) => a && a.id)
       .map((a) => ({ id: String(a.id), name: String(a.name || ''), status: String(a.status || '') }));
 
-    /* ---------- 资产选择下拉：显示资产编号 + 名称 + 使用状态，支持输入过滤与键盘选择 ---------- */
+    /* ---------- 资产选择下拉：显示资产编号 + 名称 + 使用状态；支持单选与多选、输入过滤与键盘选择 ---------- */
     const oaAssetPillClass = (status) => ({ '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' }[status] || 'pill');
     let assetPickerOpen = null;
     const closeAssetMenu = () => {
@@ -1771,7 +1807,7 @@
       ctx.picker.classList.remove('is-open');
       ctx.input.setAttribute('aria-expanded', 'false');
     };
-    const updateAssetPicked = (fieldEl, value) => {
+    const renderAssetSinglePicked = (fieldEl, value) => {
       const pickedEl = fieldEl ? fieldEl.querySelector('[data-asset-picked]') : null;
       if (!pickedEl) return;
       const match = oaFormAssets().find((a) => a.id === value);
@@ -1785,22 +1821,61 @@
         (match.name ? '<span>' + esc(match.name) + '</span>' : '') +
         '<span class="' + oaAssetPillClass(match.status) + '">' + esc(match.status || '未设置状态') + '</span>';
     };
+    const renderAssetMultiPicked = (ctx) => {
+      const pickedEl = ctx.fieldEl ? ctx.fieldEl.querySelector('[data-asset-picked]') : null;
+      if (!pickedEl) return;
+      const ids = Array.from(ctx.selectedIds);
+      if (!ids.length) {
+        pickedEl.hidden = true;
+        pickedEl.innerHTML = '';
+        return;
+      }
+      pickedEl.hidden = false;
+      pickedEl.classList.add('is-multi');
+      pickedEl.innerHTML = ids.map((id) => {
+        const match = ctx.items.find((a) => a.id === id);
+        const name = match ? match.name : '';
+        const status = match ? match.status : '';
+        return '<span class="asset-pick-chip" data-pick-chip="' + esc(id) + '">' +
+          '<span class="mono">' + esc(id) + '</span>' +
+          (name ? '<span class="asset-pick-name">' + esc(name) + '</span>' : '') +
+          '<span class="' + oaAssetPillClass(status) + '">' + esc(status || '—') + '</span>' +
+          '<button class="asset-pick-remove" type="button" data-asset-pick-remove="' + esc(id) + '" aria-label="移除 ' + esc(id) + '">✕</button>' +
+        '</span>';
+      }).join('');
+    };
+    const syncAssetValueToDom = (ctx) => {
+      if (ctx.multi) {
+        ctx.fieldEl.dataset.oaValue = Array.from(ctx.selectedIds).join(',');
+        if (ctx.selectedIds.size > 0) ctx.fieldEl.classList.remove('is-invalid');
+        renderAssetMultiPicked(ctx);
+      } else {
+        ctx.fieldEl.dataset.oaValue = ctx.input.value.trim();
+      }
+    };
     const renderAssetMenu = (ctx) => {
       const raw = ctx.input.value.trim();
-      /* 输入框内容已是完整资产编号时视为「已选中」，展开仍显示全部资产便于更换；输入其他关键字则过滤 */
-      const isExactId = !!raw && ctx.items.some((a) => a.id === raw);
-      const q = isExactId ? '' : raw.toLowerCase();
+      let q;
+      if (ctx.multi) {
+        q = raw.toLowerCase();
+      } else {
+        /* 单选：输入框内容已是完整资产编号时视为「已选中」，展开仍显示全部资产便于更换；输入其他关键字则过滤 */
+        const isExactId = !!raw && ctx.items.some((a) => a.id === raw);
+        q = isExactId ? '' : raw.toLowerCase();
+      }
       const list = q ? ctx.items.filter((a) => (a.id + ' ' + a.name + ' ' + a.status).toLowerCase().includes(q)) : ctx.items;
       ctx.matches = list;
       ctx.activeIdx = -1;
+      const isSelected = (id) => (ctx.multi ? ctx.selectedIds.has(id) : id === ctx.selected);
       ctx.menu.innerHTML = list.length
-        ? list.map((a) =>
-            '<button class="asset-option' + (a.id === ctx.selected ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + (a.id === ctx.selected) + '" data-asset-opt="' + esc(a.id) + '">' +
-              '<span class="asset-option-main"><span class="asset-option-id">' + esc(a.id) + '</span>' +
+        ? list.map((a) => {
+            const sel = isSelected(a.id);
+            return '<button class="asset-option' + (sel ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + sel + '" data-asset-opt="' + esc(a.id) + '">' +
+              '<span class="asset-option-main"><span class="asset-option-id">' + (ctx.multi && sel ? '✓ ' : '') + esc(a.id) + '</span>' +
               (a.name ? '<span class="asset-option-name">' + esc(a.name) + '</span>' : '') + '</span>' +
               '<span class="' + oaAssetPillClass(a.status) + '">' + esc(a.status || '—') + '</span>' +
-            '</button>'
-          ).join('')
+            '</button>';
+          }).join('')
         : '<p class="asset-menu-empty">' + (ctx.items.length ? '未找到匹配的资产' : '暂无可选资产，可直接输入资产编号') + '</p>';
     };
     const positionAssetMenu = (ctx) => {
@@ -1827,7 +1902,9 @@
     const openAssetMenu = (ctx) => {
       if (assetPickerOpen && assetPickerOpen !== ctx) closeAssetMenu();
       assetPickerOpen = ctx;
-      ctx.selected = ctx.items.some((a) => a.id === ctx.input.value.trim()) ? ctx.input.value.trim() : '';
+      if (!ctx.multi) {
+        ctx.selected = ctx.items.some((a) => a.id === ctx.input.value.trim()) ? ctx.input.value.trim() : '';
+      }
       ctx.picker.classList.add('is-open');
       ctx.input.setAttribute('aria-expanded', 'true');
       ctx.menu.hidden = false;
@@ -1835,10 +1912,21 @@
       positionAssetMenu(ctx);
     };
     const chooseAsset = (ctx, id) => {
+      if (ctx.multi) {
+        if (ctx.selectedIds.has(id)) ctx.selectedIds.delete(id);
+        else ctx.selectedIds.add(id);
+        ctx.input.value = '';
+        syncAssetValueToDom(ctx);
+        renderAssetMenu(ctx);
+        positionAssetMenu(ctx);
+        ctx.input.focus();
+        return;
+      }
       ctx.input.value = id;
       ctx.selected = id;
       ctx.fieldEl.classList.remove('is-invalid');
-      updateAssetPicked(ctx.fieldEl, id);
+      renderAssetSinglePicked(ctx.fieldEl, id);
+      syncAssetValueToDom(ctx);
       closeAssetMenu();
       ctx.input.focus();
     };
@@ -1849,16 +1937,40 @@
         const menu = picker.querySelector('.asset-menu');
         const toggle = picker.querySelector('[data-asset-toggle]');
         if (!input || !menu) return;
-        const ctx = { picker, fieldEl, input, menu, items: oaFormAssets(), matches: [], activeIdx: -1, selected: '' };
+        const multi = fieldEl && fieldEl.dataset.oaMulti === '1';
+        const initial = multi ? String(fieldEl.dataset.oaInitValue || '') : input.value.trim();
+        const ctx = {
+          picker, fieldEl, input, menu, multi,
+          items: oaFormAssets(), matches: [], activeIdx: -1, selected: '',
+          selectedIds: new Set(multi ? initial.split(/[,，]/).map((s) => s.trim()).filter(Boolean) : [])
+        };
+        const pickedEl = fieldEl ? fieldEl.querySelector('[data-asset-picked]') : null;
+        if (pickedEl) {
+          pickedEl.addEventListener('click', (event) => {
+            if (!multi) return;
+            const rm = event.target.closest('[data-asset-pick-remove]');
+            if (!rm) return;
+            ctx.selectedIds.delete(rm.dataset.assetPickRemove);
+            syncAssetValueToDom(ctx);
+            if (assetPickerOpen === ctx) { renderAssetMenu(ctx); positionAssetMenu(ctx); }
+          });
+        }
+        if (multi) {
+          if (initial) renderAssetMultiPicked(ctx);
+          fieldEl.dataset.oaValue = Array.from(ctx.selectedIds).join(',');
+        } else {
+          fieldEl.dataset.oaValue = initial;
+        }
         const syncPicked = () => {
           const val = input.value.trim();
           ctx.selected = ctx.items.some((a) => a.id === val) ? val : '';
-          updateAssetPicked(fieldEl, val);
+          renderAssetSinglePicked(fieldEl, val);
           if (val) fieldEl.classList.remove('is-invalid');
+          syncAssetValueToDom(ctx);
         };
         input.addEventListener('click', () => { if (!assetPickerOpen || assetPickerOpen !== ctx) openAssetMenu(ctx); });
         input.addEventListener('input', () => {
-          syncPicked();
+          if (!multi) syncPicked();
           if (!assetPickerOpen || assetPickerOpen !== ctx) openAssetMenu(ctx);
           else { renderAssetMenu(ctx); positionAssetMenu(ctx); }
         });
@@ -1879,11 +1991,19 @@
             if (ctx.activeIdx >= 0 && list[ctx.activeIdx]) {
               event.preventDefault();
               chooseAsset(ctx, list[ctx.activeIdx].id);
+            } else if (multi && input.value.trim() && ctx.items.some((a) => a.id === input.value.trim())) {
+              event.preventDefault();
+              chooseAsset(ctx, input.value.trim());
             }
           } else if (event.key === 'Escape' && isOpen) {
             event.preventDefault();
             event.stopPropagation();
             closeAssetMenu();
+          } else if (event.key === 'Backspace' && multi && !input.value.trim() && ctx.selectedIds.size) {
+            const last = Array.from(ctx.selectedIds).pop();
+            ctx.selectedIds.delete(last);
+            syncAssetValueToDom(ctx);
+            if (isOpen) renderAssetMenu(ctx);
           }
         });
         if (toggle) {
@@ -2044,10 +2164,11 @@
       }
       if (type === '资产选择') {
         const menuId = 'oa-asset-menu-' + i;
-        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
-          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+        const multi = f.multi !== false;
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-multi="' + (multi ? '1' : '0') + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + (multi ? '<span class="optional">可多选</span>' : '') + '</label>' +
           '<div class="asset-picker" data-asset-picker="' + i + '">' +
-            '<input id="' + fid + '" class="asset-picker-input" type="text" placeholder="选择或输入资产编号 / 名称" data-oa-input autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + menuId + '" aria-autocomplete="list">' +
+            '<input id="' + fid + '" class="asset-picker-input" type="text" placeholder="' + (multi ? '搜索并选择资产（可多选）' : '选择或输入资产编号 / 名称') + '" data-oa-input autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + menuId + '" aria-autocomplete="list">' +
             '<button class="asset-picker-toggle" type="button" tabindex="-1" data-asset-toggle aria-label="展开资产列表">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
             '</button>' +
@@ -2121,6 +2242,8 @@
         let value = '';
         if (ftype === '图片' || ftype === '附件') {
           value = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name).join('、');
+        } else if (ftype === '资产选择') {
+          value = w.dataset.oaValue !== undefined ? String(w.dataset.oaValue || '').trim() : String((w.querySelector('[data-oa-input]') || {}).value || '').trim();
         } else if (ftype === '日期范围') {
           const a = w.querySelector('[data-oa-range-start]');
           const b = w.querySelector('[data-oa-range-end]');
