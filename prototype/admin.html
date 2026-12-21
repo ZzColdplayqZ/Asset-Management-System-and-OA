@@ -937,6 +937,100 @@
       border-bottom: 1px solid var(--rule-solid);
       transform: translateX(-50%) rotate(45deg);
     }
+
+    /* Flow designer: node-based flowchart */
+    .flow-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; flex: none; }
+    .flow-toolbar .palette-label { margin-right: 4px; }
+    .flow-insert-hint { font-size: 11.5px; color: var(--soft); margin-left: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .flow-insert-hint strong { color: var(--ink); font-weight: 600; }
+    .flow-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+    .flow-canvas {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 16px 22px;
+      gap: 0;
+    }
+    .fv-chain { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .fv-node {
+      position: relative;
+      width: min(300px, 100%);
+      border: 1px solid var(--rule-solid);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease;
+      text-align: left;
+    }
+    .fv-node:hover { border-color: var(--ink); }
+    .fv-node.is-selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .fv-node.is-terminal { width: auto; min-width: 150px; border-radius: 999px; padding: 8px 20px; flex-direction: row; align-items: center; justify-content: center; gap: 8px; border-style: dashed; background: var(--surface-2); cursor: default; }
+    .fv-node.is-end { border-style: solid; border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .fv-node.is-end .fv-title { color: var(--accent); }
+    .fv-node-row { display: flex; align-items: center; gap: 8px; width: 100%; }
+    .fv-kind { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; padding: 1px 6px; border: 1px solid var(--rule-solid); border-radius: 4px; color: var(--soft); white-space: nowrap; flex: none; }
+    .fv-kind.is-approval { border-color: var(--accent); color: var(--accent); }
+    .fv-kind.is-condition { border-color: var(--ink); color: var(--ink); }
+    .fv-title { font-size: 13px; font-weight: 600; color: var(--ink); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fv-sub { font-size: 11.5px; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
+    .fv-cond { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .fv-branches { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px; width: 100%; margin-top: 2px; }
+    .fv-branch { flex: 1 1 170px; max-width: 240px; min-width: 160px; border: 1px dashed var(--rule-solid); border-radius: 9px; background: color-mix(in srgb, var(--surface-2) 70%, transparent); padding: 9px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .fv-branch-label { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule-solid); background: var(--surface); font-size: 11.5px; color: var(--ink); text-align: center; max-width: 100%; }
+    .fv-branch-label.is-default { border-style: dashed; color: var(--soft); }
+    .fv-branch-label b { font-weight: 600; font-size: 12px; }
+    .fv-branch-label span { font-family: var(--font-mono); font-size: 10px; color: var(--soft); }
+    .fv-branch-chain { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .fv-branch-empty { font-size: 11px; color: var(--soft); padding: 8px 4px 4px; text-align: center; }
+    .fv-add-inline { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; padding: 3px 10px; border: 1px dashed var(--rule-solid); border-radius: 999px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .fv-add-inline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .fv-link { position: relative; width: 1px; height: 26px; background: var(--rule-solid); flex: none; }
+    .fv-link::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 6px; height: 6px; border-right: 1px solid var(--rule-solid); border-bottom: 1px solid var(--rule-solid); transform: translateX(-50%) rotate(45deg); }
+    .fv-branch .fv-link { height: 20px; }
+    .fv-tools { display: inline-flex; gap: 2px; flex: none; }
+    .fv-tools .mini-icon-btn { width: 20px; height: 20px; font-size: 10px; }
+    .fv-branch .fv-node { width: 100%; padding: 7px 9px; border-radius: 8px; }
+    .fv-branch .fv-title { font-size: 12px; }
+    .flow-inspector {
+      flex: none;
+      max-height: 40%;
+      overflow-y: auto;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 12px 14px;
+    }
+    .flow-inspector:empty { display: none; }
+    .fi-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .fi-head .fv-kind { flex: none; }
+    .fi-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .fi-head .fi-actions { margin-left: auto; display: inline-flex; gap: 4px; }
+    .fi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 12px; }
+    .fi-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .fi-field > label, .fi-label { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .fi-field .input, .fi-field .select { height: 34px; font-size: 12.5px; }
+    .fi-hint { font-size: 11.5px; color: var(--soft); line-height: 1.5; }
+    .fi-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 7px; background: var(--surface); align-self: flex-start; }
+    .fi-seg button { border: 1px solid transparent; background: transparent; padding: 5px 11px; border-radius: 5px; font-size: 12px; color: var(--muted); cursor: pointer; }
+    .fi-seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 500; }
+    .fi-members { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fi-member { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--ink); cursor: pointer; }
+    .fi-member:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+    .fi-member input { accent-color: var(--accent); width: 13px; height: 13px; margin: 0; cursor: pointer; }
+    .fi-branches { display: grid; gap: 8px; margin-bottom: 10px; }
+    .fi-branch { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); padding: 9px 10px; display: grid; gap: 8px; }
+    .fi-branch-head { display: flex; align-items: center; gap: 8px; }
+    .fi-branch-head .fi-branch-name { font-size: 12px; font-weight: 600; color: var(--ink); flex: 1 1 auto; min-width: 0; }
+    .fi-branch-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+    .fi-branch-grid .select, .fi-branch-grid .input { height: 32px; font-size: 12px; }
+    .fi-branch-default { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+    .fi-branch-default input { accent-color: var(--accent); }
+    .fi-empty { font-size: 12.5px; color: var(--soft); line-height: 1.6; }
+    @media (max-width: 760px) { .fi-branch-grid { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) {
       .designer-tab, .upload-zone, .mini-icon-btn { transition: none; }
     }
@@ -2089,7 +2183,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.05</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.06</span>
       </div>
     </div>
   </header>
@@ -2237,14 +2331,18 @@
               </div>
 
               <div class="designer-pane" id="designer-flow-panel" role="tabpanel" aria-labelledby="tab-flow" hidden>
-                <p class="designer-hint">按顺序搭建审批流程：在「发起人 → 结束」之间添加审批、条件分支、抄送或办理节点，并设置审批人与审批方式。</p>
-                <div class="flow-canvas" id="oa-flow-canvas"></div>
-                <div class="palette-row">
+                <p class="designer-hint">节点式流程图：「提交」到「结束」之间自由编排节点；点击节点可在下方配置审批人、审批方式与条件分支。新建节点默认插入到选中节点之后，未选中时追加到流程末尾。</p>
+                <div class="flow-toolbar">
                   <span class="palette-label">添加节点</span>
                   <button class="btn btn-sm" type="button" data-add-node="approval">+ 审批节点</button>
                   <button class="btn btn-sm" type="button" data-add-node="condition">+ 条件分支</button>
                   <button class="btn btn-sm" type="button" data-add-node="cc">+ 抄送节点</button>
                   <button class="btn btn-sm" type="button" data-add-node="handle">+ 办理节点</button>
+                  <span class="flow-insert-hint" id="oa-flow-insert-hint"></span>
+                </div>
+                <div class="flow-layout">
+                  <div class="flow-canvas" id="oa-flow-canvas"></div>
+                  <aside class="flow-inspector" id="oa-flow-inspector" aria-live="polite"></aside>
                 </div>
               </div>
             </div>
@@ -2770,6 +2868,7 @@
     'use strict';
 
     const __AMS_S = window.__AMS_STATE__ || null;
+    const currentSession = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
     const ADMIN_PAGE_ROLES = ['超级管理员', '管理员', '系统管理员', '资产管理员'];
     if (__AMS_S && __AMS_S.session) {
       const logoutBtn = document.getElementById('logout-btn');
@@ -3806,24 +3905,164 @@
       '图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '支持 JPG / PNG / GIF，最多 9 张，单张 ≤ 10MB' },
       '附件': { accept: '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt', title: '点击或拖拽上传文件', sub: '支持 PDF / Word / Excel / ZIP，最多 20 个，单个 ≤ 20MB' }
     };
-    const APPROVERS = ['部门负责人', '直属上级', '指定成员', '角色：财务', '角色：系统管理员', 'Portal 账号'];
-    const APPROVER_MODES = ['或签', '会签', '依次审批'];
+    /* ---------- 节点式流程模型（提交 → 节点 → 结束），兼容旧版线性 flow 数组 ---------- */
+    const APPROVER_TYPE_OPTIONS = [
+      { value: 'deptLeader', label: '部门负责人' },
+      { value: 'superior', label: '直属上级' },
+      { value: 'members', label: '指定成员' },
+      { value: 'role', label: '角色' },
+      { value: 'portalAccount', label: 'Portal 账号' }
+    ];
+    const APPROVER_MODES = [
+      { value: 'or', label: '或签', hint: '任一审批人通过即进入下一节点' },
+      { value: 'all', label: '会签', hint: '所有审批人都通过才进入下一节点' },
+      { value: 'seq', label: '依次审批', hint: '按顺序逐个审批，全部通过后进入下一节点' }
+    ];
+    const FLOW_OPS = [
+      { value: 'eq', label: '等于' },
+      { value: 'ne', label: '不等于' },
+      { value: 'gt', label: '大于' },
+      { value: 'gte', label: '大于等于' },
+      { value: 'lt', label: '小于' },
+      { value: 'lte', label: '小于等于' },
+      { value: 'contains', label: '包含' },
+      { value: 'not_contains', label: '不包含' },
+      { value: 'empty', label: '为空' },
+      { value: 'not_empty', label: '不为空' }
+    ];
+    const NO_VALUE_OPS = ['empty', 'not_empty'];
+    const FLOW_FIELD_BUILTINS = [
+      { value: 'assetCost', label: '设备成本' },
+      { value: 'assetType', label: '设备类型' },
+      { value: 'assetTeam', label: '归属团队' },
+      { value: 'assetStatus', label: '使用状态' },
+      { value: 'subject', label: '申请说明' },
+      { value: 'type', label: '申请类型' },
+      { value: 'asset', label: '关联资产编号' },
+      { value: 'date', label: '期望日期' },
+      { value: 'applicantDept', label: '申请人部门' },
+      { value: 'applicantName', label: '申请人' }
+    ];
     const NODE_META = {
       approval: { kind: '审批节点', cls: 'is-approval' },
-      condition: { kind: '条件分支', cls: '' },
+      condition: { kind: '条件分支', cls: 'is-condition' },
       cc: { kind: '抄送节点', cls: '' },
       handle: { kind: '办理节点', cls: '' }
     };
-    const NODE_DEFAULTS = {
-      approval: () => ({ type: 'approval', title: '审批节点', approver: '部门负责人', mode: '或签' }),
-      condition: () => ({ type: 'condition', title: '条件分支', desc: '如：设备成本 > ¥5,000 时走财务审批' }),
-      cc: () => ({ type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }),
-      handle: () => ({ type: 'handle', title: '办理节点', assignee: '资产管理员' })
+    const FLOW_LEGACY_MODES = { '或签': 'or', '会签': 'all', '依次审批': 'seq' };
+    const newFlowId = (prefix) => (prefix || 'n') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const modeLabelOf = (mode) => {
+      const m = APPROVER_MODES.find((x) => x.value === mode) || APPROVER_MODES[0];
+      return m.label;
     };
-    const defaultFlow = () => ([
-      { type: 'approval', title: '部门负责人审批', approver: '部门负责人', mode: '或签' },
-      { type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
-    ]);
+    const approverTypeLabel = (type) => {
+      const t = APPROVER_TYPE_OPTIONS.find((x) => x.value === type);
+      return t ? t.label : '部门负责人';
+    };
+    const normalizeFlowNode = (raw) => {
+      if (!raw || typeof raw !== 'object') return null;
+      const type = raw.type || 'approval';
+      if (type === 'condition') {
+        let branches = Array.isArray(raw.branches) ? raw.branches.filter((b) => b && typeof b === 'object') : [];
+        branches = branches.map((b) => ({
+          id: b.id || newFlowId('b'),
+          label: typeof b.label === 'string' ? b.label : '',
+          field: typeof b.field === 'string' ? b.field : '',
+          op: typeof b.op === 'string' ? b.op : 'eq',
+          value: b.value === undefined || b.value === null ? '' : String(b.value),
+          isDefault: !!b.isDefault,
+          nodes: Array.isArray(b.nodes) ? b.nodes.map(normalizeFlowNode).filter(Boolean) : []
+        }));
+        if (!branches.length) branches = [{ id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }];
+        return { id: raw.id || newFlowId(), type: 'condition', title: raw.title || '条件分支', branches };
+      }
+      if (type === 'cc') {
+        return { id: raw.id || newFlowId(), type: 'cc', title: raw.title || '抄送', recipients: typeof raw.recipients === 'string' ? raw.recipients : '' };
+      }
+      if (type === 'handle') {
+        return { id: raw.id || newFlowId(), type: 'handle', title: raw.title || '办理节点', assignee: typeof raw.assignee === 'string' ? raw.assignee : '' };
+      }
+      let approverType = typeof raw.approverType === 'string' ? raw.approverType : '';
+      if (!APPROVER_TYPE_OPTIONS.some((o) => o.value === approverType)) {
+        const legacy = typeof raw.approver === 'string' ? raw.approver.trim() : '部门负责人';
+        if (legacy === '直属上级') approverType = 'superior';
+        else if (legacy === '指定成员') approverType = 'members';
+        else if (legacy === 'Portal 账号') approverType = 'portalAccount';
+        else if (legacy.indexOf('角色') === 0) approverType = 'role';
+        else approverType = 'deptLeader';
+      }
+      let mode = typeof raw.mode === 'string' ? raw.mode : 'or';
+      if (FLOW_LEGACY_MODES[mode]) mode = FLOW_LEGACY_MODES[mode];
+      if (!APPROVER_MODES.some((m) => m.value === mode)) mode = 'or';
+      const approvers = Array.isArray(raw.approvers) ? raw.approvers.map((x) => String(x)).filter(Boolean) : [];
+      let portalAccounts = Array.isArray(raw.portalAccounts) ? raw.portalAccounts.map((x) => String(x)).filter(Boolean) : [];
+      if (!portalAccounts.length && typeof raw.portalAccount === 'string' && raw.portalAccount.trim()) {
+        portalAccounts = raw.portalAccount.split(',').map((x) => x.trim()).filter(Boolean);
+      }
+      let roleValue = typeof raw.roleValue === 'string' ? raw.roleValue : '';
+      if (approverType === 'role' && !roleValue) roleValue = '管理员';
+      return {
+        id: raw.id || newFlowId(),
+        type: 'approval',
+        title: raw.title && String(raw.title).trim() ? String(raw.title) : '审批节点',
+        approverType,
+        approvers,
+        roleValue,
+        portalAccounts,
+        mode
+      };
+    };
+    const normalizeFlowGraph = (flow) => {
+      if (flow && typeof flow === 'object' && !Array.isArray(flow) && Array.isArray(flow.nodes)) {
+        return { nodes: flow.nodes.map(normalizeFlowNode).filter(Boolean) };
+      }
+      const arr = Array.isArray(flow) ? flow : [];
+      const nodes = [];
+      arr.forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        if (item.type === 'condition') {
+          const desc = typeof item.desc === 'string' ? item.desc.trim() : '';
+          nodes.push({
+            id: item.id || newFlowId(),
+            type: 'condition',
+            title: item.title || '条件分支',
+            branches: [
+              { id: newFlowId('b'), label: desc || '满足条件', field: '', op: 'eq', value: '', isDefault: false, nodes: [] },
+              { id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }
+            ]
+          });
+        } else if (item.type === 'cc') {
+          nodes.push({ id: item.id || newFlowId(), type: 'cc', title: item.title || '抄送', recipients: item.recipients || '' });
+        } else if (item.type === 'handle') {
+          nodes.push({ id: item.id || newFlowId(), type: 'handle', title: item.title || '办理节点', assignee: item.assignee || '' });
+        } else {
+          nodes.push(normalizeFlowNode(item));
+        }
+      });
+      return { nodes: nodes.filter(Boolean) };
+    };
+    const countFlowNodes = (nodes) => (Array.isArray(nodes) ? nodes : []).reduce((sum, node) => {
+      const child = node && node.type === 'condition'
+        ? (node.branches || []).reduce((m, b) => m + countFlowNodes(b.nodes), 0)
+        : 0;
+      return sum + 1 + child;
+    }, 0);
+    const NODE_DEFAULTS = {
+      approval: () => ({ id: newFlowId(), type: 'approval', title: '审批节点', approverType: 'deptLeader', approvers: [], roleValue: '管理员', portalAccounts: [], mode: 'or' }),
+      condition: () => ({
+        id: newFlowId(), type: 'condition', title: '条件分支',
+        branches: [
+          { id: newFlowId('b'), label: '满足条件', field: 'assetCost', op: 'gt', value: '5000', isDefault: false, nodes: [] },
+          { id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }
+        ]
+      }),
+      cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }),
+      handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' })
+    };
+    const defaultFlow = () => ({ nodes: [
+      { id: newFlowId(), type: 'approval', title: '部门负责人审批', approverType: 'deptLeader', approvers: [], mode: 'or' },
+      { id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
+    ] });
 
     let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates) && __AMS_S.templates.length) ? __AMS_S.templates : [
       {
@@ -3894,6 +4133,8 @@
         ]
       }
     ];
+    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据） */
+    OA_TEMPLATES.forEach((tpl) => { tpl.flow = normalizeFlowGraph(tpl.flow); });
 
     const tplListEl = document.getElementById('tpl-list');
     const oaDetailEl = document.getElementById('oa-detail');
@@ -3901,6 +4142,8 @@
     const oaSubEl = document.getElementById('oa-detail-sub');
     const oaFieldList = document.getElementById('oa-field-list');
     const oaFlowCanvas = document.getElementById('oa-flow-canvas');
+    const oaFlowInspector = document.getElementById('oa-flow-inspector');
+    const oaFlowInsertHint = document.getElementById('oa-flow-insert-hint');
     const oaNewFieldType = document.getElementById('oa-new-field-type');
     const oaAddField = document.getElementById('oa-add-field');
     const oaTogglePublish = document.getElementById('oa-toggle-publish');
@@ -3914,6 +4157,7 @@
     let activeTplId = OA_TEMPLATES[0].id;
     let designerTab = 'form';
     let newTplSeq = 0;
+    let flowSelected = null; // { path: 'root' | 'root/0:1/2:0', index: number, id: string }
 
     oaNewFieldType.innerHTML = FIELD_TYPES.map((t) =>
       '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>'
@@ -3927,7 +4171,7 @@
 
     const updateTabCounts = (tpl) => {
       tabFormCount.textContent = tpl.fields.length + ' 字段';
-      tabFlowCount.textContent = tpl.flow.length + ' 节点';
+      tabFlowCount.textContent = countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 节点';
     };
 
     const setDesignerTab = (tab) => {
@@ -3954,6 +4198,7 @@
       tplListEl.querySelectorAll('.tpl-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTplId = btn.dataset.tpl;
+          flowSelected = null;
           renderTemplates();
           renderTemplateDetail();
         });
@@ -3997,66 +4242,208 @@
       }).join('');
     };
 
-    const renderFlowDesigner = (tpl) => {
-      const parts = [];
-      parts.push('<div class="flow-card is-fixed">' +
-        '<div class="flow-card-head"><span class="flow-kind">发起人</span><span class="flow-fixed-text">申请人提交表单</span></div>' +
-        '<p class="flow-fixed-sub">填写自定义表单并上传图片 / 文件附件 · 以 Portal 账号记录发起人</p>' +
-      '</div>');
-
-      tpl.flow.forEach((node, i) => {
-        const meta = NODE_META[node.type] || NODE_META.approval;
-        let body = '';
-        if (node.type === 'approval') {
-          const approvers = Array.from(new Set([node.approver].concat(APPROVERS)));
-          body = '<div class="flow-node-body">' +
-            '<label class="visually-hidden" for="node-approver-' + i + '">审批人</label>' +
-            '<select class="select" id="node-approver-' + i + '" data-node-prop="approver" data-node-index="' + i + '">' +
-              approvers.map((a) => '<option value="' + escapeHtml(a) + '"' + (a === node.approver ? ' selected' : '') + '>' + escapeHtml(a) + '</option>').join('') +
-            '</select>' +
-            '<label class="visually-hidden" for="node-mode-' + i + '">多人审批方式</label>' +
-            '<select class="select" id="node-mode-' + i + '" data-node-prop="mode" data-node-index="' + i + '">' +
-              APPROVER_MODES.map((m) => '<option value="' + escapeHtml(m) + '"' + (m === node.mode ? ' selected' : '') + '>' + escapeHtml(m) + '</option>').join('') +
-            '</select>' +
-            '<span class="node-hint">多位审批人时生效</span>' +
-          '</div>';
-        } else if (node.type === 'condition') {
-          body = '<div class="flow-node-body">' +
-            '<label class="visually-hidden" for="node-desc-' + i + '">分支条件</label>' +
-            '<input class="input" id="node-desc-' + i + '" type="text" value="' + escapeHtml(node.desc || '') + '" placeholder="如：设备成本 > ¥5,000 走财务审批" data-node-prop="desc" data-node-index="' + i + '">' +
-          '</div>';
-        } else if (node.type === 'cc') {
-          body = '<div class="flow-node-body">' +
-            '<label class="visually-hidden" for="node-recipients-' + i + '">抄送人</label>' +
-            '<input class="input" id="node-recipients-' + i + '" type="text" value="' + escapeHtml(node.recipients || '') + '" placeholder="抄送人，如：申请人、部门负责人" data-node-prop="recipients" data-node-index="' + i + '">' +
-          '</div>';
-        } else if (node.type === 'handle') {
-          body = '<div class="flow-node-body">' +
-            '<label class="visually-hidden" for="node-assignee-' + i + '">办理人</label>' +
-            '<input class="input" id="node-assignee-' + i + '" type="text" value="' + escapeHtml(node.assignee || '') + '" placeholder="办理人 / 执行角色" data-node-prop="assignee" data-node-index="' + i + '">' +
-          '</div>';
-        }
-        parts.push('<div class="flow-connector" aria-hidden="true"></div>');
-        parts.push('<div class="flow-card">' +
-          '<div class="flow-card-head">' +
-            '<span class="flow-kind ' + meta.cls + '">' + meta.kind + '</span>' +
-            '<label class="visually-hidden" for="node-title-' + i + '">节点名称</label>' +
-            '<input class="flow-title-input" id="node-title-' + i + '" type="text" value="' + escapeHtml(node.title || '') + '" data-node-prop="title" data-node-index="' + i + '">' +
-            '<span class="flow-node-tools">' +
-              '<button class="mini-icon-btn" type="button" data-node-move="up" data-node-index="' + i + '" aria-label="上移节点" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button class="mini-icon-btn" type="button" data-node-move="down" data-node-index="' + i + '" aria-label="下移节点" title="下移"' + (i === tpl.flow.length - 1 ? ' disabled' : '') + '>↓</button>' +
-              '<button class="mini-icon-btn is-danger" type="button" data-node-del="' + i + '" aria-label="删除节点" title="删除">✕</button>' +
-            '</span>' +
-          '</div>' + body +
-        '</div>');
+    /* ---------- 节点式可视化流程图：渲染与选中 ---------- */
+    const resolveFlowChain = (tpl, path) => {
+      if (!tpl.flow || !Array.isArray(tpl.flow.nodes)) tpl.flow = normalizeFlowGraph(tpl.flow);
+      const root = tpl.flow.nodes;
+      if (!path || path === 'root') return root;
+      const parts = String(path).split('/');
+      let chain = root;
+      for (let p = 1; p < parts.length; p += 1) {
+        const pair = parts[p].split(':');
+        const cond = chain[Number(pair[0])];
+        if (!cond || cond.type !== 'condition') return null;
+        const br = (cond.branches || [])[Number(pair[1])];
+        if (!br) return null;
+        if (!Array.isArray(br.nodes)) br.nodes = [];
+        chain = br.nodes;
+      }
+      return chain;
+    };
+    const branchChainPath = (condPath, condIndex, branchIndex) => (condPath || 'root') + '/' + condIndex + ':' + branchIndex;
+    const getFlowSelection = (tpl) => {
+      if (!flowSelected) return null;
+      const chain = resolveFlowChain(tpl, flowSelected.path);
+      if (!chain) return null;
+      const node = chain[flowSelected.index];
+      if (!node || (flowSelected.id && node.id !== flowSelected.id)) return null;
+      return { chain, node, index: flowSelected.index, path: flowSelected.path };
+    };
+    const setFlowSelection = (path, index) => {
+      const tpl = activeTpl();
+      if (!tpl) return;
+      const chain = resolveFlowChain(tpl, path);
+      const node = chain ? chain[index] : null;
+      flowSelected = node ? { path, index, id: node.id } : null;
+    };
+    const flowFieldOptionsFor = (tpl, current) => {
+      const opts = FLOW_FIELD_BUILTINS.map((f) => ({ value: f.value, label: f.label }));
+      (tpl.fields || []).forEach((f) => {
+        if (f && f.name) opts.push({ value: 'field:' + f.name, label: '表单字段：' + f.name });
       });
-
-      parts.push('<div class="flow-connector" aria-hidden="true"></div>');
-      parts.push('<div class="flow-card is-end">' +
-        '<div class="flow-card-head"><span class="flow-kind">结束</span><span class="flow-fixed-text">归档并通知相关人</span></div>' +
-        '<p class="flow-fixed-sub">单据、图片 / 文件附件与审批回执归档，通过消息通知申请人、审批人与抄送人</p>' +
-      '</div>');
-      oaFlowCanvas.innerHTML = parts.join('');
+      if (current && !opts.some((o) => o.value === current)) {
+        opts.push({ value: current, label: current.indexOf('field:') === 0 ? ('表单字段：' + current.slice(6)) : current });
+      }
+      return opts;
+    };
+    const flowNodeSummary = (node) => {
+      if (node.type === 'approval') {
+        let who = approverTypeLabel(node.approverType);
+        if (node.approverType === 'members') who = node.approvers && node.approvers.length ? ('指定成员：' + node.approvers.join('、')) : '指定成员（未选择）';
+        else if (node.approverType === 'role') who = '角色：' + (node.roleValue || '管理员');
+        else if (node.approverType === 'portalAccount') who = 'Portal 账号：' + ((node.portalAccounts || []).join('、') || '未填写');
+        return who + ' · ' + modeLabelOf(node.mode);
+      }
+      if (node.type === 'cc') return '抄送：' + (node.recipients || '未填写');
+      if (node.type === 'handle') return '办理人：' + (node.assignee || '未填写');
+      if (node.type === 'condition') return (node.branches || []).length + ' 个分支';
+      return '';
+    };
+    const branchSummary = (br) => {
+      if (br.isDefault) return '默认分支';
+      if (!br.field) return '未配置条件';
+      const f = FLOW_FIELD_BUILTINS.find((x) => x.value === br.field);
+      const fname = f ? f.label : (br.field.indexOf('field:') === 0 ? br.field.slice(6) : br.field);
+      const op = FLOW_OPS.find((x) => x.value === br.op);
+      const opLabel = op ? op.label : br.op;
+      if (NO_VALUE_OPS.includes(br.op)) return fname + ' ' + opLabel;
+      return fname + ' ' + opLabel + ' ' + (br.value !== '' ? br.value : '?');
+    };
+    const renderFlowChainHtml = (tpl, chain, path) => {
+      const selection = getFlowSelection(tpl);
+      return (chain || []).map((node, i) => {
+        const isSel = selection && selection.path === path && selection.index === i;
+        const selCls = isSel ? ' is-selected' : '';
+        const meta = NODE_META[node.type] || NODE_META.approval;
+        const tools = '<span class="fv-tools">' +
+            '<button class="mini-icon-btn" type="button" data-fv-tool="up" data-fv-path="' + path + '" data-fv-index="' + i + '" title="上移" aria-label="上移节点"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button class="mini-icon-btn" type="button" data-fv-tool="down" data-fv-path="' + path + '" data-fv-index="' + i + '" title="下移" aria-label="下移节点"' + (i === chain.length - 1 ? ' disabled' : '') + '>↓</button>' +
+            '<button class="mini-icon-btn is-danger" type="button" data-fv-tool="del" data-fv-path="' + path + '" data-fv-index="' + i + '" title="删除" aria-label="删除节点">✕</button>' +
+          '</span>';
+        const head = '<div class="fv-node-row"><span class="fv-kind ' + meta.cls + '">' + meta.kind + '</span>' +
+          '<span class="fv-title">' + escapeHtml(node.title || meta.kind) + '</span>' + tools + '</div>';
+        if (node.type === 'condition') {
+          const branchesHtml = (node.branches || []).map((br, bi) => {
+            const bPath = branchChainPath(path, i, bi);
+            const childHtml = renderFlowChainHtml(tpl, br.nodes || [], bPath);
+            return '<div class="fv-branch">' +
+              '<span class="fv-branch-label' + (br.isDefault ? ' is-default' : '') + '"><b>' + escapeHtml(br.label || (br.isDefault ? '其他情况' : ('分支 ' + (bi + 1)))) + '</b><span>' + escapeHtml(branchSummary(br)) + '</span></span>' +
+              '<div class="fv-branch-chain">' + (childHtml || '<span class="fv-branch-empty">空分支</span>') + '</div>' +
+              '<button class="fv-add-inline" type="button" data-fv-add-branch="' + bPath + '">＋ 分支内添加节点</button>' +
+            '</div>';
+          }).join('');
+          return '<div class="fv-link" aria-hidden="true"></div>' +
+            '<div class="fv-cond">' +
+              '<div class="fv-node' + selCls + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' + head +
+                '<span class="fv-sub">' + escapeHtml(flowNodeSummary(node)) + '</span></div>' +
+              '<div class="fv-branches">' + branchesHtml + '</div>' +
+            '</div>';
+        }
+        return '<div class="fv-link" aria-hidden="true"></div>' +
+          '<div class="fv-node' + selCls + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' + head +
+            '<span class="fv-sub">' + escapeHtml(flowNodeSummary(node)) + '</span></div>';
+      }).join('');
+    };
+    const renderFlowCanvas = (tpl) => {
+      if (!tpl.flow || !Array.isArray(tpl.flow.nodes)) tpl.flow = normalizeFlowGraph(tpl.flow);
+      const selection = getFlowSelection(tpl);
+      if (!selection && flowSelected) flowSelected = null;
+      const inner = renderFlowChainHtml(tpl, tpl.flow.nodes, 'root');
+      oaFlowCanvas.innerHTML =
+        '<div class="fv-node is-terminal" data-fv-terminal="start"><span class="fv-kind">提交</span><span class="fv-title">申请人提交表单</span></div>' +
+        (inner || '<div class="fv-link" aria-hidden="true"></div><div class="fv-branch-empty">暂无节点，请从上方添加审批节点</div>') +
+        '<div class="fv-link" aria-hidden="true"></div>' +
+        '<div class="fv-node is-terminal is-end" data-fv-terminal="end"><span class="fv-kind">结束</span><span class="fv-title">归档并通知相关人</span></div>';
+      if (oaFlowInsertHint) {
+        const selNode = selection ? selection.node : null;
+        oaFlowInsertHint.innerHTML = selNode
+          ? '新节点将插入到「<strong>' + escapeHtml(selNode.title || '未命名节点') + '</strong>」之后'
+          : '未选中节点：新节点将追加到流程末尾';
+      }
+    };
+    const renderFlowInspector = (tpl) => {
+      const selection = getFlowSelection(tpl);
+      if (!selection) {
+        oaFlowInspector.innerHTML = '';
+        return;
+      }
+      const node = selection.node;
+      const meta = NODE_META[node.type] || NODE_META.approval;
+      let body = '';
+      if (node.type === 'approval') {
+        const members = MEMBERS.filter((m) => m.status !== '离职');
+        const selected = new Set(node.approvers || []);
+        const memberList = members.map((m) => '<label class="fi-member"><input type="checkbox" data-fi-member="' + escapeHtml(m.name) + '"' + (selected.has(m.name) ? ' checked' : '') + '><span>' + escapeHtml(m.name) + '</span></label>').join('');
+        const type = node.approverType || 'deptLeader';
+        let typeCfg = '';
+        if (type === 'members') {
+          typeCfg = '<div class="fi-field"><span class="fi-label">选择成员（可多选）</span><div class="fi-members">' + (memberList || '<span class="fi-hint">暂无可用成员</span>') + '</div></div>';
+        } else if (type === 'role') {
+          typeCfg = '<div class="fi-field"><label for="fi-role">审批角色</label><select class="select" id="fi-role" data-fi-prop="roleValue">' +
+            ['管理员', '员工'].map((r) => '<option value="' + r + '"' + (r === (node.roleValue || '管理员') ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>';
+        } else if (type === 'portalAccount') {
+          typeCfg = '<div class="fi-field"><label for="fi-portal-accounts">Portal 账号（多个用逗号分隔）</label><input class="input" id="fi-portal-accounts" type="text" data-fi-prop="portalAccounts" value="' + escapeHtml((node.portalAccounts || []).join(', ')) + '" placeholder="如 liming, zhangwei"></div>';
+        } else {
+          typeCfg = '<div class="fi-field"><span class="fi-label">审批人解析</span><span class="fi-hint">' + (type === 'superior' ? '直属上级：取申请人所在部门中职级含负责人/经理/主管/总监的成员；无匹配时回退该部门管理员 → 全部管理员。' : '部门负责人：取申请人所在部门中职级含负责人/经理/主管/总监的成员；无匹配时回退该部门管理员 → 全部管理员。') + '</span></div>';
+        }
+        const mode = node.mode || 'or';
+        const modeHint = (APPROVER_MODES.find((m) => m.value === mode) || APPROVER_MODES[0]).hint;
+        body = '<div class="fi-grid">' +
+            '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '" placeholder="如 部门负责人审批"></div>' +
+            '<div class="fi-field"><label for="fi-approver-type">审批人类型（动态解析）</label><select class="select" id="fi-approver-type" data-fi-prop="approverType">' +
+              APPROVER_TYPE_OPTIONS.map((o) => '<option value="' + o.value + '"' + (o.value === type ? ' selected' : '') + '>' + o.label + '</option>').join('') + '</select></div>' +
+            typeCfg +
+          '</div>' +
+          '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">审批方式（多位审批人时生效）</span>' +
+            '<div class="fi-seg" role="group" aria-label="审批方式">' +
+              APPROVER_MODES.map((m) => '<button type="button" data-fi-mode="' + m.value + '" aria-pressed="' + (m.value === mode) + '">' + m.label + '</button>').join('') +
+            '</div>' +
+            '<span class="fi-hint">' + modeHint + '</span>' +
+          '</div>';
+      } else if (node.type === 'condition') {
+        const branches = node.branches || [];
+        const branchHtml = branches.map((br, bi) => {
+          const fieldOpts = flowFieldOptionsFor(tpl, br.field);
+          const op = br.op || 'eq';
+          const noValue = NO_VALUE_OPS.includes(op);
+          return '<div class="fi-branch" data-fi-branch="' + bi + '">' +
+            '<div class="fi-branch-head">' +
+              '<input class="input fi-branch-name" type="text" data-fi-branch-prop="label" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.label || '') + '" placeholder="分支名称（如 设备成本 > 5000）" aria-label="分支名称">' +
+              '<label class="fi-branch-default"><input type="checkbox" data-fi-branch-prop="isDefault" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' checked' : '') + '> 默认分支</label>' +
+              '<button class="mini-icon-btn is-danger" type="button" data-fi-branch-del="' + bi + '" title="删除分支" aria-label="删除分支"' + (branches.length <= 1 ? ' disabled' : '') + '>✕</button>' +
+            '</div>' +
+            '<div class="fi-branch-grid">' +
+              '<div class="fi-field"><label>判断字段</label><select class="select" data-fi-branch-prop="field" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' disabled' : '') + '>' +
+                '<option value="">（请选择字段）</option>' +
+                fieldOpts.map((o) => '<option value="' + escapeHtml(o.value) + '"' + (o.value === br.field ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>').join('') +
+              '</select></div>' +
+              '<div class="fi-field"><label>条件</label><select class="select" data-fi-branch-prop="op" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' disabled' : '') + '>' +
+                FLOW_OPS.map((o) => '<option value="' + o.value + '"' + (o.value === op ? ' selected' : '') + '>' + o.label + '</option>').join('') +
+              '</select></div>' +
+              '<div class="fi-field"><label>比较值</label><input class="input" type="text" data-fi-branch-prop="value" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.value || '') + '" placeholder="' + (noValue ? '无需填写' : '如 5000 或 门禁') + '"' + (br.isDefault || noValue ? ' disabled' : '') + '></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        body = '<div class="fi-branches">' + branchHtml + '</div>' +
+          '<button class="btn btn-sm" type="button" data-fi-add-branch>+ 添加分支</button>' +
+          '<p class="fi-hint" style="margin-top:8px;">条件分支按顺序判断：先匹配的普通分支生效，都不匹配时走默认分支；每个分支内的节点可点击流程图中「分支内添加节点」继续编排。</p>';
+      } else if (node.type === 'cc') {
+        body = '<div class="fi-grid">' +
+          '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '"></div>' +
+          '<div class="fi-field"><label for="fi-recipients">抄送人</label><input class="input" id="fi-recipients" type="text" data-fi-prop="recipients" value="' + escapeHtml(node.recipients || '') + '" placeholder="如 申请人、部门负责人"></div></div>';
+      } else {
+        body = '<div class="fi-grid">' +
+          '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '"></div>' +
+          '<div class="fi-field"><label for="fi-assignee">办理人 / 执行角色</label><input class="input" id="fi-assignee" type="text" data-fi-prop="assignee" value="' + escapeHtml(node.assignee || '') + '" placeholder="如 资产管理员"></div></div>';
+      }
+      oaFlowInspector.innerHTML =
+        '<div class="fi-head"><span class="fv-kind ' + meta.cls + '">' + meta.kind + '</span><span class="fi-title">属性配置</span>' +
+        '<span class="fi-actions"><button class="btn btn-sm btn-danger" type="button" data-fi-delete>删除节点</button></span></div>' + body;
+    };
+    const renderFlowDesigner = (tpl) => {
+      if (!tpl.flow || !Array.isArray(tpl.flow.nodes)) tpl.flow = normalizeFlowGraph(tpl.flow);
+      renderFlowCanvas(tpl);
+      renderFlowInspector(tpl);
     };
 
     const renderTemplateDetail = () => {
@@ -4149,46 +4536,187 @@
       }
     });
 
-    /* Flow designer events */
-    oaFlowCanvas.addEventListener('input', (event) => {
-      const target = event.target;
+    /* Flow designer events（节点式可视化流程图） */
+    const activeFlowNode = () => {
       const tpl = activeTpl();
-      if (!tpl || !target.dataset) return;
-      const prop = target.dataset.nodeProp;
-      if (!prop || prop === 'approver' || prop === 'mode') return;
-      const idx = Number(target.dataset.nodeIndex);
-      if (tpl.flow[idx]) tpl.flow[idx][prop] = target.value;
-    });
-
-    oaFlowCanvas.addEventListener('change', (event) => {
-      const target = event.target;
-      const tpl = activeTpl();
-      if (!tpl || !target.dataset) return;
-      const prop = target.dataset.nodeProp;
-      if (prop !== 'approver' && prop !== 'mode') return;
-      const idx = Number(target.dataset.nodeIndex);
-      if (tpl.flow[idx]) tpl.flow[idx][prop] = target.value;
-    });
-
+      if (!tpl) return null;
+      const sel = getFlowSelection(tpl);
+      return sel ? { tpl, node: sel.node } : null;
+    };
     oaFlowCanvas.addEventListener('click', (event) => {
       const tpl = activeTpl();
       if (!tpl) return;
-      const moveBtn = event.target.closest('[data-node-move]');
-      if (moveBtn) {
-        const i = Number(moveBtn.dataset.nodeIndex);
-        const to = moveBtn.dataset.nodeMove === 'up' ? i - 1 : i + 1;
-        if (to < 0 || to >= tpl.flow.length) return;
-        const moved = tpl.flow.splice(i, 1)[0];
-        tpl.flow.splice(to, 0, moved);
+      const toolBtn = event.target.closest('[data-fv-tool]');
+      if (toolBtn) {
+        event.stopPropagation();
+        const path = toolBtn.dataset.fvPath;
+        const index = Number(toolBtn.dataset.fvIndex);
+        const chain = resolveFlowChain(tpl, path);
+        if (!chain) return;
+        const act = toolBtn.dataset.fvTool;
+        if (act === 'del') {
+          chain.splice(index, 1);
+          if (flowSelected && flowSelected.path === path && flowSelected.index === index) flowSelected = null;
+        } else {
+          const to = act === 'up' ? index - 1 : index + 1;
+          if (to < 0 || to >= chain.length) return;
+          const moved = chain.splice(index, 1)[0];
+          chain.splice(to, 0, moved);
+          if (flowSelected && flowSelected.path === path && flowSelected.index === index) flowSelected.index = to;
+        }
+        renderFlowDesigner(tpl);
+        updateTabCounts(tpl);
+        return;
+      }
+      const branchAdd = event.target.closest('[data-fv-add-branch]');
+      if (branchAdd) {
+        const bPath = branchAdd.dataset.fvAddBranch;
+        const chain = resolveFlowChain(tpl, bPath);
+        if (!chain) return;
+        const node = NODE_DEFAULTS.approval();
+        chain.push(node);
+        flowSelected = { path: bPath, index: chain.length - 1, id: node.id };
+        renderFlowDesigner(tpl);
+        updateTabCounts(tpl);
+        showToast('已在分支内添加「' + node.title + '」，可在下方配置审批人');
+        return;
+      }
+      const nodeEl = event.target.closest('[data-fv-node]');
+      if (nodeEl) {
+        setFlowSelection(nodeEl.dataset.fvPath, Number(nodeEl.dataset.fvIndex));
+        renderFlowDesigner(tpl);
+      }
+    });
+
+    oaFlowInspector.addEventListener('input', (event) => {
+      const target = event.target;
+      const ctx = activeFlowNode();
+      if (!ctx || !target.dataset) return;
+      const { tpl, node } = ctx;
+      if (target.dataset.fiProp) {
+        const prop = target.dataset.fiProp;
+        if (prop === 'portalAccounts') {
+          node.portalAccounts = target.value.split(/[,，\s]+/).map((x) => x.trim()).filter(Boolean);
+          renderFlowCanvas(tpl);
+          return;
+        }
+        if (prop === 'title' || prop === 'recipients' || prop === 'assignee') {
+          node[prop] = target.value;
+          renderFlowCanvas(tpl);
+        }
+        return;
+      }
+      if (target.dataset.fiBranchProp) {
+        const bi = Number(target.dataset.fiBranchIndex);
+        const br = (node.branches || [])[bi];
+        if (!br) return;
+        const prop = target.dataset.fiBranchProp;
+        if (prop === 'label' || prop === 'value') {
+          br[prop] = target.value;
+          renderFlowCanvas(tpl);
+        }
+      }
+    });
+
+    oaFlowInspector.addEventListener('change', (event) => {
+      const target = event.target;
+      const ctx = activeFlowNode();
+      if (!ctx || !target.dataset) return;
+      const { tpl, node } = ctx;
+      if (target.dataset.fiMember !== undefined) {
+        const name = target.dataset.fiMember;
+        if (!Array.isArray(node.approvers)) node.approvers = [];
+        if (target.checked) { if (!node.approvers.includes(name)) node.approvers.push(name); }
+        else node.approvers = node.approvers.filter((x) => x !== name);
+        renderFlowCanvas(tpl);
+        return;
+      }
+      if (target.dataset.fiProp === 'approverType') {
+        node.approverType = target.value;
+        if (node.approverType === 'members' && !Array.isArray(node.approvers)) node.approvers = [];
+        if (node.approverType === 'role' && !node.roleValue) node.roleValue = '管理员';
+        if (node.approverType === 'portalAccount' && !Array.isArray(node.portalAccounts)) node.portalAccounts = [];
         renderFlowDesigner(tpl);
         return;
       }
-      const delBtn = event.target.closest('[data-node-del]');
-      if (delBtn) {
-        const i = Number(delBtn.dataset.nodeDel);
-        tpl.flow.splice(i, 1);
+      if (target.dataset.fiProp === 'roleValue') {
+        node.roleValue = target.value;
+        renderFlowCanvas(tpl);
+        return;
+      }
+      if (target.dataset.fiBranchProp) {
+        const bi = Number(target.dataset.fiBranchIndex);
+        const br = (node.branches || [])[bi];
+        if (!br) return;
+        const prop = target.dataset.fiBranchProp;
+        if (prop === 'isDefault') {
+          if (target.checked) {
+            (node.branches || []).forEach((b) => { b.isDefault = false; });
+            br.isDefault = true;
+          } else {
+            br.isDefault = false;
+          }
+          renderFlowDesigner(tpl);
+          return;
+        }
+        if (prop === 'field' || prop === 'op') {
+          br[prop] = target.value;
+          renderFlowDesigner(tpl);
+          return;
+        }
+        // label/value 的输入已在 input 事件中实时刷新画布，这里不再重绘画布（避免失焦重绘导致点击落空）
+        br[prop] = target.value;
+      }
+    });
+
+    oaFlowInspector.addEventListener('click', (event) => {
+      const tpl = activeTpl();
+      const ctx = activeFlowNode();
+      if (!tpl || !ctx) return;
+      const node = ctx.node;
+      const modeBtn = event.target.closest('[data-fi-mode]');
+      if (modeBtn) {
+        node.mode = modeBtn.dataset.fiMode;
         renderFlowDesigner(tpl);
-        updateTabCounts(tpl);
+        return;
+      }
+      if (event.target.closest('[data-fi-delete]')) {
+        let removed = false;
+        const walk = (chain) => {
+          for (let i = 0; i < chain.length; i += 1) {
+            if (chain[i] === node) { chain.splice(i, 1); removed = true; return true; }
+            if (chain[i].type === 'condition') {
+              const branches = chain[i].branches || [];
+              for (let b = 0; b < branches.length; b += 1) {
+                if (Array.isArray(branches[b].nodes) && walk(branches[b].nodes)) return true;
+              }
+            }
+          }
+          return false;
+        };
+        walk(tpl.flow.nodes);
+        if (removed) {
+          flowSelected = null;
+          renderFlowDesigner(tpl);
+          updateTabCounts(tpl);
+        }
+        return;
+      }
+      if (node.type === 'condition') {
+        if (event.target.closest('[data-fi-add-branch]')) {
+          if (!Array.isArray(node.branches)) node.branches = [];
+          node.branches.push({ id: newFlowId('b'), label: '分支 ' + (node.branches.length + 1), field: '', op: 'eq', value: '', isDefault: false, nodes: [] });
+          renderFlowDesigner(tpl);
+          return;
+        }
+        const delBranch = event.target.closest('[data-fi-branch-del]');
+        if (delBranch) {
+          const bi = Number(delBranch.dataset.fiBranchDel);
+          if ((node.branches || []).length <= 1) return;
+          node.branches.splice(bi, 1);
+          renderFlowDesigner(tpl);
+          updateTabCounts(tpl);
+        }
       }
     });
 
@@ -4196,11 +4724,19 @@
       btn.addEventListener('click', () => {
         const tpl = activeTpl();
         if (!tpl) return;
-        const node = NODE_DEFAULTS[btn.dataset.addNode]();
-        tpl.flow.push(node);
+        const type = btn.dataset.addNode;
+        const node = NODE_DEFAULTS[type] ? NODE_DEFAULTS[type]() : NODE_DEFAULTS.approval();
+        const sel = getFlowSelection(tpl);
+        if (sel) {
+          sel.chain.splice(sel.index + 1, 0, node);
+          flowSelected = { path: sel.path, index: sel.index + 1, id: node.id };
+        } else {
+          tpl.flow.nodes.push(node);
+          flowSelected = { path: 'root', index: tpl.flow.nodes.length - 1, id: node.id };
+        }
         renderFlowDesigner(tpl);
         updateTabCounts(tpl);
-        showToast('已添加「' + node.title + '」节点');
+        showToast('已添加「' + (node.title || '节点') + '」，可在下方配置属性');
       });
     });
 
@@ -4222,6 +4758,7 @@
       OA_TEMPLATES.push(tpl);
       activeTplId = tpl.id;
       designerTab = 'form';
+      flowSelected = null;
       renderTemplates();
       renderTemplateDetail();
       showToast('已新建模板「' + tpl.name + '」，可在设计器中配置表单与流程');
@@ -4233,7 +4770,7 @@
       tpl.updated = todayIso();
       renderTemplates();
       renderTemplateDetail();
-      showToast('已保存草稿「' + tpl.name + '」（' + tpl.fields.length + ' 字段 / ' + tpl.flow.length + ' 节点）');
+      showToast('已保存草稿「' + tpl.name + '」（' + tpl.fields.length + ' 字段 / ' + countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 节点）');
     });
 
     oaTogglePublish.addEventListener('click', () => {
@@ -4351,6 +4888,12 @@
               '<span class="spacer"></span>' +
               '<button class="btn btn-sm" type="button" data-approval-toggle="' + escapeHtml(ap.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ap-detail-' + escapeHtml(ap.id) + '">' + (isOpen ? '收起详情' : '展开详情') + '</button>' +
             '</div>';
+        const flowMeta = ap.flow
+          ? '<span class="sep" aria-hidden="true">·</span><span>当前节点：' + escapeHtml(ap.node || '—') + (ap.mode ? '（' + escapeHtml(ap.mode) + '）' : '') +
+            (Array.isArray(ap.approvers) && ap.approvers.length ? ' · 审批人 ' + escapeHtml(ap.approvers.join('、')) : '') +
+            (Array.isArray(ap.approvedBy) && ap.approvedBy.length && Array.isArray(ap.approvers) && ap.approvers.length > 1 ? ' · 已签 ' + ap.approvedBy.length + '/' + ap.approvers.length : '') +
+            '</span>'
+          : '';
         const detailRows = ap.detail.map((pair) => '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>').join('');
         const historyRows = ap.history.map((h) =>
           '<li><span class="hist-time">' + escapeHtml(h[0]) + '</span><span class="hist-who">' + escapeHtml(h[1]) + '</span>' + escapeHtml(h[2]) + '</li>'
@@ -4363,7 +4906,7 @@
                 '<span class="approval-title">' + escapeHtml(ap.title) + '</span>' +
                 urgentPill +
               '</div>' +
-              '<p class="approval-meta"><span class="mono">' + escapeHtml(ap.id) + '</span><span class="sep" aria-hidden="true">·</span><span>申请人 ' + escapeHtml(ap.applicant) + '（' + escapeHtml(ap.dept) + '）</span><span class="sep" aria-hidden="true">·</span><span>提交于 ' + escapeHtml(ap.submitted) + '</span></p>' +
+              '<p class="approval-meta"><span class="mono">' + escapeHtml(ap.id) + '</span><span class="sep" aria-hidden="true">·</span><span>申请人 ' + escapeHtml(ap.applicant) + '（' + escapeHtml(ap.dept) + '）</span><span class="sep" aria-hidden="true">·</span><span>提交于 ' + escapeHtml(ap.submitted) + '</span>' + flowMeta + '</p>' +
             '</div>' +
             resultPill(ap) +
           '</div>' +
@@ -4402,13 +4945,41 @@
     const decideApproval = (id, approved) => {
       const ap = APPROVALS.find((a) => a.id === id);
       if (!ap || ap.status !== 'pending') return;
-      ap.status = 'processed';
-      ap.result = approved ? '已同意' : '已驳回';
-      ap.history.push(['2026-12-15 10:30', '周子健', approved ? '审批同意' : '审批驳回：请补充说明后重提']);
-      expandedApprovals.delete(id);
-      renderApprovalStats();
-      renderApprovals();
-      showToast((approved ? '已同意' : '已驳回') + ' · ' + ap.applicant + ' 的「' + ap.type + '」申请');
+      const applyLocalResult = (resultApproval) => {
+        if (resultApproval) {
+          ap.status = resultApproval.status || ap.status;
+          if (resultApproval.result !== undefined) ap.result = resultApproval.result;
+          if (resultApproval.node) ap.node = resultApproval.node;
+          if (Array.isArray(resultApproval.history)) ap.history = resultApproval.history;
+          if (Array.isArray(resultApproval.approvers)) ap.approvers = resultApproval.approvers;
+          if (Array.isArray(resultApproval.approvedBy)) ap.approvedBy = resultApproval.approvedBy;
+          if (resultApproval.mode !== undefined) ap.mode = resultApproval.mode;
+        } else {
+          ap.status = 'processed';
+          ap.result = approved ? '已同意' : '已驳回';
+          ap.history.push(['2026-12-15 10:30', '周子健', approved ? '审批同意' : '审批驳回：请补充说明后重提']);
+        }
+        expandedApprovals.delete(id);
+        renderApprovalStats();
+        renderApprovals();
+        const stillPending = ap.status === 'pending';
+        showToast(stillPending
+          ? '已记录你的审批意见（' + (ap.mode || '会签') + ' 进行中），等待其他审批人处理'
+          : ((approved ? '已同意' : '已驳回') + ' · ' + ap.applicant + ' 的「' + ap.type + '」申请'));
+      };
+      if (window.AMS && window.AMS.enabled) {
+        window.AMS.post('requests.decide', {
+          id: id,
+          action: approved ? 'approve' : 'reject',
+          comment: approved ? '' : '请补充说明后重提'
+        }).then((res) => {
+          applyLocalResult(res.approval || null);
+        }).catch((err) => {
+          showToast('审批失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+        return;
+      }
+      applyLocalResult(null);
     };
 
     approvalFilterBtns.forEach((btn) => {

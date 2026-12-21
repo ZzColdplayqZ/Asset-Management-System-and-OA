@@ -28,13 +28,17 @@ return array(
                 array('name' => '设备照片', 'type' => '图片', 'required' => false),
                 array('name' => '附件 / 凭证', 'type' => '附件', 'required' => false),
             ),
-            'flow' => array(
-                array('type' => 'approval', 'title' => '部门负责人审批', 'approver' => '部门负责人', 'mode' => '或签'),
-                array('type' => 'condition', 'title' => '条件分支', 'desc' => '设备成本 > ¥5,000 时进入财务审批，否则直达资产执行'),
-                array('type' => 'approval', 'title' => '财务负责人审批', 'approver' => '指定成员', 'mode' => '依次审批'),
-                array('type' => 'handle', 'title' => '资产管理员执行', 'assignee' => '资产管理员'),
-                array('type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
-            ),
+            'flow' => array('nodes' => array(
+                array('id' => 'ab-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
+                array('id' => 'ab-2', 'type' => 'condition', 'title' => '按设备成本分支', 'branches' => array(
+                    array('id' => 'ab-2-a', 'label' => '设备成本 > 5000', 'field' => 'assetCost', 'op' => 'gt', 'value' => '5000', 'isDefault' => false, 'nodes' => array(
+                        array('id' => 'ab-2-a-1', 'type' => 'approval', 'title' => '财务负责人审批', 'approverType' => 'members', 'approvers' => array('王芳', '周子健'), 'mode' => 'all'),
+                    )),
+                    array('id' => 'ab-2-b', 'label' => '其他情况', 'isDefault' => true, 'nodes' => array()),
+                )),
+                array('id' => 'ab-3', 'type' => 'handle', 'title' => '资产管理员执行', 'assignee' => '资产管理员'),
+                array('id' => 'ab-4', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
+            )),
         ),
         array(
             'id' => 'tpl-asset-return', 'name' => '资产归还申请', 'desc' => '预约归还设备并完成验收', 'version' => 'v1.4', 'status' => 'published', 'updated' => '2026-11-26',
@@ -45,11 +49,11 @@ return array(
                 array('name' => '现场照片', 'type' => '图片', 'required' => false),
                 array('name' => '验收单附件', 'type' => '附件', 'required' => false),
             ),
-            'flow' => array(
-                array('type' => 'approval', 'title' => '部门负责人审批', 'approver' => '部门负责人', 'mode' => '或签'),
-                array('type' => 'handle', 'title' => '归还验收', 'assignee' => '资产管理员'),
-                array('type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
-            ),
+            'flow' => array('nodes' => array(
+                array('id' => 'ar-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
+                array('id' => 'ar-2', 'type' => 'handle', 'title' => '归还验收', 'assignee' => '资产管理员'),
+                array('id' => 'ar-3', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、部门负责人'),
+            )),
         ),
         array(
             'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'version' => 'v3.1', 'status' => 'published', 'updated' => '2026-12-10',
@@ -61,12 +65,18 @@ return array(
                 array('name' => '证明材料', 'type' => '图片', 'required' => false),
                 array('name' => '附件', 'type' => '附件', 'required' => false),
             ),
-            'flow' => array(
-                array('type' => 'approval', 'title' => '部门负责人审批', 'approver' => '部门负责人', 'mode' => '或签'),
-                array('type' => 'condition', 'title' => '条件分支', 'desc' => '涉及门禁 / Windows 域权限时进入系统管理员执行'),
-                array('type' => 'handle', 'title' => '执行开通', 'assignee' => '系统管理员'),
-                array('type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、系统管理员'),
-            ),
+            'flow' => array('nodes' => array(
+                array('id' => 'pm-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
+                array('id' => 'pm-2', 'type' => 'condition', 'title' => '按申请内容分支', 'branches' => array(
+                    array('id' => 'pm-2-a', 'label' => '涉及门禁权限', 'field' => 'subject', 'op' => 'contains', 'value' => '门禁', 'isDefault' => false, 'nodes' => array(
+                        array('id' => 'pm-2-a-1', 'type' => 'handle', 'title' => '执行开通', 'assignee' => '系统管理员'),
+                    )),
+                    array('id' => 'pm-2-b', 'label' => '其他权限', 'isDefault' => true, 'nodes' => array(
+                        array('id' => 'pm-2-b-1', 'type' => 'approval', 'title' => '系统管理员审批', 'approverType' => 'role', 'roleValue' => '管理员', 'approvers' => array(), 'mode' => 'seq'),
+                    )),
+                )),
+                array('id' => 'pm-3', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、系统管理员'),
+            )),
         ),
         array(
             'id' => 'tpl-data-query', 'name' => '数据查询申请', 'desc' => '门禁数据、监控等敏感数据的脱敏查询', 'version' => 'v1.2', 'status' => 'draft', 'updated' => '2026-12-12',
@@ -77,13 +87,18 @@ return array(
                 array('name' => '审批级别', 'type' => '单选', 'required' => true),
                 array('name' => '附件', 'type' => '附件', 'required' => false),
             ),
-            'flow' => array(
-                array('type' => 'approval', 'title' => '部门负责人审批', 'approver' => '部门负责人', 'mode' => '或签'),
-                array('type' => 'approval', 'title' => '数据负责人审批', 'approver' => '指定成员', 'mode' => '会签'),
-                array('type' => 'condition', 'title' => '条件分支', 'desc' => '涉及监控数据时需审计负责人复核'),
-                array('type' => 'handle', 'title' => '数据脱敏交付', 'assignee' => '数据负责人'),
-                array('type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、审计员'),
-            ),
+            'flow' => array('nodes' => array(
+                array('id' => 'dq-1', 'type' => 'approval', 'title' => '部门负责人审批', 'approverType' => 'deptLeader', 'approvers' => array(), 'mode' => 'or'),
+                array('id' => 'dq-2', 'type' => 'approval', 'title' => '数据负责人审批', 'approverType' => 'members', 'approvers' => array('赵磊', '何静'), 'mode' => 'all'),
+                array('id' => 'dq-3', 'type' => 'condition', 'title' => '按查询内容分支', 'branches' => array(
+                    array('id' => 'dq-3-a', 'label' => '涉及监控数据', 'field' => 'subject', 'op' => 'contains', 'value' => '监控', 'isDefault' => false, 'nodes' => array(
+                        array('id' => 'dq-3-a-1', 'type' => 'approval', 'title' => '审计负责人复核', 'approverType' => 'role', 'roleValue' => '管理员', 'approvers' => array(), 'mode' => 'seq'),
+                    )),
+                    array('id' => 'dq-3-b', 'label' => '其他情况', 'isDefault' => true, 'nodes' => array()),
+                )),
+                array('id' => 'dq-4', 'type' => 'handle', 'title' => '数据脱敏交付', 'assignee' => '数据负责人'),
+                array('id' => 'dq-5', 'type' => 'cc', 'title' => '抄送', 'recipients' => '申请人、审计员'),
+            )),
         ),
     ),
 

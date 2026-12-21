@@ -174,8 +174,14 @@ class Store
 
     public function fetchRequests($visibleInApprovals)
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = ? ORDER BY sort_order ASC, id DESC');
-        $stmt->execute(array($visibleInApprovals ? 1 : 0));
+        if ($visibleInApprovals) {
+            // 「我的审批」：管理员审批单 + 由节点流程驱动的员工申请（form_data_json 含 _runtime）
+            $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = 1 OR form_data_json LIKE ? ORDER BY sort_order ASC, id DESC');
+            $stmt->execute(array('%"_runtime"%'));
+        } else {
+            $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = 0 ORDER BY sort_order ASC, id DESC');
+            $stmt->execute();
+        }
         $rows = $stmt->fetchAll();
         $logs = array();
         $logRows = $this->pdo->query('SELECT request_id, log_time, actor, action FROM oa_request_logs ORDER BY request_id ASC, sort_order ASC, id ASC')->fetchAll();
@@ -201,6 +207,21 @@ class Store
                 );
                 if ($r['result'] !== null && $r['result'] !== '') {
                     $ap['result'] = $r['result'];
+                }
+                $fd = ams_jdecode($r['form_data_json'], array());
+                if (is_array($fd) && isset($fd['_runtime']['steps']) && is_array($fd['_runtime']['steps'])) {
+                    $rtSteps = $fd['_runtime']['steps'];
+                    $curIdx = isset($fd['_runtime']['current']) ? (int) $fd['_runtime']['current'] : -1;
+                    if ($curIdx >= 0 && isset($rtSteps[$curIdx])) {
+                        $curStep = $rtSteps[$curIdx];
+                        $ap['approvers'] = isset($curStep['approvers']) && is_array($curStep['approvers']) ? $curStep['approvers'] : array();
+                        $ap['mode'] = self::flowModeLabel(isset($curStep['mode']) ? $curStep['mode'] : 'or');
+                        $ap['approvedBy'] = isset($curStep['approvedBy']) && is_array($curStep['approvedBy']) ? $curStep['approvedBy'] : array();
+                    } else {
+                        $ap['approvers'] = array();
+                        $ap['mode'] = '';
+                    }
+                    $ap['flow'] = true;
                 }
                 $out[] = $ap;
             } else {
@@ -760,6 +781,692 @@ class Store
         return array('saved' => true);
     }
 
+    /* ==================== OA 流程引擎（节点式流程图：提交 → 节点 → 结束） ==================== */
+
+    /** 把旧版线性 flow 数组规范化为节点图 { nodes: [...] }（节点图原样规范化返回）。 */
+    public static function normalizeFlowGraph($flow)
+    {
+        if (is_array($flow) && isset($flow['nodes']) && is_array($flow['nodes'])) {
+            $out = array();
+            foreach ($flow['nodes'] as $n) {
+                $c = self::normalizeFlowNode($n);
+                if ($c !== null) {
+                    $out[] = $c;
+                }
+            }
+            return array('nodes' => $out);
+        }
+        $nodes = array();
+        if (is_array($flow)) {
+            $seq = 0;
+            foreach ($flow as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $seq++;
+                $type = isset($item['type']) ? (string) $item['type'] : 'approval';
+                $id = isset($item['id']) && trim((string) $item['id']) !== '' ? trim((string) $item['id']) : ('n' . $seq . '_' . substr(md5(ams_jencode($item)), 0, 5));
+                $title = isset($item['title']) && trim((string) $item['title']) !== '' ? trim((string) $item['title']) : ('节点' . $seq);
+                if ($type === 'condition') {
+                    $desc = isset($item['desc']) ? trim((string) $item['desc']) : '';
+                    $nodes[] = array(
+                        'id' => $id, 'type' => 'condition', 'title' => $title,
+                        'branches' => array(
+                            array('id' => $id . '-b1', 'label' => $desc !== '' ? $desc : '满足条件', 'field' => '', 'op' => 'eq', 'value' => '', 'isDefault' => false, 'nodes' => array()),
+                            array('id' => $id . '-b2', 'label' => '其他情况', 'isDefault' => true, 'nodes' => array()),
+                        ),
+                    );
+                } elseif ($type === 'cc') {
+                    $nodes[] = array('id' => $id, 'type' => 'cc', 'title' => $title, 'recipients' => isset($item['recipients']) ? (string) $item['recipients'] : '');
+                } elseif ($type === 'handle') {
+                    $nodes[] = array('id' => $id, 'type' => 'handle', 'title' => $title, 'assignee' => isset($item['assignee']) ? (string) $item['assignee'] : '');
+                } else {
+                    $nodes[] = self::normalizeFlowNode(array(
+                        'id' => $id, 'type' => 'approval', 'title' => $title,
+                        'approver' => isset($item['approver']) ? $item['approver'] : '',
+                        'approvers' => isset($item['approvers']) && is_array($item['approvers']) ? $item['approvers'] : array(),
+                        'mode' => isset($item['mode']) ? $item['mode'] : 'or',
+                    ));
+                }
+            }
+        }
+        return array('nodes' => $nodes);
+    }
+
+    public static function normalizeFlowNode($n)
+    {
+        if (!is_array($n)) {
+            return null;
+        }
+        $type = isset($n['type']) ? (string) $n['type'] : 'approval';
+        $id = isset($n['id']) && trim((string) $n['id']) !== '' ? trim((string) $n['id']) : ('n_' . substr(md5(ams_jencode($n)), 0, 8));
+        if ($type === 'condition') {
+            $branches = array();
+            if (isset($n['branches']) && is_array($n['branches'])) {
+                foreach ($n['branches'] as $bi => $b) {
+                    if (!is_array($b)) {
+                        continue;
+                    }
+                    $childNodes = array();
+                    if (isset($b['nodes']) && is_array($b['nodes'])) {
+                        foreach ($b['nodes'] as $cn) {
+                            $c = self::normalizeFlowNode($cn);
+                            if ($c !== null) {
+                                $childNodes[] = $c;
+                            }
+                        }
+                    }
+                    $branches[] = array(
+                        'id' => isset($b['id']) && $b['id'] !== '' ? (string) $b['id'] : ($id . '-b' . ($bi + 1)),
+                        'label' => isset($b['label']) ? (string) $b['label'] : '',
+                        'field' => isset($b['field']) ? (string) $b['field'] : '',
+                        'op' => isset($b['op']) ? (string) $b['op'] : 'eq',
+                        'value' => isset($b['value']) ? (string) $b['value'] : '',
+                        'isDefault' => !empty($b['isDefault']),
+                        'nodes' => $childNodes,
+                    );
+                }
+            }
+            if (count($branches) === 0) {
+                $branches[] = array('id' => $id . '-b1', 'label' => '其他情况', 'field' => '', 'op' => 'eq', 'value' => '', 'isDefault' => true, 'nodes' => array());
+            }
+            return array('id' => $id, 'type' => 'condition', 'title' => isset($n['title']) ? (string) $n['title'] : '条件分支', 'branches' => $branches);
+        }
+        if ($type === 'cc') {
+            return array('id' => $id, 'type' => 'cc', 'title' => isset($n['title']) ? (string) $n['title'] : '抄送', 'recipients' => isset($n['recipients']) ? (string) $n['recipients'] : '');
+        }
+        if ($type === 'handle') {
+            return array('id' => $id, 'type' => 'handle', 'title' => isset($n['title']) ? (string) $n['title'] : '办理节点', 'assignee' => isset($n['assignee']) ? (string) $n['assignee'] : '');
+        }
+        $approverType = isset($n['approverType']) ? (string) $n['approverType'] : '';
+        $approvers = isset($n['approvers']) && is_array($n['approvers']) ? array_values(array_map('strval', $n['approvers'])) : array();
+        $roleValue = isset($n['roleValue']) ? (string) $n['roleValue'] : '';
+        $portalAccounts = isset($n['portalAccounts']) && is_array($n['portalAccounts']) ? array_values(array_map('strval', $n['portalAccounts'])) : array();
+        if ($approverType === '') {
+            $legacy = isset($n['approver']) ? trim((string) $n['approver']) : '部门负责人';
+            if ($legacy === '直属上级') {
+                $approverType = 'superior';
+            } elseif ($legacy === '指定成员') {
+                $approverType = 'members';
+            } elseif ($legacy === 'Portal 账号') {
+                $approverType = 'portalAccount';
+            } elseif (strpos($legacy, '角色') === 0) {
+                $approverType = 'role';
+                if ($roleValue === '') {
+                    $roleValue = trim(preg_replace('/^角色[：:]\s*/u', '', $legacy));
+                }
+            } else {
+                $approverType = 'deptLeader';
+            }
+        }
+        if (!in_array($approverType, array('deptLeader', 'superior', 'members', 'role', 'portalAccount'), true)) {
+            $approverType = 'deptLeader';
+        }
+        if ($approverType === 'role' && $roleValue === '') {
+            $roleValue = '管理员';
+        }
+        if ($approverType === 'portalAccount' && count($portalAccounts) === 0 && isset($n['portalAccount']) && $n['portalAccount'] !== '') {
+            $portalAccounts = array_values(array_filter(array_map('trim', explode(',', (string) $n['portalAccount']))));
+        }
+        $mode = isset($n['mode']) ? (string) $n['mode'] : 'or';
+        $modeMap = array('或签' => 'or', '会签' => 'all', '依次审批' => 'seq');
+        if (isset($modeMap[$mode])) {
+            $mode = $modeMap[$mode];
+        }
+        if (!in_array($mode, array('or', 'all', 'seq'), true)) {
+            $mode = 'or';
+        }
+        return array(
+            'id' => $id, 'type' => 'approval',
+            'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '审批节点',
+            'approverType' => $approverType, 'approvers' => $approvers,
+            'roleValue' => $roleValue, 'portalAccounts' => $portalAccounts, 'mode' => $mode,
+        );
+    }
+
+    public static function flowModeLabel($mode)
+    {
+        if ($mode === 'all') {
+            return '会签';
+        }
+        if ($mode === 'seq') {
+            return '依次审批';
+        }
+        return '或签';
+    }
+
+    /** 动态审批人解析：部门负责人 / 直属上级 / 指定成员 / 角色 / Portal 账号。 */
+    public function resolveFlowApprovers($node, $ctx, $members)
+    {
+        $active = array();
+        foreach ($members as $m) {
+            if (!is_array($m) || (isset($m['status']) && $m['status'] === '离职')) {
+                continue;
+            }
+            $active[] = $m;
+        }
+        $type = isset($node['approverType']) ? $node['approverType'] : 'deptLeader';
+        $dept = isset($ctx['applicantDept']) ? trim((string) $ctx['applicantDept']) : '';
+        $applicant = isset($ctx['applicantName']) ? (string) $ctx['applicantName'] : '';
+        if ($type === 'members') {
+            $want = isset($node['approvers']) && is_array($node['approvers']) ? $node['approvers'] : array();
+            $found = array();
+            foreach ($active as $m) {
+                if (in_array($m['name'], $want, true)) {
+                    $found[] = $m['name'];
+                }
+            }
+            foreach ($want as $w) {
+                if (trim((string) $w) !== '' && !in_array($w, $found, true)) {
+                    $found[] = $w;
+                }
+            }
+            return $found;
+        }
+        if ($type === 'role') {
+            $role = isset($node['roleValue']) && $node['roleValue'] !== '' ? (string) $node['roleValue'] : '管理员';
+            $found = array();
+            foreach ($active as $m) {
+                $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
+                if (in_array($role, $roles, true) && $m['name'] !== $applicant) {
+                    $found[] = $m['name'];
+                }
+            }
+            if (count($found) === 0) {
+                foreach ($active as $m) {
+                    $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
+                    if (in_array($role, $roles, true)) {
+                        $found[] = $m['name'];
+                    }
+                }
+            }
+            return $found;
+        }
+        if ($type === 'portalAccount') {
+            $want = isset($node['portalAccounts']) && is_array($node['portalAccounts']) ? $node['portalAccounts'] : array();
+            $wantLower = array_map('strtolower', array_map('strval', $want));
+            $found = array();
+            foreach ($active as $m) {
+                if (isset($m['portalAccount']) && $m['portalAccount'] !== '' && in_array(strtolower((string) $m['portalAccount']), $wantLower, true)) {
+                    $found[] = $m['name'];
+                }
+            }
+            return $found;
+        }
+        // deptLeader / superior：申请人所在部门负责人（title 含 负责人/经理/主管/总监），
+        // 否则该部门管理员 → 全部管理员 → 该部门在职成员
+        $deptMembers = array_values(array_filter($active, function ($m) use ($dept) {
+            return $dept !== '' && isset($m['dept']) && trim((string) $m['dept']) === $dept;
+        }));
+        $leaders = array_values(array_filter($deptMembers, function ($m) {
+            $t = isset($m['title']) ? (string) $m['title'] : '';
+            return $t !== '' && preg_match('/负责人|经理|主管|总监/u', $t);
+        }));
+        if (count($leaders) > 0) {
+            return array_map(function ($m) { return $m['name']; }, $leaders);
+        }
+        $deptAdmins = array_values(array_filter($deptMembers, function ($m) {
+            return isset($m['roles']) && is_array($m['roles']) && (in_array('管理员', $m['roles'], true) || in_array('系统管理员', $m['roles'], true));
+        }));
+        if (count($deptAdmins) > 0) {
+            return array_map(function ($m) { return $m['name']; }, $deptAdmins);
+        }
+        $admins = array_values(array_filter($active, function ($m) {
+            return isset($m['roles']) && is_array($m['roles']) && (in_array('管理员', $m['roles'], true) || in_array('系统管理员', $m['roles'], true));
+        }));
+        if (count($admins) > 0) {
+            return array_map(function ($m) { return $m['name']; }, $admins);
+        }
+        return array_map(function ($m) { return $m['name']; }, $deptMembers);
+    }
+
+    /** 条件分支求值。 */
+    public function evalFlowCondition($branch, $ctx)
+    {
+        if (!is_array($branch) || !empty($branch['isDefault'])) {
+            return true;
+        }
+        $field = isset($branch['field']) ? (string) $branch['field'] : '';
+        if ($field === '') {
+            return false;
+        }
+        $op = isset($branch['op']) ? (string) $branch['op'] : 'eq';
+        $value = isset($branch['value']) ? (string) $branch['value'] : '';
+        if (strpos($field, 'field:') === 0) {
+            $fname = substr($field, 6);
+            $fields = isset($ctx['fields']) && is_array($ctx['fields']) ? $ctx['fields'] : array();
+            $actual = isset($fields[$fname]) ? (string) $fields[$fname] : '';
+        } else {
+            $actual = isset($ctx[$field]) ? (string) $ctx[$field] : '';
+        }
+        if ($op === 'empty') {
+            return trim($actual) === '';
+        }
+        if ($op === 'not_empty') {
+            return trim($actual) !== '';
+        }
+        $a = trim($actual);
+        $b = trim($value);
+        if (in_array($op, array('gt', 'gte', 'lt', 'lte'), true)) {
+            $an = (float) preg_replace('/[^0-9.\-]/', '', $a);
+            $bn = (float) preg_replace('/[^0-9.\-]/', '', $b);
+            if ($op === 'gt') {
+                return $an > $bn;
+            }
+            if ($op === 'gte') {
+                return $an >= $bn;
+            }
+            if ($op === 'lt') {
+                return $an < $bn;
+            }
+            return $an <= $bn;
+        }
+        $has = self::textContains($a, $b);
+        if ($op === 'contains') {
+            return $b === '' ? true : $has;
+        }
+        if ($op === 'not_contains') {
+            return $b === '' ? true : !$has;
+        }
+        $eq = strtolower($a) === strtolower($b);
+        return $op === 'ne' ? !$eq : $eq;
+    }
+
+    private static function textContains($haystack, $needle)
+    {
+        if ($needle === '') {
+            return true;
+        }
+        if (function_exists('mb_stripos')) {
+            return mb_stripos($haystack, $needle, 0, 'UTF-8') !== false;
+        }
+        return stripos($haystack, $needle) !== false;
+    }
+
+    /** 按节点图展开运行步骤（条件分支按上下文选路）。 */
+    public function buildFlowSteps($flow, $ctx, $members)
+    {
+        $graph = self::normalizeFlowGraph($flow);
+        $steps = array();
+        $walk = function ($nodes) use (&$walk, &$steps, $ctx, $members) {
+            foreach ($nodes as $node) {
+                $type = isset($node['type']) ? $node['type'] : 'approval';
+                if ($type === 'condition') {
+                    $branches = isset($node['branches']) && is_array($node['branches']) ? $node['branches'] : array();
+                    $chosen = null;
+                    foreach ($branches as $b) {
+                        if (!empty($b['isDefault'])) {
+                            continue;
+                        }
+                        if ($this->evalFlowCondition($b, $ctx)) {
+                            $chosen = $b;
+                            break;
+                        }
+                    }
+                    if ($chosen === null) {
+                        foreach ($branches as $b) {
+                            if (!empty($b['isDefault'])) {
+                                $chosen = $b;
+                                break;
+                            }
+                        }
+                    }
+                    if ($chosen === null && count($branches) > 0) {
+                        $chosen = $branches[count($branches) - 1];
+                    }
+                    if ($chosen !== null && isset($chosen['nodes']) && is_array($chosen['nodes'])) {
+                        $walk($chosen['nodes']);
+                    }
+                    continue;
+                }
+                if ($type === 'cc') {
+                    $steps[] = array(
+                        'id' => $node['id'], 'type' => 'cc', 'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '抄送',
+                        'approvers' => array(), 'mode' => 'or', 'state' => 'done', 'approvedBy' => array(),
+                        'time' => '', 'note' => isset($node['recipients']) ? (string) $node['recipients'] : '', 'auto' => true,
+                    );
+                    continue;
+                }
+                if ($type === 'handle') {
+                    $steps[] = array(
+                        'id' => $node['id'], 'type' => 'handle',
+                        'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '办理节点',
+                        'assignee' => isset($node['assignee']) ? (string) $node['assignee'] : '',
+                        'approvers' => array(), 'mode' => 'or', 'state' => 'pending', 'approvedBy' => array(), 'time' => '', 'note' => '',
+                    );
+                    continue;
+                }
+                $approvers = $this->resolveFlowApprovers($node, $ctx, $members);
+                $step = array(
+                    'id' => $node['id'], 'type' => 'approval',
+                    'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '审批节点',
+                    'approvers' => $approvers, 'mode' => isset($node['mode']) ? $node['mode'] : 'or',
+                    'state' => 'pending', 'approvedBy' => array(), 'time' => '', 'note' => '',
+                );
+                if (count($approvers) === 0) {
+                    $step['state'] = 'done';
+                    $step['note'] = '无匹配审批人，系统自动通过';
+                    $step['auto'] = true;
+                }
+                $steps[] = $step;
+            }
+        };
+        $walk($graph['nodes']);
+        return $steps;
+    }
+
+    public function prepareFlowRuntime($flow, $ctx, $members)
+    {
+        $steps = $this->buildFlowSteps($flow, $ctx, $members);
+        $first = null;
+        foreach ($steps as $i => $s) {
+            if ($s['state'] === 'pending') {
+                $first = $i;
+                break;
+            }
+        }
+        if ($first !== null) {
+            $steps[$first]['state'] = 'current';
+        }
+        return array('steps' => $steps, 'current' => $first === null ? -1 : $first, 'status' => $first === null ? 'done' : 'running');
+    }
+
+    /** 由运行时步骤生成员工端票单展示（steps / progress / pill / meta / rejectReason）。 */
+    public function buildTicketFromRuntime($runtime, $ctx, $submittedShort, $attachments = array())
+    {
+        $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
+        $nowShort = date('m-d H:i');
+        $ticketSteps = array(array('name' => '提交申请', 'state' => 'done', 'time' => $submittedShort));
+        $currentNode = '归档完成';
+        $currentApprovers = array();
+        $currentMode = '';
+        $posCurrent = 0;
+        $rejectedNode = isset($runtime['rejectedNode']) ? (string) $runtime['rejectedNode'] : '';
+        foreach ($steps as $i => $s) {
+            $name = isset($s['title']) ? (string) $s['title'] : '节点';
+            $state = isset($s['state']) ? (string) $s['state'] : 'pending';
+            if ($state === 'done') {
+                $ticketSteps[] = array('name' => $name, 'state' => 'done', 'time' => isset($s['time']) ? (string) $s['time'] : '');
+            } elseif ($state === 'rejected') {
+                if ($rejectedNode === '') {
+                    $rejectedNode = $name;
+                }
+                $ticketSteps[] = array('name' => $name . ' · 已驳回', 'state' => 'rejected', 'time' => isset($s['time']) ? (string) $s['time'] : $nowShort);
+            } elseif ($state === 'current') {
+                $posCurrent = count($ticketSteps);
+                $currentNode = $name;
+                $currentApprovers = isset($s['approvers']) && is_array($s['approvers']) ? $s['approvers'] : array();
+                $currentMode = isset($s['mode']) ? (string) $s['mode'] : 'or';
+                if (isset($s['type']) && $s['type'] === 'handle') {
+                    $assignee = isset($s['assignee']) ? (string) $s['assignee'] : '';
+                    $wait = $assignee !== '' ? ($assignee . '处理') : '待办理';
+                } else {
+                    $wait = count($currentApprovers) > 0 ? ('待 ' . implode('、', $currentApprovers) . ' 处理') : '待处理';
+                }
+                $ticketSteps[] = array('name' => $name, 'state' => 'current', 'time' => $wait, 'stateTag' => '进行中');
+            } else {
+                $ticketSteps[] = array('name' => $name, 'state' => 'todo', 'time' => '待处理');
+            }
+        }
+        $total = count($ticketSteps) + 1;
+        $isEnded = isset($runtime['status']) && $runtime['status'] === 'done';
+        $isRejected = isset($runtime['status']) && $runtime['status'] === 'ended';
+        $modeLabel = self::flowModeLabel($currentMode);
+        $meta = array(array('申请人', isset($ctx['applicantName']) ? (string) $ctx['applicantName'] : ''));
+        if (!$isEnded && !$isRejected) {
+            $approverText = count($currentApprovers) > 0 ? (implode('、', $currentApprovers) . ' · ' . $modeLabel) : ($modeLabel !== '' ? $modeLabel : '—');
+            $meta[] = array('审批人', $approverText);
+        }
+        $meta[] = array('提交时间', isset($ctx['submittedAt']) && $ctx['submittedAt'] !== '' ? (string) $ctx['submittedAt'] : $nowShort);
+        if (!empty($ctx['asset'])) {
+            $meta[] = array('关联资产', (string) $ctx['asset']);
+        }
+        if (!empty($ctx['date'])) {
+            $meta[] = array('期望日期', (string) $ctx['date']);
+        }
+        if ($isEnded) {
+            $meta[] = array('完成时间', $nowShort);
+        }
+        if ($isEnded) {
+            $ticket = array(
+                'updatedText' => '完成于 ' . $nowShort, 'ticketStatus' => 'ended',
+                'pill' => '已完成', 'pillClass' => 'pill-done',
+                'progress' => array('plain' => '流程完成 · 进度 ' . $total . ' / ' . $total),
+                'steps' => $ticketSteps, 'meta' => $meta, 'rejectReason' => null,
+            );
+        } elseif ($isRejected) {
+            $reason = isset($runtime['rejectReason']) && $runtime['rejectReason'] !== '' ? (string) $runtime['rejectReason'] : '审批驳回，请修改后重提';
+            $ticket = array(
+                'updatedText' => '驳回于 ' . $nowShort, 'ticketStatus' => 'ended',
+                'pill' => '已驳回', 'pillClass' => 'pill-dashed',
+                'progress' => array('prefix' => '当前节点：', 'node' => ($rejectedNode !== '' ? $rejectedNode : $currentNode) . ' · 已驳回', 'accent' => true, 'suffix' => ' · 可修改后重提'),
+                'steps' => $ticketSteps, 'meta' => $meta, 'rejectReason' => $reason,
+            );
+        } else {
+            $ticket = array(
+                'updatedText' => '更新于 ' . $nowShort, 'ticketStatus' => 'active',
+                'pill' => '审批中', 'pillClass' => 'pill-accent',
+                'progress' => array('prefix' => '当前节点：', 'node' => $currentNode, 'accent' => false, 'suffix' => ' · 进度 ' . ($posCurrent + 1) . ' / ' . $total),
+                'steps' => $ticketSteps, 'meta' => $meta, 'rejectReason' => null,
+            );
+        }
+        $ticket['attachments'] = $attachments;
+        return $ticket;
+    }
+
+    private function contextFromRow($row, $formData)
+    {
+        return array(
+            'type' => isset($row['type']) ? (string) $row['type'] : '',
+            'subject' => isset($formData['subject']) ? (string) $formData['subject'] : '',
+            'asset' => isset($formData['asset']) ? (string) $formData['asset'] : '',
+            'date' => isset($formData['date']) ? (string) $formData['date'] : '',
+            'applicantName' => isset($row['applicant_name']) ? (string) $row['applicant_name'] : '',
+            'applicantDept' => isset($row['applicant_dept']) ? (string) $row['applicant_dept'] : '',
+            'applicantUid' => isset($row['applicant_uid']) ? (string) $row['applicant_uid'] : '',
+            'submittedAt' => isset($row['submitted_at']) ? (string) $row['submitted_at'] : '',
+            'submittedShort' => isset($formData['submittedShort']) ? (string) $formData['submittedShort'] : (isset($row['submitted_at']) ? substr((string) $row['submitted_at'], 5, 11) : ''),
+            'fields' => isset($formData['fields']) && is_array($formData['fields']) ? $formData['fields'] : array(),
+        );
+    }
+
+    private function nextLogOrder($id)
+    {
+        $st = $this->pdo->prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 FROM oa_request_logs WHERE request_id = ?');
+        $st->execute(array($id));
+        return (int) $st->fetchColumn();
+    }
+
+    private function buildDecideResult($id)
+    {
+        $approval = null;
+        foreach ($this->fetchRequests(true) as $ap) {
+            if ($ap['id'] === $id) {
+                $approval = $ap;
+                break;
+            }
+        }
+        $ticket = null;
+        foreach ($this->fetchRequests(false) as $t) {
+            if ($t['id'] === $id) {
+                $ticket = $t;
+                break;
+            }
+        }
+        return array('approval' => $approval, 'ticket' => $ticket);
+    }
+
+    /** 审批决定：同意 / 驳回，按节点配置推进流程（或签 / 会签 / 依次审批 / 条件分支已展开）。 */
+    public function decideRequest($id, $action, $actor, $comment = '')
+    {
+        $id = trim((string) $id);
+        $actor = trim((string) $actor) !== '' ? trim((string) $actor) : '周子健';
+        if ($id === '') {
+            throw new ApiError('缺少审批单编号');
+        }
+        $pdo = $this->pdo;
+        $stmt = $pdo->prepare('SELECT * FROM oa_requests WHERE id = ? LIMIT 1');
+        $stmt->execute(array($id));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('审批单不存在：' . $id, 404);
+        }
+        if ($row['status'] === 'processed') {
+            throw new ApiError('该审批单已处理');
+        }
+        $approve = ($action !== 'reject');
+        $now = date('Y-m-d H:i');
+        $short = date('m-d H:i');
+        $formData = ams_jdecode($row['form_data_json'], array());
+        if (!is_array($formData)) {
+            $formData = array();
+        }
+        $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
+
+        if ($runtime === null) {
+            // 无流程运行时的旧版静态审批单：直接标记处理结果
+            $result = $approve ? '已同意' : '已驳回';
+            $pdo->beginTransaction();
+            try {
+                $pdo->prepare('UPDATE oa_requests SET status = ?, result = ? WHERE id = ?')->execute(array('processed', $result, $id));
+                $logAction = $approve ? '审批同意' : ('审批驳回' . ($comment !== '' ? '：' . $comment : ''));
+                $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)')
+                    ->execute(array($id, $now, $actor, $logAction, $this->nextLogOrder($id)));
+                $pdo->commit();
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+            return $this->buildDecideResult($id);
+        }
+
+        $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
+        $cur = -1;
+        foreach ($steps as $i => $s) {
+            if (isset($s['state']) && $s['state'] === 'current') {
+                $cur = $i;
+                break;
+            }
+        }
+        if ($cur < 0) {
+            throw new ApiError('流程已结束，无可处理节点');
+        }
+        $step = $steps[$cur];
+        $status = 'pending';
+        $result = null;
+        $node = isset($step['title']) ? (string) $step['title'] : '';
+        $logAction = '';
+        if (!$approve) {
+            $steps[$cur]['state'] = 'rejected';
+            $steps[$cur]['time'] = $short;
+            $steps[$cur]['rejectedBy'] = $actor;
+            $runtime['steps'] = $steps;
+            $runtime['current'] = $cur;
+            $runtime['status'] = 'ended';
+            $runtime['rejectReason'] = $comment !== '' ? $comment : '审批驳回，请修改后重提';
+            $runtime['rejectedNode'] = $node;
+            $status = 'processed';
+            $result = '已驳回';
+            $logAction = '审批驳回' . ($comment !== '' ? '：' . $comment : '');
+        } else {
+            $type = isset($step['type']) ? $step['type'] : 'approval';
+            $approvers = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
+            $mode = isset($step['mode']) ? $step['mode'] : 'or';
+            $approvedBy = isset($step['approvedBy']) && is_array($step['approvedBy']) ? $step['approvedBy'] : array();
+            $done = false;
+            if ($type === 'handle') {
+                if (!in_array($actor, $approvedBy, true)) {
+                    $approvedBy[] = $actor;
+                }
+                $done = true;
+                $logAction = '办理完成';
+            } else {
+                $nextApprover = '';
+                foreach ($approvers as $apName) {
+                    if (!in_array($apName, $approvedBy, true)) {
+                        $nextApprover = $apName;
+                        break;
+                    }
+                }
+                // 依次审批按顺序取当前审批人；或签/会签优先记录操作人，重复操作时顺延到尚未审批的下一位
+                if ($mode === 'seq') {
+                    $who = $nextApprover !== '' ? $nextApprover : $actor;
+                } else {
+                    $who = (in_array($actor, $approvers, true) && !in_array($actor, $approvedBy, true)) ? $actor : ($nextApprover !== '' ? $nextApprover : $actor);
+                }
+                if (!in_array($who, $approvedBy, true)) {
+                    $approvedBy[] = $who;
+                }
+                $remaining = array_values(array_diff($approvers, $approvedBy));
+                if ($mode === 'all') {
+                    $done = count($remaining) === 0;
+                    $logAction = $done ? '会签通过' : ('会签同意（' . count(array_intersect($approvers, $approvedBy)) . '/' . count($approvers) . '）');
+                } elseif ($mode === 'seq') {
+                    $done = count($remaining) === 0;
+                    $logAction = $done ? '依次审批通过' : ('依次审批同意，下一位：' . $remaining[0]);
+                } else {
+                    $done = true;
+                    $logAction = '审批同意';
+                }
+            }
+            $steps[$cur]['approvedBy'] = $approvedBy;
+            $runtime['steps'] = $steps;
+            if ($done) {
+                $steps[$cur]['state'] = 'done';
+                $steps[$cur]['time'] = $short;
+                $runtime['steps'] = $steps;
+                $nextIdx = null;
+                for ($i = $cur + 1; $i < count($steps); $i++) {
+                    if (isset($steps[$i]['state']) && $steps[$i]['state'] === 'pending') {
+                        $nextIdx = $i;
+                        break;
+                    }
+                }
+                if ($nextIdx !== null) {
+                    $steps[$nextIdx]['state'] = 'current';
+                    $runtime['steps'] = $steps;
+                    $runtime['current'] = $nextIdx;
+                    $runtime['status'] = 'running';
+                    $node = isset($steps[$nextIdx]['title']) ? (string) $steps[$nextIdx]['title'] : '';
+                    $status = 'pending';
+                    $result = null;
+                } else {
+                    $runtime['current'] = -1;
+                    $runtime['status'] = 'done';
+                    $node = '归档完成';
+                    $status = 'processed';
+                    $result = '已同意';
+                }
+            } else {
+                $runtime['current'] = $cur;
+                $runtime['status'] = 'running';
+                $status = 'pending';
+                $result = null;
+            }
+        }
+        $ctx = $this->contextFromRow($row, $formData);
+        $formData['_runtime'] = $runtime;
+        $oldTicket = ams_jdecode($row['ticket_json'], array());
+        $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
+        $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $short, $attachments);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, form_data_json = ?, ticket_json = ? WHERE id = ?')
+                ->execute(array($status, $result, $node, ams_jencode($formData), ams_jencode($ticket), $id));
+            $order = $this->nextLogOrder($id);
+            $ins = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
+            $ins->execute(array($id, $now, $actor, $logAction, $order));
+            if (isset($runtime['status']) && $runtime['status'] === 'done') {
+                $ins->execute(array($id, $now, '系统', '流程完成，归档通知', $order + 1));
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return $this->buildDecideResult($id);
+    }
+
     /* ==================== 员工发起 OA 申请 ==================== */
 
     public function createRequest($input)
@@ -783,15 +1490,58 @@ class Store
         $now = date('Y-m-d H:i');
         $today = date('Ymd');
 
-        // 关联模板（按模板名称匹配，未命中时按类型名匹配）
+        // 关联模板（按模板名称匹配，未命中时按类型名匹配；优先已发布模板）
         $tplId = null;
-        $tplStmt = $pdo->prepare('SELECT id, name, flow_json FROM oa_templates WHERE name = ? LIMIT 1');
+        $tplRow = null;
+        $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
         foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
             $tplStmt->execute(array($candidate));
             $tpl = $tplStmt->fetch();
             if ($tpl) {
                 $tplId = $tpl['id'];
+                $tplRow = $tpl;
                 break;
+            }
+        }
+
+        // 流程上下文：申请人部门/资产信息/表单字段，用于动态审批人与条件分支
+        $members = $this->fetchMembers();
+        $ctx = array(
+            'type' => $type, 'subject' => $subject, 'asset' => $assetCode, 'date' => $date,
+            'applicantName' => $applicantName, 'applicantDept' => $applicantDept, 'applicantUid' => $applicantUid,
+            'applicantTitle' => '', 'assetCost' => '', 'assetType' => '', 'assetTeam' => '', 'assetStatus' => '',
+            'fields' => array(), 'submittedAt' => $now, 'submittedShort' => date('m-d H:i'),
+        );
+        foreach ($members as $m) {
+            if (isset($m['name']) && $m['name'] === $applicantName) {
+                if (!empty($m['dept'])) {
+                    $ctx['applicantDept'] = $m['dept'];
+                }
+                $ctx['applicantTitle'] = isset($m['title']) ? (string) $m['title'] : '';
+                break;
+            }
+        }
+        if ($assetCode !== '') {
+            $as = $pdo->prepare('SELECT * FROM assets WHERE id = ? LIMIT 1');
+            $as->execute(array($assetCode));
+            $arow = $as->fetch();
+            if ($arow) {
+                $ctx['assetCost'] = $arow['cost'] === null ? '' : (string) $arow['cost'];
+                $ctx['assetType'] = isset($arow['type']) ? (string) $arow['type'] : '';
+                $ctx['assetTeam'] = isset($arow['team']) ? (string) $arow['team'] : '';
+                $ctx['assetStatus'] = isset($arow['status']) ? (string) $arow['status'] : '';
+            }
+        }
+        if (isset($input['fields']) && is_array($input['fields'])) {
+            foreach ($input['fields'] as $fk => $fv) {
+                $ctx['fields'][(string) $fk] = is_scalar($fv) ? (string) $fv : '';
+            }
+        }
+        $runtime = null;
+        if ($tplRow && isset($tplRow['flow_json']) && $tplRow['flow_json'] !== '') {
+            $tplFlow = ams_jdecode($tplRow['flow_json'], array());
+            if (is_array($tplFlow) && count($tplFlow) > 0) {
+                $runtime = $this->prepareFlowRuntime($tplFlow, $ctx, $members);
             }
         }
 
@@ -829,42 +1579,51 @@ class Store
             );
 
             $shortTime = date('m-d H:i');
-            $progress = array(
-                'prefix' => '当前节点：',
-                'node' => '负责人审批',
-                'accent' => false,
-                'suffix' => ' · 进度 2 / 4',
+            $status = 'pending';
+            $result = null;
+            $formData = array(
+                'subject' => $subject, 'asset' => $assetCode, 'date' => $date, 'type' => $type,
+                'applicantDept' => $ctx['applicantDept'], 'applicantName' => $applicantName, 'submittedShort' => $shortTime,
             );
-            $steps = array(
-                array('name' => '提交申请', 'state' => 'done', 'time' => $shortTime),
-                array('name' => '负责人审批', 'state' => 'current', 'time' => '待 李明 处理', 'stateTag' => '进行中'),
-                array('name' => '资产执行', 'state' => 'todo', 'time' => '待处理'),
-                array('name' => '归档完成', 'state' => 'todo', 'time' => '待处理'),
-            );
-            $meta = array(
-                array('申请人', $applicantName),
-                array('审批人', '李明 · 部门负责人'),
-                array('提交时间', $now),
-            );
-            if ($assetCode !== '') {
-                $meta[] = array('关联资产', $assetCode);
+            if ($runtime !== null) {
+                // 按模板节点图生成流程步骤、当前节点与票单展示
+                $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $shortTime, $attachments);
+                $ticket['attachments'] = $attachments;
+                $currentNode = '归档完成';
+                if (isset($runtime['current']) && $runtime['current'] >= 0 && isset($runtime['steps'][$runtime['current']]['title'])) {
+                    $currentNode = (string) $runtime['steps'][$runtime['current']]['title'];
+                }
+                if (isset($runtime['status']) && $runtime['status'] === 'done') {
+                    $status = 'processed';
+                    $result = '已同意';
+                }
+                $formData['_runtime'] = $runtime;
+            } else {
+                // 模板无流程配置时的兜底静态步骤
+                $currentNode = '负责人审批';
+                $ticket = array(
+                    'updatedText' => '更新于 ' . $shortTime,
+                    'ticketStatus' => 'active',
+                    'pill' => '审批中',
+                    'pillClass' => 'pill-accent',
+                    'progress' => array('prefix' => '当前节点：', 'node' => '负责人审批', 'accent' => false, 'suffix' => ' · 进度 2 / 4'),
+                    'steps' => array(
+                        array('name' => '提交申请', 'state' => 'done', 'time' => $shortTime),
+                        array('name' => '负责人审批', 'state' => 'current', 'time' => '待 李明 处理', 'stateTag' => '进行中'),
+                        array('name' => '资产执行', 'state' => 'todo', 'time' => '待处理'),
+                        array('name' => '归档完成', 'state' => 'todo', 'time' => '待处理'),
+                    ),
+                    'meta' => array_merge(
+                        array(array('申请人', $applicantName), array('审批人', '李明 · 部门负责人'), array('提交时间', $now)),
+                        $assetCode !== '' ? array(array('关联资产', $assetCode)) : array(),
+                        $date !== '' ? array(array('期望日期', $date)) : array()
+                    ),
+                    'rejectReason' => null,
+                    'attachments' => $attachments,
+                );
             }
-            if ($date !== '') {
-                $meta[] = array('期望日期', $date);
-            }
-            $ticket = array(
-                'updatedText' => '更新于 ' . $shortTime,
-                'ticketStatus' => 'active',
-                'pill' => '审批中',
-                'pillClass' => 'pill-accent',
-                'progress' => $progress,
-                'steps' => $steps,
-                'meta' => $meta,
-                'rejectReason' => null,
-                'attachments' => $attachments,
-            );
 
-            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 0, ?, ?, ?, ?, ?, 0, 0)');
+            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, 0)');
             $ins->execute(array(
                 $requestId,
                 $tplId,
@@ -875,11 +1634,12 @@ class Store
                 $applicantUid,
                 $applicantDept,
                 $summary,
-                'pending',
-                '负责人审批',
+                $status,
+                $result,
+                $currentNode,
                 $now,
                 ams_jencode($detail),
-                ams_jencode(array('subject' => $subject, 'asset' => $assetCode, 'date' => $date)),
+                ams_jencode($formData),
                 ams_jencode($ticket),
             ));
             $log = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, 0)');

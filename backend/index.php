@@ -276,6 +276,22 @@ try {
             ams_json_out(array('ok' => true, 'ticket' => $store->createRequest($body)));
             break;
 
+        case 'requests.decide':
+            ams_require_login($store);
+            $body = ams_read_json_body();
+            $actorMember = ams_current_member($store);
+            $actor = $actorMember && isset($actorMember['name']) && $actorMember['name'] !== ''
+                ? (string) $actorMember['name']
+                : (isset($body['actor']) && trim((string) $body['actor']) !== '' ? trim((string) $body['actor']) : '周子健');
+            $res = $store->decideRequest(
+                isset($body['id']) ? (string) $body['id'] : '',
+                isset($body['action']) ? (string) $body['action'] : 'approve',
+                $actor,
+                isset($body['comment']) ? (string) $body['comment'] : ''
+            );
+            ams_json_out(array('ok' => true) + $res);
+            break;
+
         case 'uploads.create':
             ams_require_login($store);
             if (!isset($_FILES['file'])) {
