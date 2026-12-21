@@ -1970,8 +1970,6 @@
   <header class="app-header">
     <div class="header-inner">
       <a class="brand" href="index.html" aria-label="AMS·OA 工作台">AMS<span>·</span>OA</a>
-      <span class="crumb" aria-hidden="true">/</span>
-      <span class="console-label">Admin console</span>
       <nav class="console-nav" aria-label="管理功能">
         <ul class="side-nav">
           <li>
@@ -2025,7 +2023,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.02</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.03</span>
       </div>
     </div>
   </header>
@@ -4213,8 +4211,26 @@
       custom: true
     })) : null;
     let customFields = __backendCustomFields || loadCustomFields();
+    const DELETED_FIELDS_KEY = 'ams-asset-deleted-fields-v1';
+    const loadDeletedFields = () => {
+      const builtinKeys = BUILTIN_FIELDS.map((f) => f.key);
+      try {
+        const parsed = (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.deletedFields))
+          ? __AMS_S.config.deletedFields
+          : JSON.parse(localStorage.getItem(DELETED_FIELDS_KEY) || '[]');
+        if (!Array.isArray(parsed)) return new Set();
+        return new Set(parsed.map((k) => String(k)).filter((k) => builtinKeys.includes(k)));
+      } catch (e) { return new Set(); }
+    };
+    let deletedBuiltinFields = loadDeletedFields();
+    const persistDeletedBuiltinFields = () => {
+      try {
+        if (deletedBuiltinFields.size) localStorage.setItem(DELETED_FIELDS_KEY, JSON.stringify(Array.from(deletedBuiltinFields)));
+        else localStorage.removeItem(DELETED_FIELDS_KEY);
+      } catch (e) {}
+    };
     const buildAssetFields = () => {
-      const list = BUILTIN_FIELDS.map((f) => Object.assign({}, f));
+      const list = BUILTIN_FIELDS.filter((f) => !deletedBuiltinFields.has(f.key)).map((f) => Object.assign({}, f));
       customFields.forEach((cf) => {
         const pos = Number.isFinite(cf.pos) ? Math.max(0, Math.min(list.length, cf.pos)) : list.length;
         list.splice(pos, 0, { key: cf.key, label: cf.label, type: cf.type, options: cf.options || [], custom: true });
@@ -6240,11 +6256,18 @@
     colForm.addEventListener('submit', saveCustomColumn);
     colDialog.querySelectorAll('[data-close-col]').forEach((btn) => btn.addEventListener('click', () => colDialog.close()));
 
-    const removeCustomColumn = (key) => {
+    const removeColumn = (key) => {
       const idx = ASSET_FIELDS.findIndex((f) => f.key === key);
       if (idx < 0) return;
       const field = ASSET_FIELDS[idx];
-      if (!field.custom) { showToast('内置字段不可删除'); return; }
+      if (field.custom) {
+        ASSETS.forEach((a) => { delete a[key]; });
+      } else {
+        deletedBuiltinFields.add(key);
+        persistDeletedBuiltinFields();
+        delete fieldOverrides[key];
+        persistFieldOverrides();
+      }
       ASSET_FIELDS.splice(idx, 1);
       persistCustomFields();
       visibleFieldSet.delete(key);
@@ -6254,7 +6277,6 @@
       adminAssets.columnFilters.delete(key);
       if (adminAssets.sortKey === key) { adminAssets.sortKey = null; adminAssets.sortDir = null; }
       if (adminModel) { delete adminModel.widths[key]; delete adminModel.natural[key]; delete adminColWidths[key]; persistColWidths(adminModel.widths); }
-      ASSETS.forEach((a) => { delete a[key]; });
       renderVisibleFieldChips();
       renderAdminSheet();
       showToast('已删除列「' + field.label + '」');
@@ -6272,12 +6294,10 @@
         { label: '编辑列（列名 / 字段类型）', act: 'edit' },
         { sep: true },
         { label: '在左侧插入列', act: 'add-left' },
-        { label: '在右侧插入列', act: 'add-right' }
+        { label: '在右侧插入列', act: 'add-right' },
+        { sep: true },
+        { label: '删除列', act: 'delete', danger: true }
       ];
-      if (field.custom) {
-        items.push({ sep: true });
-        items.push({ label: '删除列', act: 'delete', danger: true });
-      }
       const menuHead = escapeHtml(field.label) + ' · ' + escapeHtml(FIELD_TYPE_LABELS[field.type] || '文本');
       let itemsHtml = '';
       let colCountInserted = false;
@@ -6311,7 +6331,7 @@
           else if (act === 'add-left') insertBlankColumns(targetKey, 'left', count, true);
           else if (act === 'add-right') insertBlankColumns(targetKey, 'right', count, true);
           else if (act === 'edit' && targetField) openColDialog(targetField);
-          else if (act === 'delete') removeCustomColumn(targetKey);
+          else if (act === 'delete') removeColumn(targetKey);
         });
       });
     };
@@ -7046,6 +7066,7 @@
           fieldOverrides: fieldOverrides,
           visibleFields: Array.from(visibleFieldSet),
           hiddenValues: serializeHiddenValues(),
+          deletedFields: Array.from(deletedBuiltinFields),
           colWidths: adminColWidths || {},
           oaTemplates: requestableTpls,
           orgDepts: ORG_DEPTS,

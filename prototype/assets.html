@@ -1010,8 +1010,14 @@
       { key: 'note',     label: '备注' }
     ];
     const buildFields = () => {
-      const list = BUILTIN_FIELDS.map((f) => Object.assign({}, f));
       const cfg = (__AMS_S && __AMS_S.config) ? __AMS_S.config : null;
+      let deleted = [];
+      try {
+        if (cfg && Array.isArray(cfg.deletedFields)) deleted = cfg.deletedFields;
+        else deleted = JSON.parse(localStorage.getItem('ams-asset-deleted-fields-v1') || '[]');
+      } catch (e) { deleted = []; }
+      const deletedSet = new Set(Array.isArray(deleted) ? deleted.map((k) => String(k)) : []);
+      const list = BUILTIN_FIELDS.filter((f) => !deletedSet.has(f.key)).map((f) => Object.assign({}, f));
       if (!cfg) return list;
       const overrides = (cfg.fieldOverrides && typeof cfg.fieldOverrides === 'object') ? cfg.fieldOverrides : {};
       list.forEach((f) => {
