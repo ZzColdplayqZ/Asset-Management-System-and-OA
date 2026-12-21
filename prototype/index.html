@@ -975,6 +975,82 @@
     .opt-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
     .opt-chip.multi input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); }
     .opt-chip.multi input:checked + span::before { content: "✓"; color: var(--accent); font-weight: 700; font-size: 12px; }
+
+    /* Asset picker（自定义下拉：显示资产编号、名称与使用状态） */
+    @keyframes oaPopIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    .asset-picker { position: relative; }
+    .asset-picker .asset-picker-input { padding-right: 42px; }
+    .asset-picker-toggle {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--soft);
+      cursor: pointer;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .asset-picker-toggle:hover { background: var(--surface-2); color: var(--ink); }
+    .asset-picker-toggle svg { width: 15px; height: 15px; transition: transform .15s ease; }
+    .asset-picker.is-open .asset-picker-toggle { color: var(--ink); }
+    .asset-picker.is-open .asset-picker-toggle svg { transform: rotate(180deg); }
+    .asset-picker.is-open .asset-picker-input { border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .asset-menu {
+      position: fixed;
+      z-index: 140;
+      max-height: 236px;
+      overflow-y: auto;
+      padding: 5px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 10px;
+      box-shadow: 0 14px 34px rgba(20, 23, 32, 0.2);
+      animation: oaPopIn .12s ease;
+    }
+    .asset-menu[hidden] { display: none; }
+    .asset-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color .12s ease, border-color .12s ease;
+    }
+    .asset-option:hover, .asset-option.is-active { background: var(--surface-2); }
+    .asset-option.is-selected { border-color: var(--accent); background: var(--accent-tint); }
+    .asset-option-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .asset-option-id { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .asset-option-name { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+    .asset-option .pill { flex: none; font-size: 11px; padding: 1px 8px; }
+    .asset-menu-empty { padding: 12px 10px; font-size: 12px; color: var(--soft); text-align: center; }
+    .asset-picked {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px 8px;
+      margin-top: 7px;
+      padding: 6px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .asset-picked[hidden] { display: none; }
+    .asset-picked .mono { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .asset-picked .pill { font-size: 10.5px; padding: 1px 8px; }
     .dialog-foot {
       display: flex;
       justify-content: flex-end;
@@ -1680,7 +1756,163 @@
       if (__AMS_S && Array.isArray(__AMS_S.members)) __AMS_S.members.forEach((m) => add(m.dept));
       return list;
     };
-    const oaFormAssets = () => ((__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : []).map((a) => ({ id: a.id, name: a.name || '' }));
+    const oaFormAssets = () => ((__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : [])
+      .filter((a) => a && a.id)
+      .map((a) => ({ id: String(a.id), name: String(a.name || ''), status: String(a.status || '') }));
+
+    /* ---------- 资产选择下拉：显示资产编号 + 名称 + 使用状态，支持输入过滤与键盘选择 ---------- */
+    const oaAssetPillClass = (status) => ({ '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' }[status] || 'pill');
+    let assetPickerOpen = null;
+    const closeAssetMenu = () => {
+      if (!assetPickerOpen) return;
+      const ctx = assetPickerOpen;
+      assetPickerOpen = null;
+      ctx.menu.hidden = true;
+      ctx.picker.classList.remove('is-open');
+      ctx.input.setAttribute('aria-expanded', 'false');
+    };
+    const updateAssetPicked = (fieldEl, value) => {
+      const pickedEl = fieldEl ? fieldEl.querySelector('[data-asset-picked]') : null;
+      if (!pickedEl) return;
+      const match = oaFormAssets().find((a) => a.id === value);
+      if (!match) {
+        pickedEl.hidden = true;
+        pickedEl.innerHTML = '';
+        return;
+      }
+      pickedEl.hidden = false;
+      pickedEl.innerHTML = '<span class="mono">' + esc(match.id) + '</span>' +
+        (match.name ? '<span>' + esc(match.name) + '</span>' : '') +
+        '<span class="' + oaAssetPillClass(match.status) + '">' + esc(match.status || '未设置状态') + '</span>';
+    };
+    const renderAssetMenu = (ctx) => {
+      const raw = ctx.input.value.trim();
+      /* 输入框内容已是完整资产编号时视为「已选中」，展开仍显示全部资产便于更换；输入其他关键字则过滤 */
+      const isExactId = !!raw && ctx.items.some((a) => a.id === raw);
+      const q = isExactId ? '' : raw.toLowerCase();
+      const list = q ? ctx.items.filter((a) => (a.id + ' ' + a.name + ' ' + a.status).toLowerCase().includes(q)) : ctx.items;
+      ctx.matches = list;
+      ctx.activeIdx = -1;
+      ctx.menu.innerHTML = list.length
+        ? list.map((a) =>
+            '<button class="asset-option' + (a.id === ctx.selected ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + (a.id === ctx.selected) + '" data-asset-opt="' + esc(a.id) + '">' +
+              '<span class="asset-option-main"><span class="asset-option-id">' + esc(a.id) + '</span>' +
+              (a.name ? '<span class="asset-option-name">' + esc(a.name) + '</span>' : '') + '</span>' +
+              '<span class="' + oaAssetPillClass(a.status) + '">' + esc(a.status || '—') + '</span>' +
+            '</button>'
+          ).join('')
+        : '<p class="asset-menu-empty">' + (ctx.items.length ? '未找到匹配的资产' : '暂无可选资产，可直接输入资产编号') + '</p>';
+    };
+    const positionAssetMenu = (ctx) => {
+      if (!ctx || ctx.menu.hidden) return;
+      const rect = ctx.input.getBoundingClientRect();
+      const gap = 4;
+      const margin = 10;
+      const desired = Math.min(236, Math.max(64, ctx.menu.scrollHeight + 10));
+      const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+      const spaceAbove = rect.top - gap - margin;
+      const openUp = spaceBelow < Math.min(desired, 150) && spaceAbove > spaceBelow;
+      const height = Math.min(desired, Math.max(64, openUp ? spaceAbove : spaceBelow));
+      ctx.menu.style.left = Math.round(rect.left) + 'px';
+      ctx.menu.style.width = Math.round(rect.width) + 'px';
+      ctx.menu.style.maxHeight = Math.round(height) + 'px';
+      if (openUp) {
+        ctx.menu.style.top = 'auto';
+        ctx.menu.style.bottom = Math.round(window.innerHeight - rect.top + gap) + 'px';
+      } else {
+        ctx.menu.style.bottom = 'auto';
+        ctx.menu.style.top = Math.round(rect.bottom + gap) + 'px';
+      }
+    };
+    const openAssetMenu = (ctx) => {
+      if (assetPickerOpen && assetPickerOpen !== ctx) closeAssetMenu();
+      assetPickerOpen = ctx;
+      ctx.selected = ctx.items.some((a) => a.id === ctx.input.value.trim()) ? ctx.input.value.trim() : '';
+      ctx.picker.classList.add('is-open');
+      ctx.input.setAttribute('aria-expanded', 'true');
+      ctx.menu.hidden = false;
+      renderAssetMenu(ctx);
+      positionAssetMenu(ctx);
+    };
+    const chooseAsset = (ctx, id) => {
+      ctx.input.value = id;
+      ctx.selected = id;
+      ctx.fieldEl.classList.remove('is-invalid');
+      updateAssetPicked(ctx.fieldEl, id);
+      closeAssetMenu();
+      ctx.input.focus();
+    };
+    const bindAssetPickers = () => {
+      oaFieldsEl.querySelectorAll('[data-asset-picker]').forEach((picker) => {
+        const fieldEl = picker.closest('[data-oa-field]');
+        const input = picker.querySelector('.asset-picker-input');
+        const menu = picker.querySelector('.asset-menu');
+        const toggle = picker.querySelector('[data-asset-toggle]');
+        if (!input || !menu) return;
+        const ctx = { picker, fieldEl, input, menu, items: oaFormAssets(), matches: [], activeIdx: -1, selected: '' };
+        const syncPicked = () => {
+          const val = input.value.trim();
+          ctx.selected = ctx.items.some((a) => a.id === val) ? val : '';
+          updateAssetPicked(fieldEl, val);
+          if (val) fieldEl.classList.remove('is-invalid');
+        };
+        input.addEventListener('click', () => { if (!assetPickerOpen || assetPickerOpen !== ctx) openAssetMenu(ctx); });
+        input.addEventListener('input', () => {
+          syncPicked();
+          if (!assetPickerOpen || assetPickerOpen !== ctx) openAssetMenu(ctx);
+          else { renderAssetMenu(ctx); positionAssetMenu(ctx); }
+        });
+        input.addEventListener('keydown', (event) => {
+          const isOpen = assetPickerOpen === ctx;
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!isOpen) { openAssetMenu(ctx); return; }
+            const list = ctx.matches || [];
+            if (!list.length) return;
+            const delta = event.key === 'ArrowDown' ? 1 : -1;
+            ctx.activeIdx = ctx.activeIdx < 0 ? (delta > 0 ? 0 : list.length - 1) : (ctx.activeIdx + delta + list.length) % list.length;
+            menu.querySelectorAll('.asset-option').forEach((el, idx) => el.classList.toggle('is-active', idx === ctx.activeIdx));
+            const active = menu.querySelector('.asset-option.is-active');
+            if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+          } else if (event.key === 'Enter' && isOpen) {
+            const list = ctx.matches || [];
+            if (ctx.activeIdx >= 0 && list[ctx.activeIdx]) {
+              event.preventDefault();
+              chooseAsset(ctx, list[ctx.activeIdx].id);
+            }
+          } else if (event.key === 'Escape' && isOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeAssetMenu();
+          }
+        });
+        if (toggle) {
+          toggle.addEventListener('mousedown', (event) => event.preventDefault());
+          toggle.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (assetPickerOpen === ctx) closeAssetMenu();
+            else { input.focus(); openAssetMenu(ctx); }
+          });
+        }
+        menu.addEventListener('mousedown', (event) => event.preventDefault());
+        menu.addEventListener('click', (event) => {
+          const opt = event.target.closest('[data-asset-opt]');
+          if (opt) chooseAsset(ctx, opt.dataset.assetOpt);
+        });
+      });
+    };
+    document.addEventListener('pointerdown', (event) => {
+      if (!assetPickerOpen) return;
+      if (assetPickerOpen.picker.contains(event.target) || assetPickerOpen.menu.contains(event.target)) return;
+      closeAssetMenu();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && assetPickerOpen) closeAssetMenu();
+    });
+    window.addEventListener('resize', () => { if (assetPickerOpen) positionAssetMenu(assetPickerOpen); });
+    if (oaDialog) {
+      oaDialog.addEventListener('scroll', () => { if (assetPickerOpen) positionAssetMenu(assetPickerOpen); }, { passive: true });
+    }
 
     const formatFileSize = (bytes) => {
       if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
@@ -1811,12 +2043,17 @@
         '</div>';
       }
       if (type === '资产选择') {
-        const dlId = 'oa-asset-list-' + i;
-        const options = oaFormAssets().map((a) => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('');
+        const menuId = 'oa-asset-menu-' + i;
         return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
           '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
-          '<input id="' + fid + '" type="text" list="' + dlId + '" placeholder="输入或选择资产编号，如 AMS-TS-0007" data-oa-input autocomplete="off">' +
-          '<datalist id="' + dlId + '">' + options + '</datalist>' +
+          '<div class="asset-picker" data-asset-picker="' + i + '">' +
+            '<input id="' + fid + '" class="asset-picker-input" type="text" placeholder="选择或输入资产编号 / 名称" data-oa-input autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + menuId + '" aria-autocomplete="list">' +
+            '<button class="asset-picker-toggle" type="button" tabindex="-1" data-asset-toggle aria-label="展开资产列表">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+            '</button>' +
+            '<div class="asset-menu" id="' + menuId + '" role="listbox" aria-label="资产列表" hidden></div>' +
+          '</div>' +
+          '<p class="asset-picked" data-asset-picked hidden></p>' +
         '</div>';
       }
       return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
@@ -1842,6 +2079,7 @@
           renderFieldFiles(key);
         });
       });
+      bindAssetPickers();
     };
 
     const openOaForm = () => {
@@ -1868,8 +2106,10 @@
     oaDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
       btn.addEventListener('click', () => oaDialog.close());
     });
+    oaDialog.addEventListener('close', () => closeAssetMenu());
     oaForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      closeAssetMenu();
       const tpl = selectedTemplate || APPROVAL_TPLS[0] || { name: '资产借用申请', desc: '', category: '其他', fields: [] };
       const type = templateDisplayType(tpl);
       const templateName = tpl.name;
