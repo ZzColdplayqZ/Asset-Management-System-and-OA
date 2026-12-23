@@ -1021,6 +1021,15 @@ class Store
                     if (count($branchFields) === 0 && $legacyField !== '') {
                         $branchFields[] = $legacyField;
                     }
+                    $branchValues = array();
+                    if (isset($b['values']) && is_array($b['values'])) {
+                        foreach ($b['values'] as $bv) {
+                            $bv = trim((string) $bv);
+                            if ($bv !== '' && !in_array($bv, $branchValues, true)) {
+                                $branchValues[] = $bv;
+                            }
+                        }
+                    }
                     $branches[] = array(
                         'id' => isset($b['id']) && $b['id'] !== '' ? (string) $b['id'] : ($id . '-b' . ($bi + 1)),
                         'label' => isset($b['label']) ? (string) $b['label'] : '',
@@ -1029,13 +1038,14 @@ class Store
                         'logic' => (isset($b['logic']) && $b['logic'] === 'all') ? 'all' : 'any',
                         'op' => isset($b['op']) ? (string) $b['op'] : 'eq',
                         'value' => isset($b['value']) ? (string) $b['value'] : '',
+                        'values' => $branchValues,
                         'isDefault' => !empty($b['isDefault']),
                         'nodes' => $childNodes,
                     );
                 }
             }
             if (count($branches) === 0) {
-                $branches[] = array('id' => $id . '-b1', 'label' => '其他情况', 'field' => '', 'fields' => array(), 'logic' => 'any', 'op' => 'eq', 'value' => '', 'isDefault' => true, 'nodes' => array());
+                $branches[] = array('id' => $id . '-b1', 'label' => '其他情况', 'field' => '', 'fields' => array(), 'logic' => 'any', 'op' => 'eq', 'value' => '', 'values' => array(), 'isDefault' => true, 'nodes' => array());
             }
             return array('id' => $id, 'type' => 'condition', 'title' => isset($n['title']) ? (string) $n['title'] : '条件分支', 'branches' => $branches);
         }
@@ -1249,9 +1259,18 @@ class Store
         }
         $op = isset($branch['op']) ? (string) $branch['op'] : 'eq';
         $value = isset($branch['value']) ? (string) $branch['value'] : '';
+        $values = array();
+        if (isset($branch['values']) && is_array($branch['values'])) {
+            foreach ($branch['values'] as $bv) {
+                $bv = trim((string) $bv);
+                if ($bv !== '' && !in_array($bv, $values, true)) {
+                    $values[] = $bv;
+                }
+            }
+        }
         $logic = (isset($branch['logic']) && $branch['logic'] === 'all') ? 'all' : 'any';
         foreach ($fieldList as $fk) {
-            $ok = $this->evalSingleFlowCondition($fk, $op, $value, $ctx);
+            $ok = $this->evalSingleFlowCondition($fk, $op, $value, $ctx, $values);
             if ($logic === 'any' && $ok) {
                 return true;
             }
@@ -1262,7 +1281,7 @@ class Store
         return $logic === 'all';
     }
 
-    private function evalSingleFlowCondition($field, $op, $value, $ctx)
+    private function evalSingleFlowCondition($field, $op, $value, $ctx, $values = array())
     {
         if ($field === '') {
             return false;
@@ -1281,7 +1300,19 @@ class Store
             return trim($actual) !== '';
         }
         $a = trim($actual);
-        $b = trim($value);
+        $compareValues = array();
+        if (is_array($values)) {
+            foreach ($values as $v) {
+                $v = trim((string) $v);
+                if ($v !== '' && !in_array($v, $compareValues, true)) {
+                    $compareValues[] = $v;
+                }
+            }
+        }
+        if (count($compareValues) === 0) {
+            $compareValues[] = trim($value);
+        }
+        $b = $compareValues[0];
         if (in_array($op, array('gt', 'gte', 'lt', 'lte'), true)) {
             $an = (float) preg_replace('/[^0-9.\-]/', '', $a);
             $bn = (float) preg_replace('/[^0-9.\-]/', '', $b);
@@ -1296,15 +1327,36 @@ class Store
             }
             return $an <= $bn;
         }
-        $has = self::textContains($a, $b);
         if ($op === 'contains') {
-            return $b === '' ? true : $has;
+            foreach ($compareValues as $v) {
+                if ($v === '' || self::textContains($a, $v)) {
+                    return true;
+                }
+            }
+            return false;
         }
         if ($op === 'not_contains') {
-            return $b === '' ? true : !$has;
+            foreach ($compareValues as $v) {
+                if ($v !== '' && self::textContains($a, $v)) {
+                    return false;
+                }
+            }
+            return true;
         }
-        $eq = strtolower($a) === strtolower($b);
-        return $op === 'ne' ? !$eq : $eq;
+        if ($op === 'ne') {
+            foreach ($compareValues as $v) {
+                if (strtolower($a) === strtolower($v)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        foreach ($compareValues as $v) {
+            if (strtolower($a) === strtolower($v)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function textContains($haystack, $needle)
