@@ -2505,21 +2505,47 @@
     const TICKET_CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     const TICKET_CHEVRON_SVG = '<svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
+    const ticketCcOnly = (t) => !!(t && (t.ccOnly || (t.cc && t.cc.only)));
+    const ticketExpiredByCc = (t) => {
+      if (!ticketCcOnly(t)) return false;
+      const expRaw = t.ccExpireAt || (t.cc && t.cc.expireAt) || '';
+      if (!expRaw) return false;
+      const expMs = new Date(String(expRaw).replace(' ', 'T')).getTime();
+      return expMs > 0 && Date.now() >= expMs;
+    };
+    const ticketEffectiveStatus = (t) => {
+      if (!t) return 'ended';
+      if (ticketExpiredByCc(t)) return 'ended';
+      const tk = t.ticket || {};
+      return tk.ticketStatus === 'ended' ? 'ended' : 'active';
+    };
+    const ticketEffectiveData = (t) => {
+      const tk = Object.assign({}, t.ticket || {});
+      if (ticketExpiredByCc(t) && tk.ticketStatus !== 'ended') {
+        tk.ticketStatus = 'ended';
+        tk.pill = '已结束';
+        tk.pillClass = 'pill-done';
+        tk.updatedText = '抄送已结束';
+        tk.progress = { plain: '抄送 · 1 天后已自动归档' };
+      }
+      return tk;
+    };
     const renderTickets = () => {
       if (!ticketsData || !ticketListEl) return;
-      const activeCount = ticketsData.filter((t) => ((t.ticket && t.ticket.ticketStatus) || 'active') !== 'ended').length;
+      const activeCount = ticketsData.filter((t) => ticketEffectiveStatus(t) === 'active').length;
       const endedCount = ticketsData.length - activeCount;
       ticketFilterBtns.forEach((btn) => {
         const isActiveBtn = btn.dataset.ticketFilter === 'active';
         btn.textContent = (isActiveBtn ? '进行中 ' : '已结束 ') + (isActiveBtn ? activeCount : endedCount);
       });
       ticketListEl.innerHTML = ticketsData.map((t, idx) => {
-        const tk = t.ticket || {};
-        const status = tk.ticketStatus === 'ended' ? 'ended' : 'active';
+        const tk = ticketEffectiveData(t);
+        const status = ticketEffectiveStatus(t);
         const isOpen = expandedTickets.has(t.id);
         const panelId = 'ticket-panel-' + (idx + 1);
         const steps = Array.isArray(tk.steps) ? tk.steps : [];
-        const meta = Array.isArray(tk.meta) ? tk.meta : [];
+        let meta = Array.isArray(tk.meta) ? tk.meta.slice() : [];
+        if (ticketCcOnly(t) && t.ccExpireAt) meta.push(['抄送有效期至', t.ccExpireAt]);
         const progress = tk.progress || {};
         const progressText = progress.plain
           ? esc(progress.plain)
@@ -2652,6 +2678,9 @@
     if (ticketsData) {
       renderTickets();
       applyTicketFilter('active');
+      if (ticketsData.some((t) => ticketCcOnly(t))) {
+        setInterval(() => applyTicketFilter(ticketFilter), 30000);
+      }
     }
     if (assetsData) {
       renderDevices();

@@ -810,6 +810,12 @@
     .approver-count strong { color: var(--ink); }
     .fi-approver-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .fi-picked-chip { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--ink); }
+    .fi-picked-chip.is-removable { gap: 6px; }
+    .fi-picked-chip .cc-chip-remove { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0; font-size: 11px; line-height: 1; }
+    .fi-picked-chip .cc-chip-remove:hover { color: var(--ink); }
+    .fi-cc-applicant { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+    .approval-cc-banner { margin-top: 10px; padding: 8px 10px; border: 1px dashed var(--rule); border-radius: 10px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+    .approval-cc-banner strong { color: var(--ink); font-weight: 600; }
     .dept-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .dept-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--muted); cursor: pointer; transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
     .dept-chip:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); font-weight: 500; }
@@ -2779,7 +2785,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.26</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.27</span>
       </div>
     </div>
   </header>
@@ -3256,6 +3262,26 @@
         <span class="spacer"></span>
         <button class="btn btn-sm" type="button" data-close-dept-picker>取消</button>
         <button class="btn btn-sm btn-primary" type="button" id="dept-picker-ok">确定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 选择抄送角色对话框 -->
+  <dialog class="dialog" id="cc-role-picker-dialog" aria-labelledby="cc-role-picker-title" closedby="any">
+    <div class="dialog-body approver-dialog-body">
+      <div class="dialog-head">
+        <h2 id="cc-role-picker-title">选择抄送角色</h2>
+        <button class="icon-btn" type="button" data-close-cc-role-picker aria-label="关闭选择抄送角色">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="fi-hint" style="margin: 0 0 8px;">选择角色后，该角色下的全部在职成员都会收到抄送。</p>
+      <ul class="approver-list" id="cc-role-picker-list" role="listbox" aria-label="角色列表"></ul>
+      <div class="dialog-foot approver-foot">
+        <span class="approver-count">已选 <strong id="cc-role-picker-count">0</strong> 个角色</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" data-close-cc-role-picker>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="cc-role-picker-ok">确定</button>
       </div>
     </div>
   </dialog>
@@ -4932,6 +4958,49 @@
       const t = ALL_APPROVER_TYPES.find((x) => x.value === type);
       return t ? t.label : '指定角色';
     };
+    const CC_KIND_LABELS = { applicant: '申请人', role: '角色', dept: '部门', person: '指定人', deptLeader: '部门负责人' };
+    const normalizeCcTargetsList = (rawTargets, legacyText) => {
+      const out = [];
+      const add = (kind, value) => {
+        const k = String(kind || '').trim();
+        if (['applicant', 'role', 'dept', 'person', 'deptLeader'].indexOf(k) < 0) return;
+        const noValueKind = (k === 'applicant' || k === 'deptLeader');
+        const v = noValueKind ? '' : String(value === undefined || value === null ? '' : value).trim();
+        if (!noValueKind && !v) return;
+        if (out.some((t) => t.kind === k && (t.value || '') === v)) return;
+        out.push(noValueKind ? { kind: k } : { kind: k, value: v });
+      };
+      if (Array.isArray(rawTargets)) {
+        rawTargets.forEach((t) => { if (t && typeof t === 'object') add(t.kind, t.value); });
+      } else if (typeof legacyText === 'string' && legacyText.trim()) {
+        const legacyRoleMap = { '系统管理员': '管理员', '资产管理员': '管理员', '审计员': '管理员', '超级管理员': '管理员' };
+        legacyText.split(/[、,，\/]+/).forEach((raw) => {
+          const token = String(raw || '').trim();
+          if (!token) return;
+          if (token === '申请人') add('applicant');
+          else if (token === '部门负责人') add('deptLeader');
+          else if (legacyRoleMap[token]) add('role', legacyRoleMap[token]);
+          else add('role', token);
+        });
+      }
+      if (!out.length) out.push({ kind: 'applicant' });
+      return out;
+    };
+    const ccTargetLabel = (t) => {
+      if (!t) return '';
+      if (t.kind === 'applicant') return '申请人';
+      if (t.kind === 'deptLeader') return '部门负责人';
+      const label = CC_KIND_LABELS[t.kind] || t.kind;
+      return label + '：' + (t.value || '');
+    };
+    const ccTargetsText = (targets) => (Array.isArray(targets) ? targets : []).map(ccTargetLabel).filter(Boolean).join('、');
+    const syncCcNodeTargets = (node) => {
+      if (!node || node.type !== 'cc') return [];
+      const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+      node.ccTargets = targets;
+      node.recipients = ccTargetsText(targets);
+      return targets;
+    };
     const normalizeFlowNode = (raw) => {
       if (!raw || typeof raw !== 'object') return null;
       const type = raw.type || 'approval';
@@ -4965,7 +5034,8 @@
         return { id: raw.id || newFlowId(), type: 'condition', title: raw.title || '条件分支', branches };
       }
       if (type === 'cc') {
-        return { id: raw.id || newFlowId(), type: 'cc', title: raw.title || '抄送', recipients: typeof raw.recipients === 'string' ? raw.recipients : '' };
+        const ccTargets = normalizeCcTargetsList(raw.ccTargets, typeof raw.recipients === 'string' ? raw.recipients : '');
+        return { id: raw.id || newFlowId(), type: 'cc', title: raw.title || '抄送', ccTargets, recipients: ccTargetsText(ccTargets) };
       }
       if (type === 'handle') {
         return { id: raw.id || newFlowId(), type: 'handle', title: raw.title || '办理节点', assignee: typeof raw.assignee === 'string' ? raw.assignee : '' };
@@ -5025,7 +5095,7 @@
             ]
           });
         } else if (item.type === 'cc') {
-          nodes.push({ id: item.id || newFlowId(), type: 'cc', title: item.title || '抄送', recipients: item.recipients || '' });
+          nodes.push(normalizeFlowNode(item));
         } else if (item.type === 'handle') {
           nodes.push({ id: item.id || newFlowId(), type: 'handle', title: item.title || '办理节点', assignee: item.assignee || '' });
         } else if (item.type === 'assetOp') {
@@ -5051,13 +5121,13 @@
           { id: newFlowId('b'), label: '其他情况', field: '', fields: [], logic: 'any', op: 'eq', value: '', values: [], isDefault: true, nodes: [] }
         ]
       }),
-      cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }),
+      cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', ccTargets: [{ kind: 'applicant' }], recipients: '申请人' }),
       handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' }),
       assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作' })
     };
     const defaultFlow = () => ({ nodes: [
       { id: newFlowId(), type: 'approval', title: '部门负责人审批', approverType: 'deptLeader', approvers: [], mode: 'or' },
-      { id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }
+      { id: newFlowId(), type: 'cc', title: '抄送', ccTargets: [{ kind: 'applicant' }], recipients: '申请人' }
     ] });
 
     let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : [
@@ -5530,7 +5600,7 @@
         else if (node.approverType === 'portalAccount') who = 'Portal 账号：' + ((node.portalAccounts || []).join('、') || '未填写');
         return who + ' · ' + modeLabelOf(node.mode);
       }
-      if (node.type === 'cc') return '抄送：' + (node.recipients || '未填写');
+      if (node.type === 'cc') return '抄送：' + (ccTargetsText(normalizeCcTargetsList(node.ccTargets, node.recipients)) || '未填写');
       if (node.type === 'handle') return '办理人：' + (node.assignee || '未填写');
       if (node.type === 'assetOp') return '由上一审批人增删资产并设置使用状态/使用人';
       if (node.type === 'condition') return (node.branches || []).length + ' 个分支';
@@ -5751,9 +5821,25 @@
             '<span class="fi-hint">办理时可添加/删除资产并设置操作后的使用状态与使用人；改为在库时清空使用人，改为使用中/借出时默认使用人为当前申请人。完成后自动更新资产台账并留下修改历史记录。</span>' +
           '</div>';
       } else if (node.type === 'cc') {
+        const ccTargets = syncCcNodeTargets(node);
+        const hasApplicant = ccTargets.some((t) => t.kind === 'applicant');
+        const extraChips = ccTargets.map((t, idx) => ({ t, idx })).filter((x) => x.t.kind !== 'applicant');
+        const chipsHtml = extraChips.length
+          ? extraChips.map((x) => '<span class="fi-picked-chip is-removable">' + escapeHtml(ccTargetLabel(x.t)) +
+              '<button type="button" class="cc-chip-remove" data-fi-cc-remove="' + x.idx + '" aria-label="移除抄送人 ' + escapeHtml(ccTargetLabel(x.t)) + '">✕</button></span>').join('')
+          : '<span class="fi-hint">除申请人外暂未添加其他抄送人，可点击上方按钮添加角色、部门或指定人</span>';
         body = '<div class="fi-grid">' +
           '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '"></div>' +
-          '<div class="fi-field"><label for="fi-recipients">抄送人</label><input class="input" id="fi-recipients" type="text" data-fi-prop="recipients" value="' + escapeHtml(node.recipients || '') + '" placeholder="如 申请人、部门负责人"></div></div>';
+          '<div class="fi-field"><span class="fi-label">抄送人</span>' +
+            '<label class="fi-cc-applicant"><input type="checkbox" data-fi-cc-applicant' + (hasApplicant ? ' checked' : '') + '> 申请人（默认抄送）</label>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">' +
+              '<button class="btn btn-sm" type="button" id="open-cc-role-picker">+ 添加角色</button>' +
+              '<button class="btn btn-sm" type="button" id="open-cc-dept-picker">+ 添加部门</button>' +
+              '<button class="btn btn-sm" type="button" id="open-cc-person-picker">+ 添加指定人</button>' +
+            '</div>' +
+            '<div class="fi-approver-picked" style="margin-top:8px;">' + chipsHtml + '</div>' +
+            '<span class="fi-hint">可同时添加任意角色、部门或指定人；收到抄送的员工在「进行中」显示 1 天后自动归入「已结束」，管理员在「我的审批」中只能发表审批意见或点击「已读」。</span>' +
+          '</div></div>';
       } else {
         body = '<div class="fi-grid">' +
           '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '"></div>' +
@@ -5796,10 +5882,19 @@
       }).join('');
       deptPickerCountEl.textContent = String(deptPickerCtx.selected.size);
     };
-    const openDeptPicker = (node) => {
+    const openDeptPicker = (node, mode) => {
       if (!deptPickerDialog) return;
-      const selected = new Set(Array.isArray(node.departments) ? node.departments : []);
-      deptPickerCtx = { node, selected, query: '', all: Array.from(selected) };
+      const pickMode = mode === 'cc' ? 'cc' : 'approver';
+      let selected;
+      if (pickMode === 'cc') {
+        const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+        selected = new Set(targets.filter((t) => t.kind === 'dept').map((t) => t.value));
+      } else {
+        selected = new Set(Array.isArray(node.departments) ? node.departments : []);
+      }
+      deptPickerCtx = { node, selected, query: '', all: Array.from(selected), mode: pickMode };
+      const titleEl = deptPickerDialog.querySelector('#dept-picker-title');
+      if (titleEl) titleEl.textContent = pickMode === 'cc' ? '选择抄送部门' : '选择部门';
       deptPickerSearchInput.value = '';
       renderDeptPickerList();
       deptPickerDialog.showModal();
@@ -5823,11 +5918,19 @@
       deptPickerDialog.querySelectorAll('[data-close-dept-picker]').forEach((btn) => btn.addEventListener('click', () => deptPickerDialog.close()));
       document.getElementById('dept-picker-ok').addEventListener('click', () => {
         if (!deptPickerCtx) { deptPickerDialog.close(); return; }
-        const { node, selected } = deptPickerCtx;
+        const { node, selected, mode } = deptPickerCtx;
         const ordered = [];
         flowDeptOptions().forEach((d) => { if (selected.has(d)) ordered.push(d); });
         selected.forEach((d) => { if (ordered.indexOf(d) < 0) ordered.push(d); });
-        node.departments = ordered;
+        if (mode === 'cc') {
+          const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+          const kept = targets.filter((t) => t.kind !== 'dept');
+          ordered.forEach((d) => kept.push({ kind: 'dept', value: d }));
+          node.ccTargets = kept.length ? kept : [{ kind: 'applicant' }];
+          node.recipients = ccTargetsText(node.ccTargets);
+        } else {
+          node.departments = ordered;
+        }
         deptPickerCtx = null;
         deptPickerDialog.close();
         const tpl = activeTpl();
@@ -5881,9 +5984,19 @@
       }).join('');
       approverCountEl.textContent = String(approverPickerCtx.selected.size);
     };
-    const openApproverPicker = (node) => {
+    const openApproverPicker = (node, mode) => {
       if (!approverDialog) return;
-      approverPickerCtx = { node, selected: new Set(Array.isArray(node.approvers) ? node.approvers : []), query: '' };
+      const pickMode = mode === 'cc' ? 'cc' : 'approver';
+      let selected;
+      if (pickMode === 'cc') {
+        const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+        selected = new Set(targets.filter((t) => t.kind === 'person').map((t) => t.value));
+      } else {
+        selected = new Set(Array.isArray(node.approvers) ? node.approvers : []);
+      }
+      approverPickerCtx = { node, selected, query: '', mode: pickMode };
+      const titleEl = approverDialog.querySelector('#approver-picker-title');
+      if (titleEl) titleEl.textContent = pickMode === 'cc' ? '选择抄送人' : '选择审批人';
       approverSearchInput.value = '';
       renderApproverPickerList();
       approverDialog.showModal();
@@ -5907,17 +6020,85 @@
       approverDialog.querySelectorAll('[data-close-approver]').forEach((btn) => btn.addEventListener('click', () => approverDialog.close()));
       document.getElementById('approver-picker-ok').addEventListener('click', () => {
         if (!approverPickerCtx) { approverDialog.close(); return; }
-        const { node, selected } = approverPickerCtx;
+        const { node, selected, mode } = approverPickerCtx;
         const ordered = [];
         orgPeopleForPicker().forEach((m) => { if (selected.has(m.name)) ordered.push(m.name); });
         selected.forEach((n) => { if (ordered.indexOf(n) < 0) ordered.push(n); });
-        node.approvers = ordered;
+        if (mode === 'cc') {
+          const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+          const kept = targets.filter((t) => t.kind !== 'person');
+          ordered.forEach((n) => kept.push({ kind: 'person', value: n }));
+          node.ccTargets = kept.length ? kept : [{ kind: 'applicant' }];
+          node.recipients = ccTargetsText(node.ccTargets);
+        } else {
+          node.approvers = ordered;
+        }
         approverPickerCtx = null;
         approverDialog.close();
         const tpl = activeTpl();
         if (tpl) renderFlowDesigner(tpl);
       });
       approverDialog.addEventListener('close', () => { approverPickerCtx = null; });
+    }
+
+    /* 选择抄送角色对话框：列出全部角色（含自定义角色）多选 */
+    const ccRoleDialog = document.getElementById('cc-role-picker-dialog');
+    const ccRoleListEl = document.getElementById('cc-role-picker-list');
+    const ccRoleCountEl = document.getElementById('cc-role-picker-count');
+    let ccRolePickerCtx = null;
+    const renderCcRolePickerList = () => {
+      if (!ccRolePickerCtx || !ccRoleListEl) return;
+      const roles = allRoleNames();
+      ccRoleListEl.innerHTML = roles.map((role) => {
+        const selected = ccRolePickerCtx.selected.has(role);
+        const count = MEMBERS.filter((m) => m && m.status !== '离职' && Array.isArray(m.roles) && m.roles.indexOf(role) >= 0).length;
+        const meta = count + ' 名在职成员';
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-cc-role-option="' + escapeHtml(role) + '" role="option" aria-selected="' + selected + '">' +
+          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + ' aria-label="选择角色 ' + escapeHtml(role) + '">' +
+          '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(role).slice(0, 1)) + '</span>' +
+          '<span class="approver-info"><span class="approver-name">' + escapeHtml(role) + '</span><span class="approver-meta">' + escapeHtml(meta) + '</span></span>' +
+        '</li>';
+      }).join('');
+      if (ccRoleCountEl) ccRoleCountEl.textContent = String(ccRolePickerCtx.selected.size);
+    };
+    const openCcRolePicker = (node) => {
+      if (!ccRoleDialog) return;
+      const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+      ccRolePickerCtx = { node, selected: new Set(targets.filter((t) => t.kind === 'role').map((t) => t.value)) };
+      renderCcRolePickerList();
+      ccRoleDialog.showModal();
+    };
+    if (ccRoleDialog) {
+      ccRoleListEl.addEventListener('click', (event) => {
+        if (!ccRolePickerCtx) return;
+        const row = event.target.closest('[data-cc-role-option]');
+        if (!row) return;
+        const role = row.dataset.ccRoleOption;
+        if (ccRolePickerCtx.selected.has(role)) ccRolePickerCtx.selected.delete(role);
+        else ccRolePickerCtx.selected.add(role);
+        renderCcRolePickerList();
+      });
+      ccRoleDialog.querySelectorAll('[data-close-cc-role-picker]').forEach((btn) => btn.addEventListener('click', () => ccRoleDialog.close()));
+      const ccRoleOk = document.getElementById('cc-role-picker-ok');
+      if (ccRoleOk) {
+        ccRoleOk.addEventListener('click', () => {
+          if (!ccRolePickerCtx) { ccRoleDialog.close(); return; }
+          const { node, selected } = ccRolePickerCtx;
+          const ordered = [];
+          allRoleNames().forEach((r) => { if (selected.has(r)) ordered.push(r); });
+          selected.forEach((r) => { if (ordered.indexOf(r) < 0) ordered.push(r); });
+          const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+          const kept = targets.filter((t) => t.kind !== 'role');
+          ordered.forEach((r) => kept.push({ kind: 'role', value: r }));
+          node.ccTargets = kept.length ? kept : [{ kind: 'applicant' }];
+          node.recipients = ccTargetsText(node.ccTargets);
+          ccRolePickerCtx = null;
+          ccRoleDialog.close();
+          const tpl = activeTpl();
+          if (tpl) renderFlowDesigner(tpl);
+        });
+      }
+      ccRoleDialog.addEventListener('close', () => { ccRolePickerCtx = null; });
     }
 
     const renderTemplateDetail = () => {
@@ -6219,6 +6400,15 @@
       const ctx = activeFlowNode();
       if (!ctx || !target.dataset) return;
       const { tpl, node } = ctx;
+      if (target.matches && target.matches('[data-fi-cc-applicant]')) {
+        const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+        const others = targets.filter((t) => t.kind !== 'applicant');
+        if (target.checked) others.unshift({ kind: 'applicant' });
+        node.ccTargets = others.length ? others : [{ kind: 'applicant' }];
+        node.recipients = ccTargetsText(node.ccTargets);
+        renderFlowDesigner(tpl);
+        return;
+      }
       if (target.dataset.fiDept !== undefined) {
         const d = target.dataset.fiDept;
         if (!Array.isArray(node.departments)) node.departments = [];
@@ -6320,6 +6510,30 @@
       }
       if (event.target.closest('#open-dept-picker')) {
         openDeptPicker(node);
+        return;
+      }
+      if (event.target.closest('#open-cc-role-picker')) {
+        openCcRolePicker(node);
+        return;
+      }
+      if (event.target.closest('#open-cc-dept-picker')) {
+        openDeptPicker(node, 'cc');
+        return;
+      }
+      if (event.target.closest('#open-cc-person-picker')) {
+        openApproverPicker(node, 'cc');
+        return;
+      }
+      const ccRemove = event.target.closest('[data-fi-cc-remove]');
+      if (ccRemove) {
+        const idx = Number(ccRemove.dataset.fiCcRemove);
+        const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
+        if (idx >= 0 && idx < targets.length) {
+          targets.splice(idx, 1);
+          node.ccTargets = targets.length ? targets : [{ kind: 'applicant' }];
+          node.recipients = ccTargetsText(node.ccTargets);
+          renderFlowDesigner(tpl);
+        }
         return;
       }
       const fieldToggle = event.target.closest('[data-fi-branch-field-toggle]');
@@ -6713,6 +6927,11 @@
     /* =====================================================
        6. 审批日志（所有已处理审批按字段展示）
        ===================================================== */
+    const approvalDisplayStatus = (ap) => {
+      if (!ap) return '';
+      if (ap.ccOnly) return ap.ccRead ? 'processed' : 'pending';
+      return ap.status || '';
+    };
     const approvalLogTbody = document.getElementById('approval-log-tbody');
     const approvalLogCount = document.getElementById('approval-log-count');
     const approvalLogInfo = document.getElementById('approval-log-info');
@@ -6720,7 +6939,7 @@
     const renderApprovalLogs = () => {
       if (!approvalLogTbody) return;
       const list = (Array.isArray(APPROVALS) ? APPROVALS : [])
-        .filter((ap) => ap && ap.status === 'processed')
+        .filter((ap) => ap && approvalDisplayStatus(ap) === 'processed')
         .slice()
         .sort((a, b) => {
           const ta = (Array.isArray(a.history) && a.history.length) ? String(a.history[a.history.length - 1][0] || '') : String(a.submitted || '');
@@ -6732,8 +6951,8 @@
             const historyLines = (Array.isArray(ap.history) ? ap.history : []).map((h) =>
               '<span class="log-line">' + escapeHtml(String(h[0] || '')) + ' ' + escapeHtml(String(h[1] || '')) + '：' + escapeHtml(String(h[2] || '')) + '</span>'
             ).join('');
-            const resultText = ap.result || '已同意';
-            const resultClass = resultText === '已驳回' ? 'pill pill-dashed' : (resultText === '已同意' ? 'pill pill-ok' : 'pill');
+            const resultText = (ap.ccOnly ? '已读' : (ap.result || '已同意'));
+            const resultClass = resultText === '已驳回' ? 'pill pill-dashed' : ((resultText === '已同意' || resultText === '已读') ? 'pill pill-ok' : 'pill');
             return '<tr>' +
               '<td class="is-sticky cell-mono">' + escapeHtml(ap.id || '—') + '</td>' +
               '<td>' + escapeHtml(ap.type || '—') + '</td>' +
@@ -6774,19 +6993,27 @@
         ap.approvers || [],
         ap.approvedBy || [],
         ap.history || [],
+        ap.ccOnly ? 1 : 0,
+        ap.ccRead ? 1 : 0,
+        ap.ccReadAt || '',
+        ap.ccComment || '',
+        ap.ccCommentedAt || '',
         assetOpSig
       ]);
     };
 
     const resultPill = (ap) => {
+      if (ap.ccOnly) {
+        return ap.ccRead ? '<span class="pill pill-ok">已读</span>' : '<span class="pill pill-accent">抄送 · 待查阅</span>';
+      }
       if (ap.status === 'pending') return '<span class="pill pill-accent">待审批</span>';
       if (ap.result === '已驳回') return '<span class="pill pill-dashed">已驳回</span>';
       return '<span class="pill pill-ok">已同意</span>';
     };
 
     const renderApprovalStats = () => {
-      const pending = APPROVALS.filter((a) => a.status === 'pending').length;
-      const processed = APPROVALS.filter((a) => a.status === 'processed').length;
+      const pending = APPROVALS.filter((a) => approvalDisplayStatus(a) === 'pending').length;
+      const processed = APPROVALS.filter((a) => approvalDisplayStatus(a) === 'processed').length;
       segCountPending.textContent = String(pending);
       segCountProcessed.textContent = String(processed);
       const badge = document.getElementById('side-badge-approvals');
@@ -6985,14 +7212,16 @@
     };
 
     const renderApprovals = () => {
-      const list = APPROVALS.filter((a) => a.status === approvalFilter);
+      const list = APPROVALS.filter((a) => approvalDisplayStatus(a) === approvalFilter);
       approvalsEmpty.hidden = list.length !== 0;
       approvalsEmpty.querySelector('strong').textContent = approvalFilter === 'pending' ? '暂无待审批单' : '暂无已审批记录';
       approvalListEl.innerHTML = list.map((ap) => {
         const isOpen = expandedApprovals.has(ap.id);
-        const isPending = ap.status === 'pending';
-        const urgentPill = ap.urgent ? '<span class="pill pill-accent">加急</span>' : '';
-        const assetOp = (isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
+        const isPending = approvalDisplayStatus(ap) === 'pending';
+        const isCcOnly = !!ap.ccOnly;
+        const urgentPill = ap.urgent && !isCcOnly ? '<span class="pill pill-accent">加急</span>' : '';
+        const ccPill = (isCcOnly || ap.ccForMe) ? '<span class="pill">抄送</span>' : '';
+        const assetOp = (!isCcOnly && isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
         const assetOpHtml = assetOp
           ? (() => {
               const opStatuses = assetOpStatusesOf(assetOp);
@@ -7039,28 +7268,58 @@
               '</div>';
             })()
           : '';
-        const actions = isPending
-          ? '<div class="approval-actions">' +
+        let actions;
+        if (isCcOnly) {
+          actions = '<div class="approval-actions">' +
+            (ap.ccRead
+              ? '<span class="pill pill-ok">已读' + (ap.ccReadAt ? ' · ' + escapeHtml(ap.ccReadAt) : '') + '</span>'
+              : '<button class="btn btn-sm btn-primary" type="button" data-cc-comment="' + escapeHtml(ap.id) + '">发表意见</button>' +
+                '<button class="btn btn-sm" type="button" data-cc-read="' + escapeHtml(ap.id) + '">已读</button>') +
+            '<span class="spacer"></span>' +
+            '<button class="btn btn-sm" type="button" data-approval-toggle="' + escapeHtml(ap.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ap-detail-' + escapeHtml(ap.id) + '">' + (isOpen ? '收起详情' : '展开详情') + '</button>' +
+          '</div>';
+        } else if (isPending) {
+          actions = '<div class="approval-actions">' +
               '<button class="btn btn-sm btn-primary" type="button" data-approve="' + escapeHtml(ap.id) + '">' + (assetOp ? '完成资产操作' : '同意') + '</button>' +
               '<button class="btn btn-sm btn-danger" type="button" data-reject="' + escapeHtml(ap.id) + '">驳回</button>' +
               '<button class="btn btn-sm" type="button" data-forward="' + escapeHtml(ap.id) + '">转交</button>' +
               '<span class="spacer"></span>' +
               '<button class="btn btn-sm" type="button" data-approval-toggle="' + escapeHtml(ap.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ap-detail-' + escapeHtml(ap.id) + '">' + (isOpen ? '收起详情' : '展开详情') + '</button>' +
-            '</div>'
-          : '<div class="approval-actions">' +
+            '</div>';
+        } else {
+          actions = '<div class="approval-actions">' +
               '<span class="spacer"></span>' +
               '<button class="btn btn-sm" type="button" data-approval-toggle="' + escapeHtml(ap.id) + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="ap-detail-' + escapeHtml(ap.id) + '">' + (isOpen ? '收起详情' : '展开详情') + '</button>' +
             '</div>';
+        }
         const flowMeta = ap.flow
           ? '<span class="sep" aria-hidden="true">·</span><span>当前节点：' + escapeHtml(ap.node || '—') + (ap.mode ? '（' + escapeHtml(ap.mode) + '）' : '') +
             (Array.isArray(ap.approvers) && ap.approvers.length ? ' · 审批人 ' + escapeHtml(ap.approvers.join('、')) : '') +
             (Array.isArray(ap.approvedBy) && ap.approvedBy.length && Array.isArray(ap.approvers) && ap.approvers.length > 1 ? ' · 已签 ' + ap.approvedBy.length + '/' + ap.approvers.length : '') +
             '</span>'
           : '';
-        const commentHtml = isPending
-          ? '<div class="approval-comment">' +
+        let commentHtml = '';
+        if (isCcOnly) {
+          if (!ap.ccRead) {
+            commentHtml = '<div class="approval-comment">' +
+              '<label class="approval-comment-label" for="ap-comment-' + escapeHtml(ap.id) + '">审批意见</label>' +
+              '<textarea class="textarea approval-comment-input" id="ap-comment-' + escapeHtml(ap.id) + '" data-approval-comment="' + escapeHtml(ap.id) + '" rows="2" maxlength="500" placeholder="填写审批意见（选填）；可先发表意见，再点击「已读」">' + escapeHtml(approvalComments.has(ap.id) ? approvalComments.get(ap.id) : (ap.ccComment || '')) + '</textarea>' +
+            '</div>';
+          } else if (ap.ccComment) {
+            commentHtml = '<div class="approval-cc-banner"><strong>我的审批意见</strong><span>' + escapeHtml(ap.ccComment) + '</span>' +
+              (ap.ccCommentedAt ? '<span>' + escapeHtml(ap.ccCommentedAt) + '</span>' : '') + '</div>';
+          }
+        } else if (isPending) {
+          commentHtml = '<div class="approval-comment">' +
               '<label class="approval-comment-label" for="ap-comment-' + escapeHtml(ap.id) + '">审批意见</label>' +
               '<textarea class="textarea approval-comment-input" id="ap-comment-' + escapeHtml(ap.id) + '" data-approval-comment="' + escapeHtml(ap.id) + '" rows="2" maxlength="500" placeholder="填写审批意见（选填）">' + escapeHtml(approvalComments.get(ap.id) || '') + '</textarea>' +
+            '</div>';
+        }
+        const ccBannerHtml = (isCcOnly || ap.ccForMe)
+          ? '<div class="approval-cc-banner"><strong>' + (isCcOnly ? '抄送给我' : '我收到的抄送') + '</strong>' +
+              (isCcOnly ? '<span>仅可发表审批意见或点击「已读」，不能执行同意 / 驳回 / 转交等审批操作</span>' : '') +
+              (ap.ccAt ? '<span>抄送时间：' + escapeHtml(ap.ccAt) + '</span>' : '') +
+              (isCcOnly && ap.ccRead && ap.ccReadAt ? '<span>已读于：' + escapeHtml(ap.ccReadAt) + '</span>' : '') +
             '</div>'
           : '';
         const attachmentsHtml = renderApprovalAttachments(ap);
@@ -7074,6 +7333,7 @@
               '<div class="approval-title-row">' +
                 '<span class="type-tag">' + escapeHtml(ap.type) + '</span>' +
                 '<span class="approval-title">' + escapeHtml(ap.title) + '</span>' +
+                ccPill +
                 urgentPill +
               '</div>' +
               '<p class="approval-meta"><span class="mono">' + escapeHtml(ap.id) + '</span><span class="sep" aria-hidden="true">·</span><span>申请人 ' + escapeHtml(ap.applicant) + '（' + escapeHtml(ap.dept) + '）</span><span class="sep" aria-hidden="true">·</span><span>提交于 ' + escapeHtml(ap.submitted) + '</span>' + flowMeta + '</p>' +
@@ -7081,6 +7341,7 @@
             resultPill(ap) +
           '</div>' +
           '<p class="approval-body">' + escapeHtml(ap.summary) + '</p>' +
+          ccBannerHtml +
           attachmentsHtml +
           assetOpHtml +
           commentHtml +
@@ -7210,6 +7471,28 @@
           else approvalComments.delete(id);
         });
       });
+      approvalListEl.querySelectorAll('[data-cc-comment]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.ccComment;
+          const card = btn.closest('.approval');
+          const commentEl = card ? card.querySelector('[data-approval-comment]') : null;
+          const comment = commentEl ? commentEl.value.trim() : '';
+          if (!comment) {
+            showToast('请先填写审批意见');
+            if (commentEl) commentEl.focus();
+            return;
+          }
+          submitCcAction(id, 'comment', comment);
+        });
+      });
+      approvalListEl.querySelectorAll('[data-cc-read]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.ccRead;
+          const card = btn.closest('.approval');
+          const commentEl = card ? card.querySelector('[data-approval-comment]') : null;
+          submitCcAction(id, 'read', commentEl ? commentEl.value.trim() : '');
+        });
+      });
       approvalListEl.querySelectorAll('[data-approve]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.approve;
@@ -7332,6 +7615,53 @@
       applyLocalResult(null);
     };
 
+    /* 抄送接收人操作：仅发表审批意见 / 标记已读 */
+    const submitCcAction = (id, action, comment) => {
+      const ap = APPROVALS.find((a) => a.id === id);
+      if (!ap) return;
+      const commentText = String(comment || '').trim();
+      const applyCcResult = (resultApproval) => {
+        if (resultApproval) {
+          Object.assign(ap, resultApproval);
+        } else {
+          const nowText = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          const actor = (currentSession && currentSession.name) ? currentSession.name : '管理员';
+          if (action === 'read') {
+            ap.ccRead = true;
+            ap.ccReadAt = ap.ccReadAt || nowText;
+          }
+          if (commentText) {
+            ap.ccComment = commentText;
+            ap.ccCommentedAt = nowText;
+          }
+          if (!Array.isArray(ap.history)) ap.history = [];
+          const actionText = action === 'read'
+            ? ('已读抄送' + (commentText ? '，审批意见：' + commentText : ''))
+            : ('发表抄送意见：' + commentText);
+          ap.history.push([nowText, actor, actionText]);
+        }
+        approvalSigMap.set(id, approvalSignature(ap));
+        approvalComments.delete(id);
+        if (action === 'read') expandedApprovals.delete(id);
+        renderApprovalStats();
+        renderApprovals();
+        renderApprovalLogs();
+        showToast(action === 'read'
+          ? ('已标记已读 · ' + (ap.applicant || '') + ' 的「' + (ap.type || '审批') + '」申请')
+          : ('已发表审批意见 · ' + (ap.applicant || '') + ' 的「' + (ap.type || '审批') + '」申请'));
+      };
+      if (window.AMS && window.AMS.enabled) {
+        const endpoint = action === 'read' ? 'requests.cc_read' : 'requests.cc_comment';
+        window.AMS.post(endpoint, { id: id, comment: commentText }).then((res) => {
+          applyCcResult(res.approval || null);
+        }).catch((err) => {
+          showToast('操作失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+        return;
+      }
+      applyCcResult(null);
+    };
+
     /* ---------- 审批实时轮询与桌面通知 ---------- */
     let approvalPollTimer = null;
     let approvalPollInFlight = false;
@@ -7443,7 +7773,7 @@
           if (!ap || !ap.id) return;
           const prev = prevMap.get(ap.id);
           if (prev === undefined) {
-            if (ap.status === 'pending') newPending.push(ap);
+            if (approvalDisplayStatus(ap) === 'pending') newPending.push(ap);
           } else if (prev !== nextMap.get(ap.id)) {
             progressList.push(ap);
           }
@@ -7458,17 +7788,19 @@
           renderApprovals();
           renderApprovalLogs();
           newPending.forEach((ap) => {
-            const text = ap.applicant + ' 提交了「' + (ap.title || ap.type || '审批') + '」';
-            showToast('新的审批：' + text);
-            notifyDesktop('新的审批待处理', text, 'ams-new-' + ap.id);
+            const text = ap.ccOnly
+              ? (ap.applicant + ' 抄送了「' + (ap.title || ap.type || '审批') + '」给你，可发表审批意见或标记已读')
+              : (ap.applicant + ' 提交了「' + (ap.title || ap.type || '审批') + '」');
+            showToast((ap.ccOnly ? '收到新的抄送：' : '新的审批：') + text);
+            notifyDesktop(ap.ccOnly ? '收到新的抄送' : '新的审批待处理', text, 'ams-new-' + ap.id);
           });
           progressList.forEach((ap) => {
-            const statusText = ap.status === 'processed'
-              ? (ap.result === '已驳回' ? '已驳回' : '已通过')
+            const statusText = approvalDisplayStatus(ap) === 'processed'
+              ? (ap.ccOnly ? '已读' : (ap.result === '已驳回' ? '已驳回' : '已通过'))
               : ('当前节点：' + (ap.node || '—'));
             const text = (ap.applicant || '') + ' 的「' + (ap.title || ap.type || '审批') + '」' + statusText;
             showToast('审批进度更新：' + text);
-            notifyDesktop('审批进度更新', text, 'ams-upd-' + ap.id + '-' + (ap.status || '') + '-' + (ap.node || ''));
+            notifyDesktop('审批进度更新', text, 'ams-upd-' + ap.id + '-' + (approvalDisplayStatus(ap) || '') + '-' + (ap.node || ''));
           });
         } else {
           approvalSigMap = nextMap;

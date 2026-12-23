@@ -277,13 +277,45 @@ try {
             break;
 
         case 'requests.poll':
-            ams_require_login($store);
+            $pollMember = ams_require_login($store);
             ams_json_out(array(
                 'ok' => true,
-                'approvals' => $store->fetchRequests(true),
+                'approvals' => $store->fetchRequests(true, $pollMember),
                 'permissions' => $store->fetchPermissionRecords(),
                 'serverTime' => date('Y-m-d H:i:s'),
             ));
+            break;
+
+        case 'requests.cc_comment':
+            ams_require_login($store);
+            $body = ams_read_json_body();
+            $ccMember = ams_current_member($store);
+            $actor = $ccMember && isset($ccMember['name']) && $ccMember['name'] !== ''
+                ? (string) $ccMember['name']
+                : (isset($body['actor']) ? trim((string) $body['actor']) : '');
+            $res = $store->addCcComment(
+                isset($body['id']) ? (string) $body['id'] : '',
+                $actor,
+                isset($body['comment']) ? (string) $body['comment'] : '',
+                $ccMember
+            );
+            ams_json_out(array('ok' => true) + $res);
+            break;
+
+        case 'requests.cc_read':
+            ams_require_login($store);
+            $body = ams_read_json_body();
+            $ccMember = ams_current_member($store);
+            $actor = $ccMember && isset($ccMember['name']) && $ccMember['name'] !== ''
+                ? (string) $ccMember['name']
+                : (isset($body['actor']) ? trim((string) $body['actor']) : '');
+            $res = $store->markCcRead(
+                isset($body['id']) ? (string) $body['id'] : '',
+                $actor,
+                isset($body['comment']) ? (string) $body['comment'] : '',
+                $ccMember
+            );
+            ams_json_out(array('ok' => true) + $res);
             break;
 
         case 'requests.decide':

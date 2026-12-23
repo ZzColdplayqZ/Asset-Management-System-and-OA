@@ -149,6 +149,32 @@ class Store
                 PRIMARY KEY (id),
                 UNIQUE KEY uk_permission_record_request (request_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS oa_cc_receipts (
+                id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                request_id VARCHAR(64) NOT NULL,
+                recipient VARCHAR(100) NOT NULL,
+                step_id VARCHAR(64) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL,
+                expire_at DATETIME NOT NULL,
+                read_at DATETIME NULL,
+                comment TEXT NULL,
+                commented_at DATETIME NULL,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_cc_req_recipient (request_id, recipient),
+                KEY idx_cc_recipient (recipient)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            try {
+                $col = $this->pdo->query("SHOW COLUMNS FROM oa_cc_receipts LIKE 'comment'")->fetch();
+                if (!$col) {
+                    $this->pdo->exec("ALTER TABLE oa_cc_receipts ADD COLUMN comment TEXT NULL AFTER read_at");
+                }
+                $colAt = $this->pdo->query("SHOW COLUMNS FROM oa_cc_receipts LIKE 'commented_at'")->fetch();
+                if (!$colAt) {
+                    $this->pdo->exec("ALTER TABLE oa_cc_receipts ADD COLUMN commented_at DATETIME NULL AFTER comment");
+                }
+            } catch (Exception $e) {
+                // 忽略
+            }
         } catch (Exception $e) {
             // 无 CREATE 权限：忽略
         }
@@ -162,8 +188,8 @@ class Store
             'ok' => true,
             'members' => $this->fetchMembers(),
             'templates' => $this->fetchTemplates(),
-            'approvals' => $this->fetchRequests(true),
-            'tickets' => $this->fetchRequests(false),
+            'approvals' => $this->fetchRequests(true, $session),
+            'tickets' => $this->fetchRequests(false, $session),
             'assets' => $this->fetchAssets(),
             'permissions' => $this->fetchPermissionRecords(),
             'config' => $this->fetchConfig(),
@@ -217,7 +243,7 @@ class Store
         return $out;
     }
 
-    public function fetchRequests($visibleInApprovals)
+    public function fetchRequests($visibleInApprovals, $session = null)
     {
         if ($visibleInApprovals) {
             // 「我的审批」：管理员审批单 + 由节点流程驱动的员工申请（form_data_json 含 _runtime）
@@ -228,6 +254,31 @@ class Store
             $stmt->execute();
         }
         $rows = $stmt->fetchAll();
+        $sessionName = (is_array($session) && isset($session['name'])) ? trim((string) $session['name']) : '';
+        $sessionUid = (is_array($session) && isset($session['uid'])) ? trim((string) $session['uid']) : '';
+        $isSuperAdmin = is_array($session) && !empty($session['superAdmin']);
+        // 抄送接收记录：按 request_id + recipient 索引
+        $ccReceipts = array();
+        try {
+            $ccRows = $this->pdo->query('SELECT request_id, recipient, step_id, created_at, expire_at, read_at, comment, commented_at FROM oa_cc_receipts ORDER BY id ASC')->fetchAll();
+            foreach ($ccRows as $ccRow) {
+                $ccReceipts[$ccRow['request_id']][$ccRow['recipient']] = $ccRow;
+            }
+        } catch (Exception $e) {
+            // oa_cc_receipts 尚未创建时忽略
+        }
+        if (!$visibleInApprovals && $sessionName !== '' && !$isSuperAdmin) {
+            // 员工端只展示：本人提交的 OA 单 + 抄送给本人的 OA 单
+            $rows = array_values(array_filter($rows, function ($r) use ($sessionName, $sessionUid, $ccReceipts) {
+                if (isset($r['applicant_name']) && trim((string) $r['applicant_name']) === $sessionName) {
+                    return true;
+                }
+                if ($sessionUid !== '' && isset($r['applicant_uid']) && trim((string) $r['applicant_uid']) === $sessionUid) {
+                    return true;
+                }
+                return isset($ccReceipts[$r['id']][$sessionName]);
+            }));
+        }
         $logs = array();
         $logRows = $this->pdo->query('SELECT request_id, log_time, actor, action FROM oa_request_logs ORDER BY request_id ASC, sort_order ASC, id ASC')->fetchAll();
         foreach ($logRows as $l) {
@@ -235,6 +286,7 @@ class Store
         }
         $out = array();
         foreach ($rows as $r) {
+            $ccRow = ($sessionName !== '' && isset($ccReceipts[$r['id']][$sessionName])) ? $ccReceipts[$r['id']][$sessionName] : null;
             if ($visibleInApprovals) {
                 $ap = array(
                     'id' => $r['id'],
@@ -275,6 +327,7 @@ class Store
                     }
                 }
                 $ap['attachments'] = $reqAttachments;
+                $curStep = null;
                 if (is_array($fd) && isset($fd['_runtime']['steps']) && is_array($fd['_runtime']['steps'])) {
                     $rtSteps = $fd['_runtime']['steps'];
                     $curIdx = isset($fd['_runtime']['current']) ? (int) $fd['_runtime']['current'] : -1;
@@ -312,9 +365,28 @@ class Store
                     }
                     $ap['flow'] = true;
                 }
+                // 抄送信息：用于管理员端「我的审批」仅展示审批意见与已读按钮
+                $ap['ccForMe'] = false;
+                $ap['ccOnly'] = false;
+                if ($ccRow) {
+                    $ap['ccForMe'] = true;
+                    $ap['ccRead'] = !empty($ccRow['read_at']);
+                    $ap['ccReadAt'] = !empty($ccRow['read_at']) ? (string) $ccRow['read_at'] : '';
+                    $ap['ccAt'] = isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '';
+                    $ap['ccExpireAt'] = isset($ccRow['expire_at']) ? (string) $ccRow['expire_at'] : '';
+                    $ap['ccComment'] = isset($ccRow['comment']) ? (string) $ccRow['comment'] : '';
+                    $ap['ccCommentedAt'] = !empty($ccRow['commented_at']) ? (string) $ccRow['commented_at'] : '';
+                    $canAct = false;
+                    if (is_array($curStep)) {
+                        $stepApprovers = isset($curStep['approvers']) && is_array($curStep['approvers']) ? $curStep['approvers'] : array();
+                        $canAct = in_array($sessionName, $stepApprovers, true);
+                    }
+                    $ap['ccOnly'] = !$canAct;
+                }
                 $out[] = $ap;
             } else {
-                $out[] = array(
+                $ticketValue = ams_jdecode($r['ticket_json'], new stdClass());
+                $ticketOut = array(
                     'id' => $r['id'],
                     'type' => $r['type'],
                     'templateName' => $r['template_name'],
@@ -327,10 +399,51 @@ class Store
                     'result' => $r['result'],
                     'currentNode' => $r['current_node'],
                     'detail' => ams_jdecode($r['detail_json'], array()),
-                    'ticket' => ams_jdecode($r['ticket_json'], new stdClass()),
+                    'ticket' => $ticketValue,
                     'formData' => ams_jdecode($r['form_data_json'], array()),
                     'history' => isset($logs[$r['id']]) ? $logs[$r['id']] : array(),
                 );
+                if ($ccRow) {
+                    $isApplicant = (trim((string) $r['applicant_name']) === $sessionName)
+                        || ($sessionUid !== '' && trim((string) $r['applicant_uid']) === $sessionUid);
+                    $expireTs = strtotime((string) $ccRow['expire_at']);
+                    $expired = $expireTs > 0 && $expireTs <= time();
+                    $ticketOut['cc'] = array(
+                        'recipient' => $sessionName,
+                        'at' => isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '',
+                        'expireAt' => isset($ccRow['expire_at']) ? (string) $ccRow['expire_at'] : '',
+                        'readAt' => !empty($ccRow['read_at']) ? (string) $ccRow['read_at'] : '',
+                        'expired' => $expired,
+                        'only' => !$isApplicant,
+                    );
+                    if (!$isApplicant) {
+                        // 非申请人收到的抄送：员工端「进行中」显示 1 天后自动归入「已结束」
+                        if (!is_array($ticketValue)) {
+                            $ticketValue = array();
+                        }
+                        $ticketOut['ccOnly'] = true;
+                        $ticketOut['ccExpireAt'] = isset($ccRow['expire_at']) ? (string) $ccRow['expire_at'] : '';
+                        $ticketOut['ccCreatedAt'] = isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '';
+                        if ($expired) {
+                            $ticketValue['ticketStatus'] = 'ended';
+                            $ticketValue['pill'] = '已结束';
+                            $ticketValue['pillClass'] = 'pill-done';
+                            $ticketValue['updatedText'] = '抄送已结束';
+                            $ticketValue['progress'] = array('plain' => '抄送 · 1 天后已自动归档');
+                        } else {
+                            $ticketValue['ticketStatus'] = 'active';
+                            $ticketValue['pill'] = '已抄送';
+                            $ticketValue['pillClass'] = 'pill-accent';
+                            $createdShort = isset($ccRow['created_at']) ? substr((string) $ccRow['created_at'], 5, 11) : '';
+                            $ticketValue['updatedText'] = '抄送于 ' . $createdShort;
+                            $remain = max(0, $expireTs - time());
+                            $hours = max(1, (int) ceil($remain / 3600));
+                            $ticketValue['progress'] = array('plain' => '抄送 · 进行中保留 1 天（剩余约 ' . $hours . ' 小时）');
+                        }
+                        $ticketOut['ticket'] = $ticketValue;
+                    }
+                }
+                $out[] = $ticketOut;
             }
         }
         return $out;
@@ -933,6 +1046,87 @@ class Store
 
     /* ==================== OA 流程引擎（节点式流程图：提交 → 节点 → 结束） ==================== */
 
+    /** 抄送目标规范化：支持申请人（默认）、任意角色、部门、指定人（可同时存在）；兼容旧版 recipients 字符串。 */
+    public static function normalizeCcTargets($n)
+    {
+        $out = array();
+        $add = function ($kind, $value = '') use (&$out) {
+            $kind = trim((string) $kind);
+            if (!in_array($kind, array('applicant', 'role', 'dept', 'person', 'deptLeader'), true)) {
+                return;
+            }
+            $value = trim((string) $value);
+            $noValue = in_array($kind, array('applicant', 'deptLeader'), true);
+            if (!$noValue && $value === '') {
+                return;
+            }
+            foreach ($out as $t) {
+                if ($t['kind'] === $kind && (isset($t['value']) ? $t['value'] : '') === $value) {
+                    return;
+                }
+            }
+            $out[] = $noValue ? array('kind' => $kind) : array('kind' => $kind, 'value' => $value);
+        };
+        $hasExplicit = is_array($n) && isset($n['ccTargets']) && is_array($n['ccTargets']);
+        if ($hasExplicit) {
+            foreach ($n['ccTargets'] as $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $kind = isset($t['kind']) ? (string) $t['kind'] : '';
+                $value = isset($t['value']) ? (string) $t['value'] : '';
+                $add($kind, $value);
+            }
+        } elseif (is_array($n) && isset($n['recipients']) && is_string($n['recipients']) && trim($n['recipients']) !== '') {
+            $legacyRoleMap = array('系统管理员' => '管理员', '资产管理员' => '管理员', '审计员' => '管理员', '超级管理员' => '管理员');
+            $tokens = preg_split('/[、,，\/]+/u', $n['recipients']);
+            foreach ($tokens as $token) {
+                $token = trim((string) $token);
+                if ($token === '') {
+                    continue;
+                }
+                if ($token === '申请人') {
+                    $add('applicant');
+                } elseif ($token === '部门负责人') {
+                    $add('deptLeader');
+                } elseif (isset($legacyRoleMap[$token])) {
+                    $add('role', $legacyRoleMap[$token]);
+                } else {
+                    $add('role', $token);
+                }
+            }
+        }
+        if (count($out) === 0) {
+            $out[] = array('kind' => 'applicant');
+        }
+        return $out;
+    }
+
+    /** 抄送目标展示文案。 */
+    public static function ccTargetsToText($targets)
+    {
+        $parts = array();
+        foreach ($targets as $t) {
+            if (!is_array($t)) {
+                continue;
+            }
+            $kind = isset($t['kind']) ? (string) $t['kind'] : '';
+            $value = isset($t['value']) ? (string) $t['value'] : '';
+            if ($kind === 'applicant') {
+                $parts[] = '申请人';
+            } elseif ($kind === 'deptLeader') {
+                $parts[] = '部门负责人';
+            } elseif ($kind === 'role') {
+                $parts[] = '角色：' . $value;
+            } elseif ($kind === 'dept') {
+                $parts[] = '部门：' . $value;
+            } elseif ($kind === 'person') {
+                $parts[] = '指定人：' . $value;
+            }
+        }
+        return implode('、', $parts);
+    }
+
     /** 把旧版线性 flow 数组规范化为节点图 { nodes: [...] }（节点图原样规范化返回）。 */
     public static function normalizeFlowGraph($flow)
     {
@@ -967,7 +1161,11 @@ class Store
                         ),
                     );
                 } elseif ($type === 'cc') {
-                    $nodes[] = array('id' => $id, 'type' => 'cc', 'title' => $title, 'recipients' => isset($item['recipients']) ? (string) $item['recipients'] : '');
+                    $nodes[] = self::normalizeFlowNode(array(
+                        'id' => $id, 'type' => 'cc', 'title' => $title,
+                        'recipients' => isset($item['recipients']) ? (string) $item['recipients'] : '',
+                        'ccTargets' => isset($item['ccTargets']) && is_array($item['ccTargets']) ? $item['ccTargets'] : null,
+                    ));
                 } elseif ($type === 'assetOp') {
                     $nodes[] = array('id' => $id, 'type' => 'assetOp', 'title' => $title);
                 } elseif ($type === 'handle') {
@@ -1050,7 +1248,13 @@ class Store
             return array('id' => $id, 'type' => 'condition', 'title' => isset($n['title']) ? (string) $n['title'] : '条件分支', 'branches' => $branches);
         }
         if ($type === 'cc') {
-            return array('id' => $id, 'type' => 'cc', 'title' => isset($n['title']) ? (string) $n['title'] : '抄送', 'recipients' => isset($n['recipients']) ? (string) $n['recipients'] : '');
+            $targets = self::normalizeCcTargets($n);
+            return array(
+                'id' => $id, 'type' => 'cc',
+                'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '抄送',
+                'recipients' => self::ccTargetsToText($targets),
+                'ccTargets' => $targets,
+            );
         }
         if ($type === 'handle') {
             return array('id' => $id, 'type' => 'handle', 'title' => isset($n['title']) ? (string) $n['title'] : '办理节点', 'assignee' => isset($n['assignee']) ? (string) $n['assignee'] : '');
@@ -1235,6 +1439,113 @@ class Store
         return array_map(function ($m) { return $m['name']; }, $deptMembers);
     }
 
+    /** 解析抄送节点接收人：申请人 / 任意角色成员 / 部门全部在职成员 / 指定人（可同时存在，自动去重）。 */
+    public function resolveFlowCcRecipients($node, $ctx, $members, $customRoles = array())
+    {
+        $active = array();
+        foreach ($members as $m) {
+            if (!is_array($m) || (isset($m['status']) && $m['status'] === '离职')) {
+                continue;
+            }
+            $active[] = $m;
+        }
+        $targets = self::normalizeCcTargets($node);
+        $applicant = isset($ctx['applicantName']) ? trim((string) $ctx['applicantName']) : '';
+        $dept = isset($ctx['applicantDept']) ? trim((string) $ctx['applicantDept']) : '';
+        $out = array();
+        $push = function ($name) use (&$out) {
+            $name = trim((string) $name);
+            if ($name !== '' && !in_array($name, $out, true)) {
+                $out[] = $name;
+            }
+        };
+        foreach ($targets as $t) {
+            $kind = isset($t['kind']) ? (string) $t['kind'] : '';
+            $value = isset($t['value']) ? trim((string) $t['value']) : '';
+            if ($kind === 'applicant') {
+                $push($applicant);
+                continue;
+            }
+            if ($kind === 'role') {
+                if ($value === '') {
+                    continue;
+                }
+                foreach ($active as $m) {
+                    $roles = isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array();
+                    if (in_array($value, $roles, true)) {
+                        $push(isset($m['name']) ? $m['name'] : '');
+                    }
+                }
+                // 超级管理员档案拥有全部角色：抄送「管理员」角色时本地 admin 账号也可在管理员模式查阅
+                if ($value === '管理员') {
+                    $push('超级管理员');
+                }
+                continue;
+            }
+            if ($kind === 'dept') {
+                if ($value === '') {
+                    continue;
+                }
+                foreach ($active as $m) {
+                    if (isset($m['dept']) && trim((string) $m['dept']) === $value) {
+                        $push(isset($m['name']) ? $m['name'] : '');
+                    }
+                }
+                continue;
+            }
+            if ($kind === 'person') {
+                if ($value === '') {
+                    continue;
+                }
+                foreach ($active as $m) {
+                    if (isset($m['name']) && trim((string) $m['name']) === $value) {
+                        $push($m['name']);
+                        break;
+                    }
+                }
+                continue;
+            }
+            if ($kind === 'deptLeader') {
+                // 与审批节点的部门负责人解析保持一致：部门负责人 → 部门管理员 → 全部管理员 → 部门成员
+                $deptMembers = array_values(array_filter($active, function ($m) use ($dept) {
+                    return $dept !== '' && isset($m['dept']) && trim((string) $m['dept']) === $dept;
+                }));
+                $leaders = array_values(array_filter($deptMembers, function ($m) {
+                    $title = isset($m['title']) ? (string) $m['title'] : '';
+                    return $title !== '' && preg_match('/负责人|经理|主管|总监/u', $title);
+                }));
+                if (count($leaders) > 0) {
+                    foreach ($leaders as $m) {
+                        $push(isset($m['name']) ? $m['name'] : '');
+                    }
+                    continue;
+                }
+                $deptAdmins = array_values(array_filter($deptMembers, function ($m) {
+                    return isset($m['roles']) && is_array($m['roles']) && (in_array('管理员', $m['roles'], true) || in_array('系统管理员', $m['roles'], true));
+                }));
+                if (count($deptAdmins) > 0) {
+                    foreach ($deptAdmins as $m) {
+                        $push(isset($m['name']) ? $m['name'] : '');
+                    }
+                    continue;
+                }
+                $admins = array_values(array_filter($active, function ($m) {
+                    return isset($m['roles']) && is_array($m['roles']) && (in_array('管理员', $m['roles'], true) || in_array('系统管理员', $m['roles'], true));
+                }));
+                if (count($admins) > 0) {
+                    foreach ($admins as $m) {
+                        $push(isset($m['name']) ? $m['name'] : '');
+                    }
+                    continue;
+                }
+                foreach ($deptMembers as $m) {
+                    $push(isset($m['name']) ? $m['name'] : '');
+                }
+            }
+        }
+        return $out;
+    }
+
     /** 条件分支求值：支持多选判断字段；多字段时任一字段满足（logic=all 时为全部字段满足）。 */
     public function evalFlowCondition($branch, $ctx)
     {
@@ -1408,10 +1719,14 @@ class Store
                     continue;
                 }
                 if ($type === 'cc') {
+                    $ccRecipients = $this->resolveFlowCcRecipients($node, $ctx, $members, $customRoles);
                     $steps[] = array(
                         'id' => $node['id'], 'type' => 'cc', 'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '抄送',
                         'approvers' => array(), 'mode' => 'or', 'state' => 'done', 'approvedBy' => array(),
-                        'time' => '', 'note' => isset($node['recipients']) ? (string) $node['recipients'] : '', 'auto' => true,
+                        'time' => '', 'auto' => true,
+                        'note' => count($ccRecipients) > 0 ? implode('、', $ccRecipients) : (isset($node['recipients']) ? (string) $node['recipients'] : ''),
+                        'recipients' => $ccRecipients,
+                        'ccTargets' => isset($node['ccTargets']) && is_array($node['ccTargets']) ? $node['ccTargets'] : self::normalizeCcTargets($node),
                     );
                     continue;
                 }
@@ -1541,7 +1856,16 @@ class Store
                 $opinionText = trim((string) $s['opinion']);
             }
             if ($state === 'done') {
-                $ticketStep = array('name' => $name, 'state' => 'done', 'time' => isset($s['time']) ? (string) $s['time'] : '');
+                $stepTimeText = isset($s['time']) ? (string) $s['time'] : '';
+                if ($stepTimeText === '' && isset($s['type']) && $s['type'] === 'cc') {
+                    $ccNames = isset($s['recipients']) && is_array($s['recipients']) ? $s['recipients'] : array();
+                    if (count($ccNames) > 0) {
+                        $stepTimeText = '抄送：' . implode('、', $ccNames);
+                    } elseif (!empty($s['note'])) {
+                        $stepTimeText = '抄送：' . (string) $s['note'];
+                    }
+                }
+                $ticketStep = array('name' => $name, 'state' => 'done', 'time' => $stepTimeText);
                 if ($opinionText !== '') {
                     $ticketStep['opinion'] = $opinionText;
                 }
@@ -1650,10 +1974,10 @@ class Store
         return (int) $st->fetchColumn();
     }
 
-    private function buildDecideResult($id)
+    private function buildDecideResult($id, $session = null)
     {
         $approval = null;
-        foreach ($this->fetchRequests(true) as $ap) {
+        foreach ($this->fetchRequests(true, $session) as $ap) {
             if ($ap['id'] === $id) {
                 $approval = $ap;
                 break;
@@ -1763,6 +2087,21 @@ class Store
         $status = 'pending';
         $result = null;
         $node = isset($step['title']) ? (string) $step['title'] : '';
+        // 抄送接收人只能发表审批意见 / 标记已读，若同时不是当前节点审批人则禁止执行审批决定
+        try {
+            $ccCheck = $pdo->prepare('SELECT id FROM oa_cc_receipts WHERE request_id = ? AND recipient = ? LIMIT 1');
+            $ccCheck->execute(array($id, $actor));
+            if ($ccCheck->fetchColumn()) {
+                $stepApprovers = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
+                if (!in_array($actor, $stepApprovers, true)) {
+                    throw new ApiError('您是该审批单的抄送人，只能发表审批意见或标记已读，不能执行同意/驳回等审批操作');
+                }
+            }
+        } catch (ApiError $e) {
+            throw $e;
+        } catch (Exception $e) {
+            // oa_cc_receipts 尚未创建时忽略
+        }
         $logAction = '';
         $assetUpdates = array();
         $permissionJustCompleted = false;
@@ -2038,6 +2377,129 @@ class Store
         return $decideResult;
     }
 
+    /* ==================== 抄送接收人：仅发表审批意见 / 标记已读 ==================== */
+
+    public function addCcComment($id, $actor, $comment, $session = null)
+    {
+        return $this->saveCcReceiptAction($id, $actor, false, $comment, $session);
+    }
+
+    public function markCcRead($id, $actor, $comment = '', $session = null)
+    {
+        return $this->saveCcReceiptAction($id, $actor, true, $comment, $session);
+    }
+
+    private function saveCcReceiptAction($id, $actor, $markRead, $comment, $session = null)
+    {
+        $id = trim((string) $id);
+        $actor = trim((string) $actor);
+        if ($id === '') {
+            throw new ApiError('缺少审批单编号');
+        }
+        if ($actor === '') {
+            throw new ApiError('缺少抄送接收人');
+        }
+        $comment = trim((string) $comment);
+        if (function_exists('mb_substr')) {
+            $comment = mb_substr($comment, 0, 500, 'UTF-8');
+        } else {
+            $comment = substr($comment, 0, 500);
+        }
+        $pdo = $this->pdo;
+        $stmt = $pdo->prepare('SELECT * FROM oa_requests WHERE id = ? LIMIT 1');
+        $stmt->execute(array($id));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('审批单不存在：' . $id, 404);
+        }
+        $ccStmt = $pdo->prepare('SELECT * FROM oa_cc_receipts WHERE request_id = ? AND recipient = ? LIMIT 1');
+        $ccStmt->execute(array($id, $actor));
+        $receipt = $ccStmt->fetch();
+        if (!$receipt) {
+            throw new ApiError('未找到该审批单的抄送记录', 404);
+        }
+        $now = date('Y-m-d H:i');
+        $nowSec = date('Y-m-d H:i:s');
+        $existingComment = isset($receipt['comment']) ? trim((string) $receipt['comment']) : '';
+        $commentChanged = ($comment !== '' && $comment !== $existingComment);
+        $logParts = array();
+        if ($commentChanged) {
+            $logParts[] = '发表抄送意见：' . $comment;
+        }
+        if ($markRead && empty($receipt['read_at'])) {
+            $logParts[] = '已读抄送';
+        }
+        $formData = ams_jdecode($row['form_data_json'], array());
+        if (!is_array($formData)) {
+            $formData = array();
+        }
+        $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
+        $runtimeChanged = false;
+        if ($commentChanged && is_array($runtime) && isset($runtime['steps']) && is_array($runtime['steps'])) {
+            $targetStepId = isset($receipt['step_id']) ? (string) $receipt['step_id'] : '';
+            $targetIdx = -1;
+            foreach ($runtime['steps'] as $si => $st) {
+                if (!is_array($st) || !isset($st['type']) || $st['type'] !== 'cc') {
+                    continue;
+                }
+                if ($targetStepId !== '' && isset($st['id']) && (string) $st['id'] === $targetStepId) {
+                    $targetIdx = $si;
+                    break;
+                }
+                if ($targetIdx < 0) {
+                    $targetIdx = $si;
+                }
+            }
+            if ($targetIdx >= 0) {
+                if (!isset($runtime['steps'][$targetIdx]['opinions']) || !is_array($runtime['steps'][$targetIdx]['opinions'])) {
+                    $runtime['steps'][$targetIdx]['opinions'] = array();
+                }
+                $runtime['steps'][$targetIdx]['opinions'][] = array(
+                    'actor' => $actor, 'opinion' => $comment, 'time' => $now, 'result' => '抄送意见',
+                );
+                $formData['_runtime'] = $runtime;
+                $runtimeChanged = true;
+            }
+        }
+        $pdo->beginTransaction();
+        try {
+            if ($commentChanged) {
+                $pdo->prepare('UPDATE oa_cc_receipts SET comment = ?, commented_at = ? WHERE request_id = ? AND recipient = ?')
+                    ->execute(array($comment, $nowSec, $id, $actor));
+            }
+            if ($markRead) {
+                $pdo->prepare('UPDATE oa_cc_receipts SET read_at = COALESCE(read_at, ?) WHERE request_id = ? AND recipient = ?')
+                    ->execute(array($nowSec, $id, $actor));
+            }
+            if (count($logParts) > 0) {
+                $logStmt = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
+                foreach ($logParts as $actionText) {
+                    $logStmt->execute(array($id, $now, $actor, $actionText, $this->nextLogOrder($id)));
+                }
+            }
+            if ($runtimeChanged) {
+                $ctx = $this->contextFromRow($row, $formData);
+                $oldTicket = ams_jdecode($row['ticket_json'], array());
+                $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
+                $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $now, $attachments);
+                $pdo->prepare('UPDATE oa_requests SET form_data_json = ?, ticket_json = ? WHERE id = ?')
+                    ->execute(array(ams_jencode($formData), ams_jencode($ticket), $id));
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        $approval = null;
+        foreach ($this->fetchRequests(true, $session) as $ap) {
+            if ($ap['id'] === $id) {
+                $approval = $ap;
+                break;
+            }
+        }
+        return array('approval' => $approval);
+    }
+
     /* ==================== 员工发起 OA 申请 ==================== */
 
     public function createRequest($input)
@@ -2225,6 +2687,23 @@ class Store
             }
         }
 
+        // 抄送接收记录：按运行时展开出的抄送节点生成接收人（申请人/角色/部门/指定人）
+        $ccReceiptNames = array();
+        if (is_array($runtime) && isset($runtime['steps']) && is_array($runtime['steps'])) {
+            foreach ($runtime['steps'] as $rtStep) {
+                if (!is_array($rtStep) || !isset($rtStep['type']) || $rtStep['type'] !== 'cc') {
+                    continue;
+                }
+                $stepRecipients = isset($rtStep['recipients']) && is_array($rtStep['recipients']) ? $rtStep['recipients'] : array();
+                foreach ($stepRecipients as $ccName) {
+                    $ccName = trim((string) $ccName);
+                    if ($ccName !== '' && !isset($ccReceiptNames[$ccName])) {
+                        $ccReceiptNames[$ccName] = isset($rtStep['id']) ? (string) $rtStep['id'] : '';
+                    }
+                }
+            }
+        }
+
         $pdo->beginTransaction();
         try {
             // 生成 OA 单号：OA-YYYYMMDD-XXXX
@@ -2336,6 +2815,14 @@ class Store
                     }
                 }
             }
+            if (count($ccReceiptNames) > 0) {
+                $ccNow = date('Y-m-d H:i:s');
+                $ccExpire = date('Y-m-d H:i:s', strtotime($ccNow . ' +1 day'));
+                $insCc = $pdo->prepare('INSERT INTO oa_cc_receipts (request_id, recipient, step_id, created_at, expire_at) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE step_id = VALUES(step_id)');
+                foreach ($ccReceiptNames as $ccName => $ccStepId) {
+                    $insCc->execute(array($requestId, $ccName, $ccStepId, $ccNow, $ccExpire));
+                }
+            }
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -2361,6 +2848,11 @@ class Store
         $pdo->beginTransaction();
         try {
             $pdo->exec('DELETE FROM oa_request_logs WHERE request_id IN (SELECT id FROM oa_requests WHERE visible_in_approvals = 0)');
+            try {
+                $pdo->exec('DELETE FROM oa_cc_receipts WHERE request_id IN (SELECT id FROM oa_requests WHERE visible_in_approvals = 0)');
+            } catch (Exception $e) {
+                // 忽略
+            }
             $pdo->exec('DELETE FROM oa_requests WHERE visible_in_approvals = 0');
             $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?)');
             $log = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');

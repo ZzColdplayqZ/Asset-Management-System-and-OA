@@ -171,6 +171,23 @@ CREATE TABLE `asset_field_overrides` (
   PRIMARY KEY (`field_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------- 抄送接收记录（抄送节点到达后写入，员工端进行中保留 1 天后归入已结束） ----------
+DROP TABLE IF EXISTS `oa_cc_receipts`;
+CREATE TABLE `oa_cc_receipts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` VARCHAR(64) NOT NULL,
+  `recipient` VARCHAR(100) NOT NULL COMMENT '抄送接收人姓名',
+  `step_id` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '抄送节点 ID',
+  `created_at` DATETIME NOT NULL COMMENT '抄送时间',
+  `expire_at` DATETIME NOT NULL COMMENT '员工端进行中截止时间（抄送时间 + 1 天）',
+  `read_at` DATETIME NULL COMMENT '管理员端已读时间',
+  `comment` TEXT NULL COMMENT '管理员端抄送审批意见',
+  `commented_at` DATETIME NULL COMMENT '抄送意见发表时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_cc_req_recipient` (`request_id`, `recipient`),
+  KEY `idx_cc_recipient` (`recipient`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------- 权限管理记录（审批通过后由含「截止时间」字段的审批流自动生成） ----------
 DROP TABLE IF EXISTS `permission_records`;
 CREATE TABLE `permission_records` (
