@@ -972,6 +972,8 @@
     .deadline-forever { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
     .deadline-forever input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; cursor: pointer; }
     .field.combo-field .upload-zone { margin-top: 8px; }
+    .field.combo-field textarea { transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+    .field.combo-field.is-drag-over textarea { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); background: var(--accent-tint); }
     .opt-group { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt-chip { position: relative; cursor: pointer; }
     .opt-chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; cursor: pointer; }
@@ -2125,7 +2127,7 @@
       if (type === '文字+图片') {
         return '<div class="field combo-field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
           '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
-          '<input id="' + fid + '" type="text" placeholder="请输入' + esc(safeName) + '文字内容" data-oa-input autocomplete="off">' +
+          '<textarea id="' + fid + '" rows="3" placeholder="请输入' + esc(safeName) + '文字内容（可粘贴或拖动图片导入）" data-oa-input></textarea>' +
           '<label class="upload-zone">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>' +
             '<span class="upload-zone-desc"><strong>导入图片（可选）</strong><span>支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB</span></span>' +
@@ -2246,6 +2248,53 @@
           const dt = wrap ? wrap.querySelector('[data-oa-deadline]') : null;
           if (dt) dt.disabled = chk.checked;
           if (wrap) wrap.classList.remove('is-invalid');
+        });
+      });
+      oaFieldsEl.querySelectorAll('.combo-field[data-oa-field]').forEach((wrap) => {
+        const key = wrap.dataset.oaField;
+        const ta = wrap.querySelector('[data-oa-input]');
+        const addImageFiles = (files) => {
+          const images = Array.from(files || []).filter((file) => file && ((file.type && file.type.indexOf('image/') === 0) || /\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name || '')));
+          if (!images.length) return false;
+          images.forEach((file) => {
+            if (file.size > 10 * 1024 * 1024) {
+              showToast('图片「' + file.name + '」超过 10MB，已跳过');
+              return;
+            }
+            oaFieldFiles[key] = (oaFieldFiles[key] || []).concat([file]);
+          });
+          if (oaFieldFiles[key] && oaFieldFiles[key].length) {
+            renderFieldFiles(key);
+            wrap.classList.remove('is-invalid');
+          }
+          return true;
+        };
+        if (ta) {
+          ta.addEventListener('paste', (event) => {
+            const clip = event.clipboardData;
+            const items = clip && clip.items ? Array.from(clip.items) : [];
+            const files = items.filter((it) => it.kind === 'file' && it.type && it.type.indexOf('image/') === 0)
+              .map((it) => it.getAsFile()).filter(Boolean);
+            if (files.length) {
+              event.preventDefault();
+              addImageFiles(files);
+            }
+          });
+        }
+        const hasFiles = (event) => !!(event.dataTransfer && Array.from(event.dataTransfer.types || []).indexOf('Files') >= 0);
+        wrap.addEventListener('dragover', (event) => {
+          if (!hasFiles(event)) return;
+          event.preventDefault();
+          if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+          wrap.classList.add('is-drag-over');
+        });
+        wrap.addEventListener('dragleave', (event) => {
+          if (!event.relatedTarget || !wrap.contains(event.relatedTarget)) wrap.classList.remove('is-drag-over');
+        });
+        wrap.addEventListener('drop', (event) => {
+          wrap.classList.remove('is-drag-over');
+          if (!event.dataTransfer || !event.dataTransfer.files || !event.dataTransfer.files.length) return;
+          if (addImageFiles(event.dataTransfer.files)) event.preventDefault();
         });
       });
       bindAssetPickers();

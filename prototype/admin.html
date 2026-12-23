@@ -1147,7 +1147,7 @@
     .mini-icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
     .upload-preview { margin-top: 2px; }
-    .field-preview-input { width: 100%; margin-bottom: 7px; }
+    .field-preview-input { width: 100%; margin-bottom: 7px; min-height: 58px; resize: vertical; }
     .field-preview-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; }
     .field-preview-deadline .input { width: auto; flex: 0 1 230px; min-width: 180px; height: 34px; font-size: 12.5px; }
     .upload-zone {
@@ -2586,7 +2586,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.21</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.22</span>
       </div>
     </div>
   </header>
@@ -4599,7 +4599,7 @@
        ===================================================== */
     const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期', '日期范围', '截止时间', '单选', '多选', '成员', '部门', '资产选择', '文字+图片', '图片', '附件'];
     const UPLOAD_HINT = {
-      '文字+图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '可输入文字并导入图片；支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB' },
+      '文字+图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '多行文本，可粘贴或拖动导入图片；支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB' },
       '图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '支持 JPG / PNG / GIF，最多 9 张，单张 ≤ 10MB' },
       '附件': { accept: '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt', title: '点击或拖拽上传文件', sub: '支持 PDF / Word / Excel / ZIP，最多 20 个，单个 ≤ 20MB' }
     };
@@ -5087,7 +5087,7 @@
         ).join('');
         const uploadBlock = upload
           ? '<div class="upload-preview">' +
-              (f.type === '文字+图片' ? '<input class="input field-preview-input" type="text" placeholder="文字内容（员工填写）" disabled>' : '') +
+              (f.type === '文字+图片' ? '<textarea class="textarea field-preview-input" rows="2" placeholder="多行文本（可粘贴或拖动图片导入）" disabled></textarea>' : '') +
               '<label class="upload-zone">' + uploadIcon +
                 '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
                 '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + i + '">' +
