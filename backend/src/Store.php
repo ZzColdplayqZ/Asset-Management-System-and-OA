@@ -396,6 +396,37 @@ class Store
                 return isset($ccReceipts[$r['id']][$sessionName]);
             }));
         }
+        // 预加载各审批模板的表单字段定义（审批列表展示申请人填写的全部字段）
+        $tplFormFields = array();
+        if ($visibleInApprovals) {
+            try {
+                $tplRows = $this->pdo->query('SELECT id, fields_json FROM oa_templates')->fetchAll();
+                foreach ($tplRows as $tr) {
+                    $defs = ams_jdecode($tr['fields_json'], array());
+                    $fieldDefs = array();
+                    if (is_array($defs)) {
+                        foreach ($defs as $df) {
+                            if (!is_array($df)) {
+                                continue;
+                            }
+                            $fname = isset($df['name']) ? trim((string) $df['name']) : '';
+                            if ($fname === '') {
+                                continue;
+                            }
+                            $fieldDefs[] = array(
+                                'name' => $fname,
+                                'type' => isset($df['type']) ? (string) $df['type'] : '单行文本',
+                                'required' => !empty($df['required']),
+                                'options' => isset($df['options']) && is_array($df['options']) ? array_values($df['options']) : array(),
+                            );
+                        }
+                    }
+                    $tplFormFields[$tr['id']] = $fieldDefs;
+                }
+            } catch (Exception $e) {
+                // 忽略模板字段读取异常
+            }
+        }
         $logs = array();
         $logRows = $this->pdo->query('SELECT request_id, log_time, actor, action FROM oa_request_logs ORDER BY request_id ASC, sort_order ASC, id ASC')->fetchAll();
         foreach ($logRows as $l) {
@@ -424,6 +455,9 @@ class Store
                 }
                 $fd = ams_jdecode($r['form_data_json'], array());
                 $ap['fields'] = (is_array($fd) && isset($fd['fields']) && is_array($fd['fields'])) ? $fd['fields'] : array();
+                $tplIdOfReq = isset($r['template_id']) ? (string) $r['template_id'] : '';
+                $ap['formFields'] = ($tplIdOfReq !== '' && isset($tplFormFields[$tplIdOfReq])) ? $tplFormFields[$tplIdOfReq] : array();
+                $ap['templateName'] = isset($r['template_name']) ? (string) $r['template_name'] : '';
                 $ticketRaw = ams_jdecode($r['ticket_json'], array());
                 $reqAttachments = (is_array($ticketRaw) && isset($ticketRaw['attachments']) && is_array($ticketRaw['attachments'])) ? $ticketRaw['attachments'] : array();
                 if (count($reqAttachments) === 0) {

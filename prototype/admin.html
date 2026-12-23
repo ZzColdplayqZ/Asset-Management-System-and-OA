@@ -2507,6 +2507,117 @@
     .approvals-empty[hidden] { display: none; }
     .approvals-empty strong { display: block; font-size: 14.5px; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
 
+    /* ---------- Approval card v1.29（完整申请信息 + 卡片美化） ---------- */
+    .approval {
+      padding: 0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(20, 23, 32, 0.03);
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .approval:hover { border-color: var(--rule-solid); box-shadow: 0 4px 16px rgba(20, 23, 32, 0.07); }
+    .approval.is-urgent { border-left-width: 3px; padding-left: 0; }
+    .approval-head {
+      padding: 15px 20px 13px;
+      background: color-mix(in srgb, var(--surface-2) 72%, var(--surface));
+      border-bottom: 1px solid var(--rule);
+      align-items: flex-start;
+    }
+    .approval-head-main { display: flex; align-items: flex-start; gap: 11px; min-width: 0; flex: 1 1 320px; }
+    .approval-applicant-avatar {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-tint);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .approval-head-info { min-width: 0; flex: 1 1 auto; }
+    .approval-title { font-size: 15.5px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+    .approval-meta { margin-top: 5px; font-size: 11.5px; color: var(--soft); display: flex; flex-wrap: wrap; gap: 4px 9px; align-items: center; }
+    .approval-meta-person { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+    .approval-meta-person strong { color: var(--ink); font-weight: 600; }
+    .approval-meta-dept {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.6;
+    }
+    .approval-content { padding: 14px 20px 16px; display: grid; gap: 12px; }
+    .approval-summary {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px dashed var(--rule-solid);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+    .approval-summary strong { color: var(--ink); font-weight: 600; white-space: nowrap; }
+    .approval-summary span { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .approval-info {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      padding: 12px 13px 13px;
+      background: var(--surface);
+      display: grid;
+      gap: 10px;
+    }
+    .approval-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .approval-section-title { font-size: 12px; font-weight: 600; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+    .approval-section-title::before { content: ''; width: 3px; height: 12px; border-radius: 2px; background: var(--accent); display: inline-block; }
+    .approval-section-meta { font-size: 10.5px; color: var(--soft); }
+    .approval-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+    .approval-field {
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      min-width: 0;
+      display: grid;
+      gap: 4px;
+      align-content: start;
+    }
+    .approval-field.is-wide { grid-column: 1 / -1; }
+    .approval-field.is-empty { border-style: dashed; background: transparent; }
+    .approval-field-label { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .approval-field-name { font-size: 10.5px; font-weight: 600; color: var(--soft); letter-spacing: .02em; }
+    .approval-field-req {
+      font-size: 9.5px;
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      padding: 0 4px;
+      border-radius: 999px;
+      line-height: 1.5;
+    }
+    .approval-field-value { font-size: 12.5px; color: var(--ink); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .approval-field.is-empty .approval-field-value { color: var(--soft); font-style: italic; }
+    .approval-content > .approval-attachments { margin-top: 0; }
+    .approval-content > .approval-cc-banner,
+    .approval-content > .approval-comment { margin-top: 0; }
+    .approval-content > .approval-actions { margin-top: 0; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .approval-content > .approval-detail { margin-top: 0; padding-top: 12px; }
+    @media (max-width: 640px) {
+      .approval-head { padding: 13px 14px 11px; }
+      .approval-content { padding: 12px 14px 14px; }
+      .approval-field-grid { grid-template-columns: 1fr; }
+    }
+
     /* ---------- Asset field visibility ---------- */
     .fields-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .field-chip {
@@ -2828,7 +2939,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.28</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.29</span>
       </div>
     </div>
   </header>
@@ -7448,6 +7559,100 @@
       if (raw.indexOf('../') === 0) return raw;
       return '../' + raw;
     };
+    const approvalValueText = (value) => {
+      if (value === undefined || value === null) return '';
+      if (typeof value === 'object') {
+        try { return JSON.stringify(value); } catch (e) { return String(value); }
+      }
+      return String(value);
+    };
+    const approvalFieldWide = (type, text, label) => ['多行文本', '文字+图片', '图片', '附件'].indexOf(String(type || '')) >= 0
+      || String(text || '').indexOf('\n') >= 0
+      || String(label || '').length > 10;
+    const approvalInfoData = (ap) => {
+      const fields = (ap && ap.fields && typeof ap.fields === 'object') ? ap.fields : {};
+      const defs = Array.isArray(ap && ap.formFields) ? ap.formFields : [];
+      const rows = [];
+      const seen = new Set();
+      defs.forEach((f) => {
+        const name = f && f.name ? String(f.name).trim() : '';
+        if (!name || seen.has(name)) return;
+        seen.add(name);
+        rows.push({
+          label: name,
+          value: Object.prototype.hasOwnProperty.call(fields, name) ? fields[name] : '',
+          type: String(f.type || ''),
+          required: !!f.required
+        });
+      });
+      Object.keys(fields).forEach((key) => {
+        const label = String(key || '').trim();
+        if (!label || seen.has(label)) return;
+        seen.add(label);
+        rows.push({ label, value: fields[key], type: '', required: false });
+      });
+      const detail = Array.isArray(ap && ap.detail) ? ap.detail : [];
+      if (!rows.length) {
+        detail.forEach((pair) => {
+          if (!Array.isArray(pair) || pair.length < 2) return;
+          const label = String(pair[0] || '').trim();
+          const val = approvalValueText(pair[1]).trim();
+          if (!label || label === '申请类型' || val === '') return;
+          rows.push({ label, value: val, type: label === '申请说明' ? '多行文本' : '', required: false });
+        });
+      } else {
+        const existingValues = rows.map((r) => approvalValueText(r.value).trim()).filter(Boolean);
+        detail.forEach((pair) => {
+          if (!Array.isArray(pair) || pair.length < 2) return;
+          const label = String(pair[0] || '').trim();
+          const val = approvalValueText(pair[1]).trim();
+          if (!label || !val || val === '—' || label === '申请类型' || seen.has(label)) return;
+          if (existingValues.some((v) => v === val || v.indexOf(val) >= 0)) return;
+          seen.add(label);
+          existingValues.push(val);
+          rows.push({ label, value: val, type: '', required: false });
+        });
+      }
+      return rows;
+    };
+    const renderApprovalInfo = (ap) => {
+      const rows = approvalInfoData(ap);
+      if (!rows.length) return '';
+      const items = rows.map((r) => {
+        const rawText = approvalValueText(r.value);
+        const trimmed = rawText.trim();
+        const empty = trimmed === '';
+        let display = empty ? '未填写' : (trimmed === '长期' ? '长期（不限时）' : rawText);
+        if (!empty && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
+          display = trimmed.replace('T', ' ');
+        }
+        const wide = approvalFieldWide(r.type, display, r.label);
+        return '<div class="approval-field' + (wide ? ' is-wide' : '') + (empty ? ' is-empty' : '') + '">' +
+          '<div class="approval-field-label"><span class="approval-field-name">' + escapeHtml(r.label) + '</span>' +
+            (r.required ? '<span class="approval-field-req">必填</span>' : '') +
+          '</div>' +
+          '<div class="approval-field-value">' + escapeHtml(display) + '</div>' +
+        '</div>';
+      }).join('');
+      return '<section class="approval-info">' +
+        '<div class="approval-section-head"><span class="approval-section-title">申请信息</span><span class="approval-section-meta">共 ' + rows.length + ' 项 · 申请人填写</span></div>' +
+        '<div class="approval-field-grid">' + items + '</div>' +
+      '</section>';
+    };
+    const renderApprovalSummary = (ap) => {
+      const text = approvalValueText(ap && ap.summary).trim();
+      if (!text) return '';
+      const values = [];
+      if (ap && ap.fields && typeof ap.fields === 'object') {
+        Object.keys(ap.fields).forEach((k) => values.push(approvalValueText(ap.fields[k]).trim()));
+      }
+      (Array.isArray(ap && ap.detail) ? ap.detail : []).forEach((pair) => {
+        if (Array.isArray(pair) && pair.length > 1) values.push(approvalValueText(pair[1]).trim());
+      });
+      const duplicate = values.some((v) => v && (v === text || v.indexOf(text) >= 0 || (v.length > 8 && text.indexOf(v) >= 0)));
+      if (duplicate) return '';
+      return '<div class="approval-summary"><strong>申请说明</strong><span>' + escapeHtml(text) + '</span></div>';
+    };
     const renderApprovalAttachments = (ap) => {
       const atts = (ap && Array.isArray(ap.attachments)) ? ap.attachments : [];
       if (!atts.length) return '';
@@ -7465,10 +7670,10 @@
           '<span>' + escapeHtml(name) + '</span>' +
         '</a>';
       }).join('');
-      return '<div class="approval-attachments">' +
-        '<div class="approval-attachments-title">申请人上传的图片 / 文件</div>' +
+      return '<section class="approval-attachments">' +
+        '<div class="approval-section-head"><span class="approval-section-title">图片 / 附件</span><span class="approval-section-meta">' + atts.length + ' 个文件 · 图片可直接预览</span></div>' +
         '<div class="approval-attachment-list">' + items + '</div>' +
-      '</div>';
+      '</section>';
     };
     const closeAssetOpAddMenus = (except) => {
       approvalListEl.querySelectorAll('[data-asset-op-add-menu]').forEach((m) => {
@@ -7682,33 +7887,46 @@
             '</div>'
           : '';
         const attachmentsHtml = renderApprovalAttachments(ap);
-        const detailRows = ap.detail.map((pair) => '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>').join('');
-        const historyRows = ap.history.map((h) =>
+        const infoHtml = renderApprovalInfo(ap);
+        const summaryHtml = renderApprovalSummary(ap);
+        const historyRows = (Array.isArray(ap.history) ? ap.history : []).map((h) =>
           '<li><span class="hist-time">' + escapeHtml(h[0]) + '</span><span class="hist-who">' + escapeHtml(h[1]) + '</span>' + escapeHtml(h[2]) + '</li>'
         ).join('');
+        const applicantInitial = String(ap.applicant || '?').slice(0, 1);
         return '<article class="approval' + (ap.urgent && isPending ? ' is-urgent' : '') + '">' +
           '<div class="approval-head">' +
-            '<div>' +
-              '<div class="approval-title-row">' +
-                '<span class="type-tag">' + escapeHtml(ap.type) + '</span>' +
-                '<span class="approval-title">' + escapeHtml(ap.title) + '</span>' +
-                ccPill +
-                urgentPill +
+            '<div class="approval-head-main">' +
+              '<span class="approval-applicant-avatar" aria-hidden="true">' + escapeHtml(applicantInitial) + '</span>' +
+              '<div class="approval-head-info">' +
+                '<div class="approval-title-row">' +
+                  '<span class="type-tag">' + escapeHtml(ap.type) + '</span>' +
+                  '<span class="approval-title">' + escapeHtml(ap.title) + '</span>' +
+                  ccPill +
+                  urgentPill +
+                '</div>' +
+                '<p class="approval-meta">' +
+                  '<span class="approval-meta-person"><strong>' + escapeHtml(ap.applicant) + '</strong> 提交</span>' +
+                  '<span class="approval-meta-dept">' + escapeHtml(ap.dept) + '</span>' +
+                  '<span>提交于 ' + escapeHtml(ap.submitted) + '</span>' +
+                  '<span class="mono">' + escapeHtml(ap.id) + '</span>' +
+                  flowMeta +
+                '</p>' +
               '</div>' +
-              '<p class="approval-meta"><span class="mono">' + escapeHtml(ap.id) + '</span><span class="sep" aria-hidden="true">·</span><span>申请人 ' + escapeHtml(ap.applicant) + '（' + escapeHtml(ap.dept) + '）</span><span class="sep" aria-hidden="true">·</span><span>提交于 ' + escapeHtml(ap.submitted) + '</span>' + flowMeta + '</p>' +
             '</div>' +
             resultPill(ap) +
           '</div>' +
-          '<p class="approval-body">' + escapeHtml(ap.summary) + '</p>' +
-          ccBannerHtml +
-          attachmentsHtml +
-          assetOpHtml +
-          commentHtml +
-          actions +
-          '<div class="approval-detail" id="ap-detail-' + escapeHtml(ap.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
-            '<dl>' + detailRows + '</dl>' +
-            '<p class="cfg-title" style="margin-bottom: 6px;">审批历史</p>' +
-            '<ol class="history">' + historyRows + '</ol>' +
+          '<div class="approval-content">' +
+            summaryHtml +
+            ccBannerHtml +
+            infoHtml +
+            attachmentsHtml +
+            assetOpHtml +
+            commentHtml +
+            actions +
+            '<div class="approval-detail" id="ap-detail-' + escapeHtml(ap.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
+              '<p class="cfg-title" style="margin-bottom: 8px;">审批历史</p>' +
+              '<ol class="history">' + (historyRows || '<li style="color: var(--soft);">暂无审批记录</li>') + '</ol>' +
+            '</div>' +
           '</div>' +
         '</article>';
       }).join('');
