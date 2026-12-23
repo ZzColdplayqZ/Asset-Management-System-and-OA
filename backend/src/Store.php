@@ -252,20 +252,23 @@ class Store
                         $ap['stepType'] = isset($curStep['type']) ? (string) $curStep['type'] : 'approval';
                         if ($ap['stepType'] === 'assetOp') {
                             $stepAssets = isset($curStep['assets']) && is_array($curStep['assets']) ? $curStep['assets'] : array();
-                            // 使用资产表当前最新状态作为展示与默认值
+                            // 使用资产表当前最新状态与使用人作为展示与默认值
                             foreach ($stepAssets as $si => $sa) {
                                 if (is_array($sa) && isset($sa['id'])) {
-                                    $st = $this->pdo->prepare('SELECT status FROM assets WHERE id = ? LIMIT 1');
+                                    $st = $this->pdo->prepare('SELECT status, user_name FROM assets WHERE id = ? LIMIT 1');
                                     $st->execute(array((string) $sa['id']));
-                                    $curStatus = $st->fetchColumn();
-                                    if ($curStatus !== false) {
-                                        $stepAssets[$si]['status'] = (string) $curStatus;
+                                    $curAsset = $st->fetch();
+                                    if ($curAsset) {
+                                        $stepAssets[$si]['status'] = (string) $curAsset['status'];
+                                        $curUser = isset($curAsset['user_name']) ? (string) $curAsset['user_name'] : '';
+                                        $stepAssets[$si]['user'] = ($curUser === '—') ? '' : $curUser;
                                     }
                                 }
                             }
                             $ap['assetOp'] = array(
                                 'statuses' => isset($curStep['statuses']) && is_array($curStep['statuses']) ? array_values($curStep['statuses']) : array(),
                                 'assets' => $stepAssets,
+                                'applicant' => (string) $r['applicant_name'],
                             );
                         }
                     } else {
@@ -1277,7 +1280,7 @@ class Store
                     $assetItems = array();
                     if (count($assetIds) > 0) {
                         $placeholders = implode(',', array_fill(0, count($assetIds), '?'));
-                        $st = $this->pdo->prepare('SELECT id, name, status FROM assets WHERE id IN (' . $placeholders . ')');
+                        $st = $this->pdo->prepare('SELECT id, name, status, user_name FROM assets WHERE id IN (' . $placeholders . ')');
                         $st->execute($assetIds);
                         $amap = array();
                         foreach ($st->fetchAll() as $ar) {
@@ -1285,9 +1288,15 @@ class Store
                         }
                         foreach ($assetIds as $aid) {
                             if (isset($amap[$aid])) {
-                                $assetItems[] = array('id' => (string) $amap[$aid]['id'], 'name' => (string) $amap[$aid]['name'], 'status' => (string) $amap[$aid]['status']);
+                                $u = isset($amap[$aid]['user_name']) ? (string) $amap[$aid]['user_name'] : '';
+                                $assetItems[] = array(
+                                    'id' => (string) $amap[$aid]['id'],
+                                    'name' => (string) $amap[$aid]['name'],
+                                    'status' => (string) $amap[$aid]['status'],
+                                    'user' => ($u === '—') ? '' : $u,
+                                );
                             } else {
-                                $assetItems[] = array('id' => (string) $aid, 'name' => '', 'status' => '');
+                                $assetItems[] = array('id' => (string) $aid, 'name' => '', 'status' => '', 'user' => '');
                             }
                         }
                     }
@@ -1302,10 +1311,6 @@ class Store
                     if (count($opApprovers) === 0) {
                         $step['state'] = 'done';
                         $step['note'] = '无上一个审批人，系统自动跳过';
-                        $step['auto'] = true;
-                    } elseif (count($assetItems) === 0) {
-                        $step['state'] = 'done';
-                        $step['note'] = '申请人未选择资产，系统自动跳过';
                         $step['auto'] = true;
                     }
                     $steps[] = $step;
@@ -1475,6 +1480,16 @@ class Store
         return array('approval' => $approval, 'ticket' => $ticket);
     }
 
+    /** 资产操作状态为使用中/借出等领用类状态时，使用人默认取当前申请人。 */
+    private static function assetOpStatusUsesApplicant($status)
+    {
+        $status = trim((string) $status);
+        if (in_array($status, array('使用中', '借出', '借用', '借用中', '在用', '领用'), true)) {
+            return true;
+        }
+        return strpos($status, '借') !== false;
+    }
+
     /** 审批决定：同意 / 驳回，按节点配置推进流程（或签 / 会签 / 依次审批 / 条件分支已展开）；资产操作节点同时更新资产台账与历史。 */
     public function decideRequest($id, $action, $actor, $comment = '', $assetOps = array())
     {
@@ -1561,45 +1576,81 @@ class Store
                 $done = true;
                 $logAction = '办理完成';
             } elseif ($type === 'assetOp') {
-                /* 资产操作节点：按办理人选择的目标状态更新资产台账，并写入修改历史 */
+                /* 资产操作节点：支持办理时添加/删除操作资产，按提交列表更新状态与使用人并写入修改历史 */
                 $ops = array();
                 if (is_array($assetOps)) {
                     foreach ($assetOps as $ok => $ov) {
                         if (is_array($ov) && isset($ov['id'])) {
-                            $ops[(string) $ov['id']] = isset($ov['status']) ? (string) $ov['status'] : '';
+                            $oid = trim((string) $ov['id']);
+                            if ($oid === '') {
+                                continue;
+                            }
+                            $ops[$oid] = array(
+                                'status' => isset($ov['status']) ? trim((string) $ov['status']) : '',
+                                'user' => isset($ov['user']) ? trim((string) $ov['user']) : '',
+                            );
                         } elseif (is_string($ok)) {
-                            $ops[$ok] = is_scalar($ov) ? (string) $ov : '';
+                            $oid = trim($ok);
+                            if ($oid === '') {
+                                continue;
+                            }
+                            $ops[$oid] = array('status' => is_scalar($ov) ? trim((string) $ov) : '', 'user' => '');
                         }
                     }
                 }
-                $stepAssets = isset($step['assets']) && is_array($step['assets']) ? $step['assets'] : array();
                 $statuses = isset($step['statuses']) && is_array($step['statuses']) ? $step['statuses'] : array();
+                $applicant = isset($row['applicant_name']) ? trim((string) $row['applicant_name']) : '';
                 $logParts = array();
                 $newAssetItems = array();
-                foreach ($stepAssets as $sa) {
-                    if (!is_array($sa)) {
+                $assetStmt = $this->pdo->prepare('SELECT id, name, status, user_name FROM assets WHERE id = ? LIMIT 1');
+                foreach ($ops as $sid => $op) {
+                    $assetStmt->execute(array($sid));
+                    $arow = $assetStmt->fetch();
+                    if (!$arow) {
                         continue;
                     }
-                    $sid = isset($sa['id']) ? (string) $sa['id'] : '';
-                    if ($sid === '') {
-                        continue;
-                    }
-                    $st = $this->pdo->prepare('SELECT status FROM assets WHERE id = ? LIMIT 1');
-                    $st->execute(array($sid));
-                    $curStatus = $st->fetchColumn();
-                    $before = $curStatus === false ? (isset($sa['status']) ? (string) $sa['status'] : '') : (string) $curStatus;
-                    $wanted = '';
-                    if (isset($ops[$sid]) && ($ops[$sid] !== '')) {
-                        if (count($statuses) === 0 || in_array($ops[$sid], $statuses, true)) {
-                            $wanted = $ops[$sid];
-                        }
+                    $aname = isset($arow['name']) ? (string) $arow['name'] : '';
+                    $before = isset($arow['status']) ? (string) $arow['status'] : '';
+                    $beforeUserRaw = isset($arow['user_name']) ? (string) $arow['user_name'] : '';
+                    $beforeUser = ($beforeUserRaw === '—') ? '' : $beforeUserRaw;
+                    $wanted = isset($op['status']) ? $op['status'] : '';
+                    if ($wanted !== '' && count($statuses) > 0 && !in_array($wanted, $statuses, true)) {
+                        $wanted = '';
                     }
                     $after = $wanted !== '' ? $wanted : $before;
-                    $sa['status'] = $after;
-                    $newAssetItems[] = $sa;
-                    if ($after !== '' && $after !== $before) {
-                        $assetUpdates[] = array('id' => $sid, 'name' => isset($sa['name']) ? (string) $sa['name'] : '', 'before' => $before, 'after' => $after);
-                        $logParts[] = $sid . '：' . $before . ' → ' . $after;
+                    $givenUser = isset($op['user']) ? $op['user'] : '';
+                    if ($givenUser === '—') {
+                        $givenUser = '';
+                    }
+                    if ($after === '在库') {
+                        $afterUser = '';
+                    } elseif (self::assetOpStatusUsesApplicant($after)) {
+                        $afterUser = $givenUser !== '' ? $givenUser : $applicant;
+                    } else {
+                        $afterUser = $givenUser !== '' ? $givenUser : $beforeUser;
+                    }
+                    $statusChanged = ($after !== $before);
+                    $userChanged = ($afterUser !== $beforeUser);
+                    $newAssetItems[] = array('id' => $sid, 'name' => $aname, 'status' => $after, 'user' => $afterUser);
+                    if ($statusChanged || $userChanged) {
+                        $assetUpdates[] = array(
+                            'id' => $sid,
+                            'name' => $aname,
+                            'before' => $before,
+                            'after' => $after,
+                            'statusChanged' => $statusChanged,
+                            'userBefore' => $beforeUser,
+                            'userAfter' => $afterUser,
+                            'userChanged' => $userChanged,
+                        );
+                        $bits = array();
+                        if ($statusChanged) {
+                            $bits[] = '使用状态 ' . $before . ' → ' . $after;
+                        }
+                        if ($userChanged) {
+                            $bits[] = '使用人 ' . ($beforeUser === '' ? '—' : $beforeUser) . ' → ' . ($afterUser === '' ? '—' : $afterUser);
+                        }
+                        $logParts[] = $sid . '：' . implode('，', $bits);
                     }
                 }
                 $steps[$cur]['assets'] = $newAssetItems;
@@ -1608,7 +1659,7 @@ class Store
                     $approvedBy[] = $actor;
                 }
                 $done = true;
-                $logAction = '资产操作完成' . (count($logParts) > 0 ? '：' . implode('；', $logParts) : '（未变更状态）');
+                $logAction = '资产操作完成' . (count($logParts) > 0 ? '：' . implode('；', $logParts) : '（未变更资产）');
             } else {
                 $nextApprover = '';
                 foreach ($approvers as $apName) {
@@ -1689,14 +1740,21 @@ class Store
                 $ins->execute(array($id, $now, '系统', '流程完成，归档通知', $order + 1));
             }
             if (count($assetUpdates) > 0) {
-                $updAsset = $pdo->prepare('UPDATE assets SET status = ? WHERE id = ?');
+                $updAsset = $pdo->prepare('UPDATE assets SET status = ?, user_name = ? WHERE id = ?');
                 $ordStmt = $pdo->prepare("SELECT COALESCE(MAX(sort_order), -1) + 1 FROM asset_history WHERE asset_id = ? AND kind = 'modify'");
-                $insAHist = $pdo->prepare("INSERT INTO asset_history (asset_id, kind, time, actor, field_label, before_val, after_val, action, note, sort_order) VALUES (?, 'modify', ?, ?, '使用状态', ?, ?, '', NULL, ?)");
+                $insAHist = $pdo->prepare("INSERT INTO asset_history (asset_id, kind, time, actor, field_label, before_val, after_val, action, note, sort_order) VALUES (?, 'modify', ?, ?, ?, ?, ?, '', NULL, ?)");
                 foreach ($assetUpdates as $u) {
-                    $updAsset->execute(array($u['after'], $u['id']));
-                    $ordStmt->execute(array($u['id']));
-                    $histOrd = (int) $ordStmt->fetchColumn();
-                    $insAHist->execute(array($u['id'], $now, $actor, $u['before'], $u['after'], $histOrd));
+                    $updAsset->execute(array($u['after'], $u['userAfter'], $u['id']));
+                    if (!empty($u['statusChanged'])) {
+                        $ordStmt->execute(array($u['id']));
+                        $histOrd = (int) $ordStmt->fetchColumn();
+                        $insAHist->execute(array($u['id'], $now, $actor, '使用状态', $u['before'], $u['after'], $histOrd));
+                    }
+                    if (!empty($u['userChanged'])) {
+                        $ordStmt->execute(array($u['id']));
+                        $histOrd = (int) $ordStmt->fetchColumn();
+                        $insAHist->execute(array($u['id'], $now, $actor, '使用人', ($u['userBefore'] === '' ? '—' : $u['userBefore']), ($u['userAfter'] === '' ? '—' : $u['userAfter']), $histOrd));
+                    }
                 }
             }
             $pdo->commit();

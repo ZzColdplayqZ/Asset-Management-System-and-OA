@@ -423,7 +423,7 @@
       min-height: 0;
     }
     .stack { display: grid; gap: 22px; min-height: 0; }
-    #panel-oa .stack { grid-template-rows: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+    #panel-oa .stack { grid-template-rows: minmax(0, 1fr); }
 
     /* ---------- Buttons / pills ---------- */
     .btn {
@@ -1047,11 +1047,6 @@
     .cfg-tag.is-accent { border-style: dashed; border-color: var(--accent); color: var(--accent); }
 
     /* ---------- OA designer ---------- */
-    .arch-list { display: grid; gap: 9px; flex: 1 1 auto; min-height: 0; overflow-y: auto; align-content: start; padding-right: 2px; }
-    .arch-list li { display: grid; gap: 1px; padding-top: 9px; border-top: 1px solid var(--rule); font-size: 12.5px; }
-    .arch-list li:first-child { border-top: 0; padding-top: 0; }
-    .arch-list strong { font-size: 13px; font-weight: 600; color: var(--ink); }
-    .arch-list span { color: var(--soft); line-height: 1.55; }
 
     .designer-tabs {
       display: inline-flex;
@@ -1328,6 +1323,11 @@
     .asset-op-id { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); }
     .asset-op-name { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .asset-op-row .select { width: auto; flex: 0 1 128px; height: 30px; font-size: 12px; min-width: 108px; }
+    .asset-op-user { width: auto; flex: 0 1 116px; min-width: 96px; height: 30px; font-size: 12px; padding: 4px 8px; }
+    .asset-op-user:disabled { opacity: .55; cursor: not-allowed; }
+    .asset-op-del { width: 26px; height: 26px; flex: none; font-size: 11px; }
+    .asset-op-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .asset-op-add { width: auto; max-width: 300px; height: 30px; font-size: 12px; min-width: 168px; }
     .asset-op-arrow { font-size: 11px; color: var(--soft); white-space: nowrap; }
     .fv-title { font-size: 13px; font-weight: 600; color: var(--ink); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fv-sub { font-size: 11.5px; color: var(--soft); line-height: 1.45; overflow-wrap: anywhere; }
@@ -2438,7 +2438,6 @@
       #panel-oa .stack { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
       #panel-oa .card { flex: none; min-height: 0; }
       #panel-oa .tpl-list { max-height: 220px; }
-      #panel-oa .arch-list { max-height: 190px; }
       #panel-oa #oa-detail { height: 460px; }
     }
     @media (max-width: 1280px) {
@@ -2537,7 +2536,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.15</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.17</span>
       </div>
     </div>
   </header>
@@ -2649,20 +2648,6 @@
                   </button>
                 </div>
                 <div class="tpl-list" id="tpl-list" role="group" aria-label="审批流程模板列表"></div>
-              </div>
-
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h2>审批能力架构</h2>
-                  </div>
-                </div>
-                <ul class="arch-list">
-                  <li><strong>表单设计</strong><span>单行 / 多行文本、数字、日期、单选、多选、成员、部门、资产选择、图片、附件</span></li>
-                  <li><strong>流程设计</strong><span>发起人 → 审批节点 → 条件分支 → 抄送 → 办理 → 结束</span></li>
-                  <li><strong>审批人设置</strong><span>部门负责人 / 直属上级 / 指定成员 / 角色 / Portal 账号；依次审批 · 会签 · 或签</span></li>
-                  <li><strong>图片与文件上传</strong><span>图片、附件控件，校验格式、大小与数量，随单据归档与留痕</span></li>
-                </ul>
               </div>
             </div>
 
@@ -5156,7 +5141,7 @@
       }
       if (node.type === 'cc') return '抄送：' + (node.recipients || '未填写');
       if (node.type === 'handle') return '办理人：' + (node.assignee || '未填写');
-      if (node.type === 'assetOp') return '由上一审批人操作资产使用状态';
+      if (node.type === 'assetOp') return '由上一审批人增删资产并设置使用状态/使用人';
       if (node.type === 'condition') return (node.branches || []).length + ' 个分支';
       return '';
     };
@@ -5326,11 +5311,11 @@
         const afName = afields.length ? afields[0].name : '';
         body = '<div class="fi-grid">' +
             '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '" placeholder="如 资产操作"></div>' +
-            '<div class="fi-field"><span class="fi-label">办理人</span><span class="fi-hint">由上一个审批节点的审批人办理；默认条目为申请人选择的资产（' + (afName ? '表单字段「' + escapeHtml(afName) + '」' : '资产选择字段') + '）。</span></div>' +
+            '<div class="fi-field"><span class="fi-label">办理人</span><span class="fi-hint">由上一个审批节点的审批人办理；默认条目为申请人选择的资产（' + (afName ? '表单字段「' + escapeHtml(afName) + '」' : '资产选择字段') + '），办理时可添加或移除本次操作的资产。</span></div>' +
           '</div>' +
           '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">资产状态选项（来自表单设计中「资产选择」字段配置）</span>' +
             '<div class="fi-approver-picked">' + statuses.map((st) => '<span class="fi-picked-chip">' + escapeHtml(st) + '</span>').join('') + '</div>' +
-            '<span class="fi-hint">办理时可为每个资产选择操作后的使用状态，完成后自动更新资产管理中的对应资产并留下修改历史记录。</span>' +
+            '<span class="fi-hint">办理时可添加/删除资产并设置操作后的使用状态与使用人；改为在库时清空使用人，改为使用中/借出时默认使用人为当前申请人。完成后自动更新资产台账并留下修改历史记录。</span>' +
           '</div>';
       } else if (node.type === 'cc') {
         body = '<div class="fi-grid">' +
@@ -6162,6 +6147,40 @@
       badge.hidden = pending === 0;
     };
 
+    const findAssetOpPanel = (apId) => {
+      const panels = approvalListEl.querySelectorAll('[data-asset-op-panel]');
+      for (let i = 0; i < panels.length; i += 1) {
+        if (panels[i].dataset.assetOpPanel === apId) return panels[i];
+      }
+      return null;
+    };
+    const assetOpStatusesOf = (assetOp) => (assetOp && Array.isArray(assetOp.statuses) && assetOp.statuses.length)
+      ? assetOp.statuses.slice()
+      : ASSET_STATUS_DEFAULTS.slice();
+    const assetOpUsesApplicant = (status) => {
+      const s = String(status || '').trim();
+      return ['使用中', '借出', '借用', '借用中', '在用', '领用'].indexOf(s) >= 0 || s.indexOf('借') >= 0;
+    };
+    const assetOpDefaultUser = (status, applicant, fallback) => {
+      if (status === '在库') return '';
+      if (assetOpUsesApplicant(status)) return applicant || fallback || '';
+      return fallback || '';
+    };
+    const opApplicantOf = (ap, assetOp) => (assetOp && assetOp.applicant) || (ap && ap.applicant) || '';
+    const syncAssetOpDraft = (ap) => {
+      if (!ap || !ap.assetOp || !Array.isArray(ap.assetOp.assets)) return;
+      const panel = findAssetOpPanel(ap.id);
+      if (!panel) return;
+      panel.querySelectorAll('[data-asset-op-row]').forEach((row) => {
+        const asset = ap.assetOp.assets.find((x) => x && String(x.id) === row.dataset.assetOpRow);
+        if (!asset) return;
+        const sel = row.querySelector('[data-asset-op-status]');
+        const userInput = row.querySelector('[data-asset-op-user]');
+        if (sel) asset.targetStatus = sel.value;
+        if (userInput) asset.targetUser = userInput.value.trim();
+      });
+    };
+
     const renderApprovals = () => {
       const list = APPROVALS.filter((a) => a.status === approvalFilter);
       approvalsEmpty.hidden = list.length !== 0;
@@ -6172,24 +6191,49 @@
         const urgentPill = ap.urgent ? '<span class="pill pill-accent">加急</span>' : '';
         const assetOp = (isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
         const assetOpHtml = assetOp
-          ? '<div class="asset-op-panel">' +
-              '<div class="asset-op-head"><span class="asset-op-title">资产操作</span><span class="asset-op-hint">为申请人选择的资产设置操作后的使用状态，完成后自动更新资产台账并记录修改历史</span></div>' +
-              (Array.isArray(assetOp.assets) && assetOp.assets.length
-                ? assetOp.assets.map((a) => {
+          ? (() => {
+              const opStatuses = assetOpStatusesOf(assetOp);
+              const opApplicant = assetOp.applicant || ap.applicant || '';
+              const opAssets = Array.isArray(assetOp.assets) ? assetOp.assets : (assetOp.assets = []);
+              const opIds = new Set(opAssets.map((a) => String(a.id)));
+              const addable = (typeof ASSETS !== 'undefined' ? ASSETS : []).filter((a) => a && !opIds.has(String(a.id)));
+              const rowsHtml = opAssets.length
+                ? opAssets.map((a) => {
                     const cur = a.status || '';
-                    const opts = (Array.isArray(assetOp.statuses) && assetOp.statuses.length) ? assetOp.statuses.slice() : (cur ? [cur] : []);
+                    const opts = opStatuses.slice();
                     if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
-                    const chosen = opts[0] || cur;
-                    return '<div class="asset-op-row" data-asset-op-row="' + escapeHtml(a.id) + '">' +
+                    if (!a.targetStatus || opts.indexOf(a.targetStatus) < 0) a.targetStatus = opts[0] || cur;
+                    const chosen = a.targetStatus;
+                    const fallbackUser = (a.user && a.user !== '—') ? String(a.user) : '';
+                    if (a.targetUser === undefined || a.targetUser === null) {
+                      a.targetUser = assetOpDefaultUser(chosen, opApplicant, fallbackUser);
+                    }
+                    const userDisabled = chosen === '在库';
+                    const userVal = userDisabled ? '' : String(a.targetUser);
+                    a.targetUser = userVal;
+                    const autoUser = assetOpUsesApplicant(chosen) && userVal === opApplicant ? '1' : '0';
+                    return '<div class="asset-op-row" data-asset-op-row="' + escapeHtml(a.id) + '" data-asset-op-current="' + escapeHtml(cur) + '">' +
                       '<span class="asset-op-main"><span class="asset-op-id">' + escapeHtml(a.id) + '</span><span class="asset-op-name">' + escapeHtml(a.name || '') + '</span></span>' +
                       '<span class="asset-op-arrow">当前：' + escapeHtml(cur || '—') + ' →</span>' +
                       '<select class="select" data-asset-op-status="' + escapeHtml(a.id) + '" aria-label="' + escapeHtml(a.id) + ' 操作后使用状态">' +
                         opts.map((o) => '<option value="' + escapeHtml(o) + '"' + (o === chosen ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') +
                       '</select>' +
+                      '<input class="input asset-op-user" type="text" data-asset-op-user="' + escapeHtml(a.id) + '" value="' + escapeHtml(userVal) + '" placeholder="' + (userDisabled ? '—' : '使用人') + '" aria-label="' + escapeHtml(a.id) + ' 操作后使用人" data-auto-user="' + autoUser + '"' + (userDisabled ? ' disabled' : '') + '>' +
+                      '<button class="mini-icon-btn is-danger asset-op-del" type="button" data-asset-op-del="' + escapeHtml(a.id) + '" aria-label="移除资产 ' + escapeHtml(a.id) + '" title="移除本次操作的资产">✕</button>' +
                     '</div>';
                   }).join('')
-                : '<span class="asset-op-hint">申请人未选择资产，可直接完成</span>') +
-            '</div>'
+                : '<span class="asset-op-hint">暂无操作资产，可在下方添加</span>';
+              const addSelect = '<div class="asset-op-foot">' +
+                '<select class="select asset-op-add" data-asset-op-add="' + escapeHtml(ap.id) + '" aria-label="添加要操作的资产"' + (addable.length ? '' : ' disabled') + '>' +
+                  '<option value="">' + (addable.length ? '+ 添加资产…' : '暂无可添加资产') + '</option>' +
+                  addable.map((a) => '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.id) + ' · ' + escapeHtml(a.name || '') + '（当前：' + escapeHtml(a.status || '—') + '）</option>').join('') +
+                '</select>' +
+              '</div>';
+              return '<div class="asset-op-panel" data-asset-op-panel="' + escapeHtml(ap.id) + '">' +
+                '<div class="asset-op-head"><span class="asset-op-title">资产操作</span><span class="asset-op-hint">可添加或移除本次操作的资产；改为在库时清空使用人，改为使用中/借出时默认使用人为当前申请人</span></div>' +
+                rowsHtml + addSelect +
+              '</div>';
+            })()
           : '';
         const actions = isPending
           ? '<div class="approval-actions">' +
@@ -6244,15 +6288,110 @@
           renderApprovals();
         });
       });
+      approvalListEl.querySelectorAll('[data-asset-op-status]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const panel = sel.closest('[data-asset-op-panel]');
+          const apId = panel ? panel.dataset.assetOpPanel : '';
+          const ap = APPROVALS.find((a) => a.id === apId);
+          const assetOp = ap && ap.assetOp;
+          const row = sel.closest('[data-asset-op-row]');
+          if (!assetOp || !row) return;
+          const asset = (assetOp.assets || []).find((x) => x && String(x.id) === row.dataset.assetOpRow);
+          const userInput = row.querySelector('[data-asset-op-user]');
+          const status = sel.value;
+          const fallbackUser = asset && asset.user && asset.user !== '—' ? String(asset.user) : '';
+          if (userInput) {
+            if (status === '在库') {
+              userInput.value = '';
+              userInput.disabled = true;
+              userInput.placeholder = '—';
+              userInput.dataset.autoUser = '0';
+            } else {
+              userInput.disabled = false;
+              userInput.placeholder = '使用人';
+              if (assetOpUsesApplicant(status)) {
+                if (!userInput.value.trim() || userInput.dataset.autoUser === '1') {
+                  userInput.value = opApplicantOf(ap, assetOp);
+                  userInput.dataset.autoUser = userInput.value ? '1' : '0';
+                }
+              } else if (!userInput.value.trim()) {
+                userInput.value = fallbackUser;
+                userInput.dataset.autoUser = '0';
+              }
+            }
+          }
+          if (asset) {
+            asset.targetStatus = status;
+            asset.targetUser = userInput ? userInput.value.trim() : '';
+          }
+        });
+      });
+      approvalListEl.querySelectorAll('[data-asset-op-user]').forEach((input) => {
+        input.addEventListener('input', () => {
+          input.dataset.autoUser = '0';
+          const panel = input.closest('[data-asset-op-panel]');
+          const apId = panel ? panel.dataset.assetOpPanel : '';
+          const ap = APPROVALS.find((a) => a.id === apId);
+          const row = input.closest('[data-asset-op-row]');
+          if (!ap || !ap.assetOp || !row) return;
+          const asset = (ap.assetOp.assets || []).find((x) => x && String(x.id) === row.dataset.assetOpRow);
+          if (asset) asset.targetUser = input.value.trim();
+        });
+      });
+      approvalListEl.querySelectorAll('[data-asset-op-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const panel = btn.closest('[data-asset-op-panel]');
+          const apId = panel ? panel.dataset.assetOpPanel : '';
+          const ap = APPROVALS.find((a) => a.id === apId);
+          if (!ap || !ap.assetOp || !Array.isArray(ap.assetOp.assets)) return;
+          syncAssetOpDraft(ap);
+          const delId = btn.dataset.assetOpDel;
+          ap.assetOp.assets = ap.assetOp.assets.filter((x) => x && String(x.id) !== delId);
+          renderApprovals();
+        });
+      });
+      approvalListEl.querySelectorAll('[data-asset-op-add]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          const apId = sel.dataset.assetOpAdd;
+          const ap = APPROVALS.find((a) => a.id === apId);
+          if (!ap || !ap.assetOp || !sel.value) return;
+          syncAssetOpDraft(ap);
+          if (!Array.isArray(ap.assetOp.assets)) ap.assetOp.assets = [];
+          if (ap.assetOp.assets.some((x) => x && String(x.id) === sel.value)) return;
+          const asset = (typeof ASSETS !== 'undefined' ? ASSETS : []).find((a) => a && String(a.id) === sel.value);
+          if (!asset) return;
+          const opts = assetOpStatusesOf(ap.assetOp);
+          const targetStatus = opts[0] || asset.status || '';
+          const fallbackUser = (asset.user && asset.user !== '—') ? String(asset.user) : '';
+          ap.assetOp.assets.push({
+            id: asset.id,
+            name: asset.name || '',
+            status: asset.status || '',
+            user: fallbackUser,
+            targetStatus,
+            targetUser: assetOpDefaultUser(targetStatus, opApplicantOf(ap, ap.assetOp), fallbackUser)
+          });
+          renderApprovals();
+        });
+      });
       approvalListEl.querySelectorAll('[data-approve]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.approve;
           const ap = APPROVALS.find((a) => a.id === id);
           let assetOps = null;
           if (ap && ap.stepType === 'assetOp') {
-            assetOps = Array.from(approvalListEl.querySelectorAll('[data-asset-op-row]')).map((row) => {
+            syncAssetOpDraft(ap);
+            const panel = findAssetOpPanel(id);
+            const scope = panel || approvalListEl;
+            assetOps = Array.from(scope.querySelectorAll('[data-asset-op-row]')).map((row) => {
               const sel = row.querySelector('[data-asset-op-status]');
-              return { id: row.dataset.assetOpRow, status: sel ? sel.value : '' };
+              const userInput = row.querySelector('[data-asset-op-user]');
+              const status = sel ? sel.value : '';
+              return {
+                id: row.dataset.assetOpRow,
+                status: status,
+                user: status === '在库' ? '' : (userInput ? userInput.value.trim() : '')
+              };
             });
           }
           decideApproval(id, true, assetOps);
@@ -6295,9 +6434,18 @@
           assetUpdates.forEach((u) => {
             const a = ASSETS.find((x) => x.id === u.id);
             if (!a) return;
-            a.status = u.after;
             if (!Array.isArray(a.modifyHistory)) a.modifyHistory = [];
-            a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用状态（审批资产操作）', before: u.before, after: u.after });
+            const statusChanged = u.statusChanged !== undefined ? !!u.statusChanged : (u.before !== undefined && u.after !== undefined && u.before !== u.after);
+            if (statusChanged) {
+              a.status = u.after;
+              a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用状态（审批资产操作）', before: u.before, after: u.after });
+            }
+            if (u.userChanged) {
+              const beforeUser = u.userBefore ? u.userBefore : '—';
+              const afterUser = u.userAfter ? u.userAfter : '—';
+              a.user = u.userAfter ? u.userAfter : '';
+              a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用人（审批资产操作）', before: beforeUser, after: afterUser });
+            }
           });
           renderAssetStats();
           if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
