@@ -157,6 +157,18 @@ class Store
                 PRIMARY KEY (id),
                 UNIQUE KEY uk_permission_record_request (request_id)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS asset_loan_records (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                request_id VARCHAR(64) NOT NULL,
+                name VARCHAR(100) NOT NULL DEFAULT '',
+                org VARCHAR(120) NOT NULL DEFAULT '',
+                asset_code VARCHAR(255) NOT NULL DEFAULT '',
+                start_time VARCHAR(32) NOT NULL DEFAULT '',
+                deadline VARCHAR(64) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_asset_loan_record_request (request_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS oa_cc_receipts (
                 id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
                 request_id VARCHAR(64) NOT NULL,
@@ -214,6 +226,7 @@ class Store
             'tickets' => $this->fetchRequests(false, $session),
             'assets' => $this->fetchAssets(),
             'permissions' => $this->fetchPermissionRecords(),
+            'assetLoans' => $this->fetchAssetLoanRecords(),
             'config' => $this->fetchConfig(),
             'session' => $session,
             'authRequired' => (bool) $authRequired,
@@ -623,6 +636,28 @@ class Store
                 'name' => (string) $r['name'],
                 'org' => (string) $r['org'],
                 'permissionType' => (string) $r['permission_type'],
+                'startTime' => (string) $r['start_time'],
+                'deadline' => (string) $r['deadline'],
+            );
+        }
+        return $out;
+    }
+
+    public function fetchAssetLoanRecords()
+    {
+        try {
+            $rows = $this->pdo->query('SELECT id, request_id, name, org, asset_code, start_time, deadline FROM asset_loan_records ORDER BY id DESC')->fetchAll();
+        } catch (Exception $e) {
+            return array();
+        }
+        $out = array();
+        foreach ($rows as $r) {
+            $out[] = array(
+                'id' => (int) $r['id'],
+                'requestId' => (string) $r['request_id'],
+                'name' => (string) $r['name'],
+                'org' => (string) $r['org'],
+                'assetCode' => (string) $r['asset_code'],
                 'startTime' => (string) $r['start_time'],
                 'deadline' => (string) $r['deadline'],
             );
@@ -2481,9 +2516,14 @@ class Store
         $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
         $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $short, $attachments);
         $permissionMeta = null;
+        $assetLoanMeta = null;
         if (isset($formData['_permission']) && is_array($formData['_permission'])) {
             $permissionMeta = $formData['_permission'];
-        } elseif (isset($formData['fields']) && is_array($formData['fields']) && isset($formData['fields']['截止时间'])) {
+        }
+        if (isset($formData['_asset_loan']) && is_array($formData['_asset_loan'])) {
+            $assetLoanMeta = $formData['_asset_loan'];
+        }
+        if ($permissionMeta === null && $assetLoanMeta === null && isset($formData['fields']) && is_array($formData['fields']) && isset($formData['fields']['截止时间'])) {
             $fallbackDeadline = self::normalizeDeadlineValue($formData['fields']['截止时间']);
             if ($fallbackDeadline !== '') {
                 $fallbackType = isset($formData['fields']['权限类型']) && trim((string) $formData['fields']['权限类型']) !== ''
@@ -2493,6 +2533,7 @@ class Store
             }
         }
         $createdPermission = null;
+        $createdAssetLoan = null;
         $pdo->beginTransaction();
         try {
             $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, form_data_json = ?, ticket_json = ? WHERE id = ?')
@@ -2546,6 +2587,32 @@ class Store
                     );
                 }
             }
+            if ($permissionJustCompleted && $status === 'processed' && $result === '已同意' && is_array($assetLoanMeta)) {
+                $loanDeadlineVal = self::normalizeDeadlineValue(isset($assetLoanMeta['deadline']) ? $assetLoanMeta['deadline'] : '');
+                if ($loanDeadlineVal !== '') {
+                    $loanName = isset($row['applicant_name']) ? (string) $row['applicant_name'] : '';
+                    $loanOrg = isset($row['applicant_dept']) ? (string) $row['applicant_dept'] : '';
+                    $loanAsset = isset($assetLoanMeta['assetCode']) ? trim((string) $assetLoanMeta['assetCode']) : '';
+                    if ($loanAsset === '' && isset($formData['asset'])) {
+                        $loanAsset = trim((string) $formData['asset']);
+                    }
+                    $loanStartSec = date('Y-m-d H:i:s');
+                    $insLoan = $pdo->prepare('INSERT INTO asset_loan_records (request_id, name, org, asset_code, start_time, deadline) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), org = VALUES(org), asset_code = VALUES(asset_code), start_time = VALUES(start_time), deadline = VALUES(deadline)');
+                    $insLoan->execute(array($id, $loanName, $loanOrg, $loanAsset, $loanStartSec, $loanDeadlineVal));
+                    $loanIdStmt = $pdo->prepare('SELECT id FROM asset_loan_records WHERE request_id = ? LIMIT 1');
+                    $loanIdStmt->execute(array($id));
+                    $loanRowId = (int) $loanIdStmt->fetchColumn();
+                    $createdAssetLoan = array(
+                        'id' => $loanRowId,
+                        'requestId' => $id,
+                        'name' => $loanName,
+                        'org' => $loanOrg,
+                        'assetCode' => $loanAsset,
+                        'startTime' => $loanStartSec,
+                        'deadline' => $loanDeadlineVal,
+                    );
+                }
+            }
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -2555,6 +2622,9 @@ class Store
         $decideResult['assetUpdates'] = $assetUpdates;
         if ($createdPermission !== null) {
             $decideResult['permissionRecord'] = $createdPermission;
+        }
+        if ($createdAssetLoan !== null) {
+            $decideResult['assetLoanRecord'] = $createdAssetLoan;
         }
         return $decideResult;
     }
@@ -2943,11 +3013,13 @@ class Store
         }
         $ctx['assetIds'] = $assetIds;
         $ctx['assetStatuses'] = $assetStatusOptions;
-        // 权限管理记录元数据：表单含「截止时间」字段时，审批最终通过后自动写入 permission_records
+        // 截止时间记录元数据：审批最终通过后按字段配置自动写入权限管理或资产借用
         $permissionMeta = null;
+        $assetLoanMeta = null;
         if (is_array($tplFields)) {
             $deadlineFieldName = '';
             $permTypeFieldName = '';
+            $deadlineStore = 'permission';
             foreach ($tplFields as $tf) {
                 if (!is_array($tf)) {
                     continue;
@@ -2956,6 +3028,8 @@ class Store
                 $tfType = isset($tf['type']) ? trim((string) $tf['type']) : '';
                 if ($deadlineFieldName === '' && ($tfType === '截止时间' || $tfName === '截止时间')) {
                     $deadlineFieldName = $tfName;
+                    $storeCfg = isset($tf['deadlineStore']) ? trim((string) $tf['deadlineStore']) : '';
+                    $deadlineStore = in_array($storeCfg, array('assetBorrow', '资产借用', 'assetLoan'), true) ? 'assetBorrow' : 'permission';
                 }
                 if ($permTypeFieldName === '' && $tfName !== '' && strpos($tfName, '权限类型') !== false) {
                     $permTypeFieldName = $tfName;
@@ -2964,28 +3038,49 @@ class Store
             if ($deadlineFieldName !== '' && isset($ctx['fields'][$deadlineFieldName])) {
                 $deadlineVal = self::normalizeDeadlineValue($ctx['fields'][$deadlineFieldName]);
                 if ($deadlineVal !== '') {
-                    $permTypeVal = '';
-                    if ($permTypeFieldName !== '' && isset($ctx['fields'][$permTypeFieldName])) {
-                        $permTypeVal = trim((string) $ctx['fields'][$permTypeFieldName]);
-                    }
-                    if ($permTypeVal === '') {
-                        foreach ($tplFields as $tf) {
-                            if (!is_array($tf)) {
-                                continue;
-                            }
-                            $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
-                            $tfType = isset($tf['type']) ? trim((string) $tf['type']) : '';
-                            if ($tfName !== '' && strpos($tfName, '权限') !== false && in_array($tfType, array('单选', '多选', '单行文本', '多行文本'), true)
-                                && isset($ctx['fields'][$tfName]) && trim((string) $ctx['fields'][$tfName]) !== '') {
-                                $permTypeVal = trim((string) $ctx['fields'][$tfName]);
-                                break;
+                    if ($deadlineStore === 'assetBorrow') {
+                        $loanAssetCode = '';
+                        if (count($assetIds) > 0) {
+                            $loanAssetCode = implode('、', $assetIds);
+                        }
+                        if ($loanAssetCode === '' && $assetCode !== '') {
+                            $loanAssetCode = $assetCode;
+                        }
+                        if ($loanAssetCode === '') {
+                            foreach ($ctx['fields'] as $fk => $fv) {
+                                $fkStr = (string) $fk;
+                                $fvStr = trim((string) $fv);
+                                if ($fvStr !== '' && strpos($fkStr, '资产') !== false) {
+                                    $loanAssetCode = $fvStr;
+                                    break;
+                                }
                             }
                         }
+                        $assetLoanMeta = array('deadline' => $deadlineVal, 'assetCode' => $loanAssetCode);
+                    } else {
+                        $permTypeVal = '';
+                        if ($permTypeFieldName !== '' && isset($ctx['fields'][$permTypeFieldName])) {
+                            $permTypeVal = trim((string) $ctx['fields'][$permTypeFieldName]);
+                        }
+                        if ($permTypeVal === '') {
+                            foreach ($tplFields as $tf) {
+                                if (!is_array($tf)) {
+                                    continue;
+                                }
+                                $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
+                                $tfType = isset($tf['type']) ? trim((string) $tf['type']) : '';
+                                if ($tfName !== '' && strpos($tfName, '权限') !== false && in_array($tfType, array('单选', '多选', '单行文本', '多行文本'), true)
+                                    && isset($ctx['fields'][$tfName]) && trim((string) $ctx['fields'][$tfName]) !== '') {
+                                    $permTypeVal = trim((string) $ctx['fields'][$tfName]);
+                                    break;
+                                }
+                            }
+                        }
+                        if ($permTypeVal === '') {
+                            $permTypeVal = $type !== '' ? $type : $templateName;
+                        }
+                        $permissionMeta = array('permissionType' => $permTypeVal, 'deadline' => $deadlineVal);
                     }
-                    if ($permTypeVal === '') {
-                        $permTypeVal = $type !== '' ? $type : $templateName;
-                    }
-                    $permissionMeta = array('permissionType' => $permTypeVal, 'deadline' => $deadlineVal);
                 }
             }
         }
@@ -3071,6 +3166,9 @@ class Store
             );
             if (is_array($permissionMeta)) {
                 $formData['_permission'] = $permissionMeta;
+            }
+            if (is_array($assetLoanMeta)) {
+                $formData['_asset_loan'] = $assetLoanMeta;
             }
             if ($runtime !== null) {
                 // 按模板节点图生成流程步骤、当前节点与票单展示

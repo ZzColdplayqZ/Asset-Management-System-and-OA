@@ -282,6 +282,7 @@ try {
                 'ok' => true,
                 'approvals' => $store->fetchRequests(true, $pollMember),
                 'permissions' => $store->fetchPermissionRecords(),
+                'assetLoans' => $store->fetchAssetLoanRecords(),
                 'serverTime' => date('Y-m-d H:i:s'),
             ));
             break;

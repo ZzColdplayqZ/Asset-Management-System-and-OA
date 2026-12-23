@@ -189,6 +189,21 @@ CREATE TABLE `oa_cc_receipts` (
   KEY `idx_cc_recipient` (`recipient`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------- 资产借用记录（截止时间字段选择存入资产借用，审批通过后自动生成） ----------
+DROP TABLE IF EXISTS `asset_loan_records`;
+CREATE TABLE `asset_loan_records` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `request_id` VARCHAR(64) NOT NULL COMMENT '来源审批单编号',
+  `name` VARCHAR(100) NOT NULL DEFAULT '',
+  `org` VARCHAR(120) NOT NULL DEFAULT '',
+  `asset_code` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '资产编号（多个用、分隔）',
+  `start_time` VARCHAR(32) NOT NULL DEFAULT '' COMMENT '开始时间（精确到秒）',
+  `deadline` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '截止时间（精确到秒）或 长期',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_asset_loan_record_request` (`request_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------- 权限管理记录（审批通过后由含「截止时间」字段的审批流自动生成） ----------
 DROP TABLE IF EXISTS `permission_records`;
 CREATE TABLE `permission_records` (
