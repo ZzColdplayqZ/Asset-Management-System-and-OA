@@ -397,6 +397,8 @@ class Store
         } catch (Exception $e) {
             // oa_cc_receipts 尚未创建时忽略
         }
+        // 自愈：运行时流程里已解析出抄送人但接收记录缺失时（历史审批单/记录丢失），按运行时节点补齐
+        $this->ensureCcReceiptsFromRuntime($rows, $ccReceipts);
         if (!$visibleInApprovals && $sessionName !== '' && !$isSuperAdmin) {
             // 员工端只展示：本人提交的 OA 单 + 抄送给本人的 OA 单
             $rows = array_values(array_filter($rows, function ($r) use ($sessionName, $sessionUid, $ccReceipts) {
@@ -619,6 +621,62 @@ class Store
             }
         }
         return $out;
+    }
+
+    /**
+     * 按请求运行时流程中的抄送节点补齐缺失的抄送接收记录。
+     * 兼容：抄送功能上线前/接收记录缺失但流程已解析出抄送人的审批单；补写记录不覆盖已有已读与意见状态。
+     */
+    private function ensureCcReceiptsFromRuntime($rows, &$ccReceipts)
+    {
+        $missing = array();
+        foreach ($rows as $r) {
+            $rid = isset($r['id']) ? (string) $r['id'] : '';
+            if ($rid === '') {
+                continue;
+            }
+            $fd = ams_jdecode(isset($r['form_data_json']) ? $r['form_data_json'] : '', array());
+            if (!is_array($fd) || !isset($fd['_runtime']['steps']) || !is_array($fd['_runtime']['steps'])) {
+                continue;
+            }
+            $submitted = isset($r['submitted_at']) ? trim((string) $r['submitted_at']) : '';
+            $ts = $submitted !== '' ? strtotime($submitted) : false;
+            if ($ts === false) {
+                $ts = time();
+            }
+            $createdAt = date('Y-m-d H:i:s', $ts);
+            $expireAt = date('Y-m-d H:i:s', $ts + 86400);
+            foreach ($fd['_runtime']['steps'] as $rtStep) {
+                if (!is_array($rtStep) || !isset($rtStep['type']) || $rtStep['type'] !== 'cc') {
+                    continue;
+                }
+                $recipients = isset($rtStep['recipients']) && is_array($rtStep['recipients']) ? $rtStep['recipients'] : array();
+                $stepId = isset($rtStep['id']) ? (string) $rtStep['id'] : '';
+                foreach ($recipients as $recipient) {
+                    $recipient = trim((string) $recipient);
+                    if ($recipient === '' || isset($ccReceipts[$rid][$recipient])) {
+                        continue;
+                    }
+                    $missing[] = array($rid, $recipient, $stepId, $createdAt, $expireAt);
+                    $ccReceipts[$rid][$recipient] = array(
+                        'request_id' => $rid, 'recipient' => $recipient, 'step_id' => $stepId,
+                        'created_at' => $createdAt, 'expire_at' => $expireAt,
+                        'read_at' => null, 'comment' => null, 'commented_at' => null,
+                    );
+                }
+            }
+        }
+        if (count($missing) === 0) {
+            return;
+        }
+        try {
+            $ins = $this->pdo->prepare('INSERT IGNORE INTO oa_cc_receipts (request_id, recipient, step_id, created_at, expire_at) VALUES (?, ?, ?, ?, ?)');
+            foreach ($missing as $m) {
+                $ins->execute($m);
+            }
+        } catch (Exception $e) {
+            // 表尚未创建或无写入权限：仅本次请求内按已解析抄送人生效
+        }
     }
 
     public function fetchPermissionRecords()

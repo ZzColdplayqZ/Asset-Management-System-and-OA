@@ -2496,6 +2496,7 @@
         return;
       }
       showToast('正在提交「' + type + '」申请…');
+      ticketsPollBusy = true;
       const uploads = files.reduce((chain, file) => chain.then((list) =>
         window.AMS.uploadFile(file).then((info) => list.concat([info])).catch((err) => {
           throw new Error('附件「' + file.name + '」上传失败：' + (err && err.message ? err.message : '请重试'));
@@ -2523,6 +2524,9 @@
         showToast('已提交「' + type + '」申请 · 单号 ' + ticket.id);
       })).catch((err) => {
         showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'));
+      }).then(() => {
+        ticketsPollBusy = false;
+        refreshEmployeeState();
       });
     });
 
@@ -2575,7 +2579,10 @@
       }
     }
     let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
-    const assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
+    let assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
+    let ticketsPollBusy = false;
+    let ticketsPollInflight = false;
+    let ticketsPollTimer = null;
     const esc = (value) => String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
@@ -2592,20 +2599,40 @@
 
     const ticketCcOnly = (t) => !!(t && (t.ccOnly || (t.cc && t.cc.only)));
     const ticketCcRead = (t) => !!(t && (t.ccRead || (t.cc && t.cc.read)));
+    const ticketCcCancelled = (t) => {
+      const tk = (t && t.ticket) || {};
+      return ((t && t.status === 'processed' && String(t.result || '') === '已撤销') || tk.pill === '已撤销');
+    };
     const ticketEffectiveStatus = (t) => {
       if (!t) return 'ended';
-      if (ticketCcOnly(t) && ticketCcRead(t)) return 'ended';
+      if (ticketCcOnly(t)) {
+        // 非申请人收到的抄送：未已读且申请未撤销时始终处于「进行中」，已读或撤销后归入「已结束」
+        if (ticketCcCancelled(t)) return 'ended';
+        return ticketCcRead(t) ? 'ended' : 'active';
+      }
       const tk = t.ticket || {};
       return tk.ticketStatus === 'ended' ? 'ended' : 'active';
     };
     const ticketEffectiveData = (t) => {
       const tk = Object.assign({}, t.ticket || {});
-      if (ticketCcOnly(t) && ticketCcRead(t) && tk.ticketStatus !== 'ended') {
-        tk.ticketStatus = 'ended';
-        tk.pill = '已读';
-        tk.pillClass = 'pill-ok';
-        tk.updatedText = '已读';
-        tk.progress = { plain: '抄送 · 已读并归档' };
+      if (ticketCcOnly(t)) {
+        if (ticketCcCancelled(t)) {
+          tk.ticketStatus = 'ended';
+          if (!tk.pill) tk.pill = '已撤销';
+        } else if (!ticketCcRead(t)) {
+          tk.ticketStatus = 'active';
+          if (!tk.pill || tk.pill === '已读' || tk.pill === '已完成') tk.pill = '已抄送';
+          if (tk.pill === '已抄送') tk.pillClass = 'pill-accent';
+          if (!tk.progress || !tk.progress.plain || tk.progress.plain.indexOf('抄送') < 0) {
+            tk.progress = { plain: '抄送 · 待查阅（点击「已读」后归入已结束）' };
+          }
+        } else if (tk.ticketStatus !== 'ended') {
+          tk.ticketStatus = 'ended';
+          tk.pill = '已读';
+          tk.pillClass = 'pill-ok';
+          tk.updatedText = '已读';
+          tk.progress = { plain: '抄送 · 已读并归档' };
+        }
       }
       return tk;
     };
@@ -2719,8 +2746,12 @@
         showToast('已标记已读，抄送已归入「已结束」');
       };
       if (window.AMS && window.AMS.enabled) {
+        ticketsPollBusy = true;
         window.AMS.post('requests.cc_read', { id: id }).then((res) => applyRead(res.ticket || null)).catch((err) => {
           showToast('操作失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        }).then(() => {
+          ticketsPollBusy = false;
+          refreshEmployeeState();
         });
         return;
       }
@@ -2751,12 +2782,60 @@
         showToast('已撤销申请，记录已保留在审批日志');
       };
       if (window.AMS && window.AMS.enabled) {
+        ticketsPollBusy = true;
         window.AMS.post('requests.cancel', { id: id }).then((res) => applyCancel(res.ticket || null)).catch((err) => {
           showToast('撤销失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        }).then(() => {
+          ticketsPollBusy = false;
+          refreshEmployeeState();
         });
         return;
       }
       applyCancel(null);
+    };
+    /* ---------- 员工端实时刷新：保持打开的页面自动同步新抄送与审批进度 ---------- */
+    const knownCcIds = new Set((ticketsData || []).filter((t) => ticketCcOnly(t)).map((t) => t.id));
+    const refreshEmployeeState = () => {
+      if (!(window.AMS && window.AMS.enabled) || typeof fetch !== 'function') return Promise.resolve();
+      if (ticketsPollInflight || ticketsPollBusy || document.visibilityState === 'hidden') return Promise.resolve();
+      ticketsPollInflight = true;
+      return fetch('../backend/index.php?action=state&view=employee', { cache: 'no-store', credentials: 'same-origin' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          ticketsPollInflight = false;
+          if (!data || !data.ok) return;
+          if (data.authRequired && !data.session) {
+            window.location.replace('login.html?next=' + encodeURIComponent('/prototype/index.html'));
+            return;
+          }
+          if (Array.isArray(data.employeeTemplates)) {
+            try { applyApprovalTemplates(data.employeeTemplates); } catch (e) {}
+          }
+          if (Array.isArray(data.assets)) {
+            const nextAssets = JSON.stringify(data.assets);
+            if (nextAssets !== JSON.stringify(assetsData)) {
+              assetsData = data.assets;
+              renderDevices();
+            }
+          }
+          if (Array.isArray(data.tickets) && !ticketsPollBusy) {
+            const fresh = data.tickets;
+            const nextJson = JSON.stringify(fresh);
+            if (nextJson !== JSON.stringify(ticketsData)) {
+              const prevIds = new Set((ticketsData || []).map((t) => t.id));
+              const newCc = fresh.filter((t) => ticketCcOnly(t) && !ticketCcRead(t) && !knownCcIds.has(t.id) && !prevIds.has(t.id));
+              fresh.forEach((t) => { if (ticketCcOnly(t)) knownCcIds.add(t.id); });
+              ticketsData = fresh;
+              if (newCc.length) {
+                showToast('收到新的抄送审批单：' + (newCc[0].title || newCc[0].id) + (newCc.length > 1 ? ' 等 ' + newCc.length + ' 条' : ''));
+                applyTicketFilter('active');
+              } else {
+                applyTicketFilter(ticketFilter);
+              }
+            }
+          }
+        })
+        .catch(() => { ticketsPollInflight = false; });
     };
     const ticketCancelDialog = document.getElementById('ticket-cancel-dialog');
     const ticketCancelText = document.getElementById('ticket-cancel-text');
@@ -2874,9 +2953,15 @@
     if (assetsData) {
       renderDevices();
     }
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') refreshApprovalTemplates();
-    });
+    /* 员工端保持打开时定时同步：新抄送单自动出现在「进行中」，审批进度实时更新 */
+    if (window.AMS && window.AMS.enabled) {
+      ticketsPollTimer = setInterval(refreshEmployeeState, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshEmployeeState();
+      });
+      window.addEventListener('focus', refreshEmployeeState);
+      window.addEventListener('pageshow', (event) => { if (event.persisted) refreshEmployeeState(); });
+    }
   })();
   </script>
 </body>
