@@ -1008,10 +1008,25 @@ class Store
                             }
                         }
                     }
+                    $branchFields = array();
+                    if (isset($b['fields']) && is_array($b['fields'])) {
+                        foreach ($b['fields'] as $bf) {
+                            $bf = trim((string) $bf);
+                            if ($bf !== '' && !in_array($bf, $branchFields, true)) {
+                                $branchFields[] = $bf;
+                            }
+                        }
+                    }
+                    $legacyField = isset($b['field']) ? trim((string) $b['field']) : '';
+                    if (count($branchFields) === 0 && $legacyField !== '') {
+                        $branchFields[] = $legacyField;
+                    }
                     $branches[] = array(
                         'id' => isset($b['id']) && $b['id'] !== '' ? (string) $b['id'] : ($id . '-b' . ($bi + 1)),
                         'label' => isset($b['label']) ? (string) $b['label'] : '',
-                        'field' => isset($b['field']) ? (string) $b['field'] : '',
+                        'field' => count($branchFields) > 0 ? $branchFields[0] : $legacyField,
+                        'fields' => $branchFields,
+                        'logic' => (isset($b['logic']) && $b['logic'] === 'all') ? 'all' : 'any',
                         'op' => isset($b['op']) ? (string) $b['op'] : 'eq',
                         'value' => isset($b['value']) ? (string) $b['value'] : '',
                         'isDefault' => !empty($b['isDefault']),
@@ -1020,7 +1035,7 @@ class Store
                 }
             }
             if (count($branches) === 0) {
-                $branches[] = array('id' => $id . '-b1', 'label' => '其他情况', 'field' => '', 'op' => 'eq', 'value' => '', 'isDefault' => true, 'nodes' => array());
+                $branches[] = array('id' => $id . '-b1', 'label' => '其他情况', 'field' => '', 'fields' => array(), 'logic' => 'any', 'op' => 'eq', 'value' => '', 'isDefault' => true, 'nodes' => array());
             }
             return array('id' => $id, 'type' => 'condition', 'title' => isset($n['title']) ? (string) $n['title'] : '条件分支', 'branches' => $branches);
         }
@@ -1210,18 +1225,48 @@ class Store
         return array_map(function ($m) { return $m['name']; }, $deptMembers);
     }
 
-    /** 条件分支求值。 */
+    /** 条件分支求值：支持多选判断字段；多字段时任一字段满足（logic=all 时为全部字段满足）。 */
     public function evalFlowCondition($branch, $ctx)
     {
         if (!is_array($branch) || !empty($branch['isDefault'])) {
             return true;
         }
-        $field = isset($branch['field']) ? (string) $branch['field'] : '';
-        if ($field === '') {
+        $fieldList = array();
+        if (isset($branch['fields']) && is_array($branch['fields'])) {
+            foreach ($branch['fields'] as $bf) {
+                $bf = trim((string) $bf);
+                if ($bf !== '' && !in_array($bf, $fieldList, true)) {
+                    $fieldList[] = $bf;
+                }
+            }
+        }
+        $legacyField = isset($branch['field']) ? trim((string) $branch['field']) : '';
+        if (count($fieldList) === 0 && $legacyField !== '') {
+            $fieldList[] = $legacyField;
+        }
+        if (count($fieldList) === 0) {
             return false;
         }
         $op = isset($branch['op']) ? (string) $branch['op'] : 'eq';
         $value = isset($branch['value']) ? (string) $branch['value'] : '';
+        $logic = (isset($branch['logic']) && $branch['logic'] === 'all') ? 'all' : 'any';
+        foreach ($fieldList as $fk) {
+            $ok = $this->evalSingleFlowCondition($fk, $op, $value, $ctx);
+            if ($logic === 'any' && $ok) {
+                return true;
+            }
+            if ($logic === 'all' && !$ok) {
+                return false;
+            }
+        }
+        return $logic === 'all';
+    }
+
+    private function evalSingleFlowCondition($field, $op, $value, $ctx)
+    {
+        if ($field === '') {
+            return false;
+        }
         if (strpos($field, 'field:') === 0) {
             $fname = substr($field, 6);
             $fields = isset($ctx['fields']) && is_array($ctx['fields']) ? $ctx['fields'] : array();

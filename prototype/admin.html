@@ -1417,8 +1417,66 @@
     .fi-branch { border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); padding: 9px 10px; display: grid; gap: 8px; }
     .fi-branch-head { display: flex; align-items: center; gap: 8px; }
     .fi-branch-head .fi-branch-name { font-size: 12px; font-weight: 600; color: var(--ink); flex: 1 1 auto; min-width: 0; }
-    .fi-branch-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr); gap: 8px; align-items: end; }
+    .fi-branch-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .72fr) minmax(0, 1fr); gap: 8px; align-items: end; }
     .fi-branch-grid .select, .fi-branch-grid .input { height: 32px; font-size: 12px; }
+    .branch-field-picker { position: relative; min-width: 0; }
+    .branch-field-trigger {
+      width: 100%;
+      min-height: 32px;
+      height: 32px;
+      padding: 4px 26px 4px 9px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .branch-field-trigger:hover { border-color: var(--ink); }
+    .branch-field-trigger:disabled { opacity: .55; cursor: not-allowed; }
+    .branch-field-trigger:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .branch-field-trigger-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .branch-field-trigger-text.is-placeholder { color: var(--soft); }
+    .branch-field-trigger svg { position: absolute; right: 8px; top: 50%; width: 13px; height: 13px; transform: translateY(-50%); color: var(--soft); pointer-events: none; }
+    .branch-field-picker.is-open .branch-field-trigger svg { transform: translateY(-50%) rotate(180deg); }
+    .branch-field-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 4px);
+      z-index: 60;
+      width: 270px;
+      max-width: min(320px, calc(100vw - 40px));
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 5px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 9px;
+      background: var(--paper);
+      box-shadow: 0 10px 28px rgba(20, 23, 32, 0.18);
+      display: grid;
+      gap: 2px;
+    }
+    .branch-field-menu[hidden] { display: none; }
+    .branch-field-option {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--ink);
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .branch-field-option:hover { background: var(--surface-2); }
+    .branch-field-option input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; flex: none; cursor: pointer; }
+    .branch-field-option span { min-width: 0; overflow-wrap: anywhere; }
+    .branch-field-empty { padding: 7px 8px; font-size: 12px; color: var(--soft); }
     .fi-branch-default { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); white-space: nowrap; cursor: pointer; }
     .fi-branch-default input { accent-color: var(--accent); }
     .fi-empty { font-size: 12.5px; color: var(--soft); line-height: 1.6; }
@@ -2647,7 +2705,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.23</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.24</span>
       </div>
     </div>
   </header>
@@ -4766,16 +4824,26 @@
       const type = raw.type || 'approval';
       if (type === 'condition') {
         let branches = Array.isArray(raw.branches) ? raw.branches.filter((b) => b && typeof b === 'object') : [];
-        branches = branches.map((b) => ({
-          id: b.id || newFlowId('b'),
-          label: typeof b.label === 'string' ? b.label : '',
-          field: typeof b.field === 'string' ? b.field : '',
-          op: typeof b.op === 'string' ? b.op : 'eq',
-          value: b.value === undefined || b.value === null ? '' : String(b.value),
-          isDefault: !!b.isDefault,
-          nodes: Array.isArray(b.nodes) ? b.nodes.map(normalizeFlowNode).filter(Boolean) : []
-        }));
-        if (!branches.length) branches = [{ id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }];
+        branches = branches.map((b) => {
+          const fields = [];
+          if (Array.isArray(b.fields)) {
+            b.fields.forEach((f) => { const s = String(f || '').trim(); if (s && fields.indexOf(s) < 0) fields.push(s); });
+          }
+          const legacyField = typeof b.field === 'string' ? b.field : '';
+          if (!fields.length && legacyField) fields.push(legacyField);
+          return {
+            id: b.id || newFlowId('b'),
+            label: typeof b.label === 'string' ? b.label : '',
+            field: fields[0] || legacyField,
+            fields,
+            logic: b.logic === 'all' ? 'all' : 'any',
+            op: typeof b.op === 'string' ? b.op : 'eq',
+            value: b.value === undefined || b.value === null ? '' : String(b.value),
+            isDefault: !!b.isDefault,
+            nodes: Array.isArray(b.nodes) ? b.nodes.map(normalizeFlowNode).filter(Boolean) : []
+          };
+        });
+        if (!branches.length) branches = [{ id: newFlowId('b'), label: '其他情况', field: '', fields: [], logic: 'any', op: 'eq', value: '', isDefault: true, nodes: [] }];
         return { id: raw.id || newFlowId(), type: 'condition', title: raw.title || '条件分支', branches };
       }
       if (type === 'cc') {
@@ -4834,8 +4902,8 @@
             type: 'condition',
             title: item.title || '条件分支',
             branches: [
-              { id: newFlowId('b'), label: desc || '满足条件', field: '', op: 'eq', value: '', isDefault: false, nodes: [] },
-              { id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }
+              { id: newFlowId('b'), label: desc || '满足条件', field: '', fields: [], logic: 'any', op: 'eq', value: '', isDefault: false, nodes: [] },
+              { id: newFlowId('b'), label: '其他情况', field: '', fields: [], logic: 'any', op: 'eq', value: '', isDefault: true, nodes: [] }
             ]
           });
         } else if (item.type === 'cc') {
@@ -4861,8 +4929,8 @@
       condition: () => ({
         id: newFlowId(), type: 'condition', title: '条件分支',
         branches: [
-          { id: newFlowId('b'), label: '满足条件', field: 'subject', op: 'contains', value: '', isDefault: false, nodes: [] },
-          { id: newFlowId('b'), label: '其他情况', field: '', op: 'eq', value: '', isDefault: true, nodes: [] }
+          { id: newFlowId('b'), label: '满足条件', field: 'subject', fields: ['subject'], logic: 'any', op: 'contains', value: '', isDefault: false, nodes: [] },
+          { id: newFlowId('b'), label: '其他情况', field: '', fields: [], logic: 'any', op: 'eq', value: '', isDefault: true, nodes: [] }
         ]
       }),
       cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', recipients: '申请人、部门负责人' }),
@@ -4988,6 +5056,7 @@
     let designerTab = 'form';
     let newTplSeq = 0;
     let flowSelected = null; // { path: 'root' | 'root/0:1/2:0', index: number, id: string }
+    let branchFieldOpen = null; // { nodeId, bi } 当前展开的判断字段多选菜单
 
     oaNewFieldType.innerHTML = FIELD_TYPES.map((t) =>
       '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>'
@@ -5268,15 +5337,31 @@
       const node = chain ? chain[index] : null;
       flowSelected = node ? { path, index, id: node.id } : null;
     };
+    const flowFieldLabel = (key) => {
+      const k = String(key || '');
+      if (!k) return '';
+      const builtin = FLOW_FIELD_BUILTINS.find((x) => x.value === k);
+      if (builtin) return builtin.label;
+      if (k.indexOf('field:') === 0) return '表单字段：' + k.slice(6);
+      return FLOW_FIELD_LABEL_MAP[k] || k;
+    };
+    const branchFieldsOf = (br) => {
+      if (!br) return [];
+      if (Array.isArray(br.fields) && br.fields.length) return br.fields.map((x) => String(x)).filter(Boolean);
+      return br.field ? [String(br.field)] : [];
+    };
     const flowFieldOptionsFor = (tpl, current) => {
       const opts = FLOW_FIELD_BUILTINS.map((f) => ({ value: f.value, label: f.label }));
       (tpl.fields || []).forEach((f) => {
         if (f && f.name) opts.push({ value: 'field:' + f.name, label: '表单字段：' + f.name });
       });
-      if (current && !opts.some((o) => o.value === current)) {
-        const label = current.indexOf('field:') === 0 ? ('表单字段：' + current.slice(6)) : (FLOW_FIELD_LABEL_MAP[current] || current);
-        opts.push({ value: current, label: label });
-      }
+      const currentList = Array.isArray(current) ? current : (current ? [current] : []);
+      currentList.forEach((cur) => {
+        if (cur && !opts.some((o) => o.value === cur)) {
+          const label = cur.indexOf('field:') === 0 ? ('表单字段：' + cur.slice(6)) : (FLOW_FIELD_LABEL_MAP[cur] || cur);
+          opts.push({ value: cur, label: label });
+        }
+      });
       return opts;
     };
     const approverTypeOptionList = (current) => APPROVER_TYPE_OPTIONS.concat(APPROVER_TYPE_LEGACY.filter((o) => o.value === current));
@@ -5299,6 +5384,14 @@
       const f = (tpl.fields || []).find((x) => x && x.name === fieldKey.slice(6));
       return f && (f.type === '单选' || f.type === '多选') ? f : null;
     };
+    const flowOptionFieldForBranch = (tpl, br) => {
+      const list = branchFieldsOf(br);
+      for (let i = 0; i < list.length; i += 1) {
+        const f = flowOptionField(tpl, list[i]);
+        if (f) return f;
+      }
+      return null;
+    };
     const flowNodeSummary = (node) => {
       if (node.type === 'approval') {
         let who = approverTypeLabel(node.approverType);
@@ -5316,13 +5409,14 @@
     };
     const branchSummary = (br) => {
       if (br.isDefault) return '默认分支';
-      if (!br.field) return '未配置条件';
-      const f = FLOW_FIELD_BUILTINS.find((x) => x.value === br.field);
-      const fname = f ? f.label : (br.field.indexOf('field:') === 0 ? br.field.slice(6) : (FLOW_FIELD_LABEL_MAP[br.field] || br.field));
+      const fields = branchFieldsOf(br);
+      if (!fields.length) return '未配置条件';
+      const fname = fields.map(flowFieldLabel).join(' / ');
       const op = FLOW_OPS.find((x) => x.value === br.op);
       const opLabel = op ? op.label : br.op;
-      if (NO_VALUE_OPS.includes(br.op)) return fname + ' ' + opLabel;
-      return fname + ' ' + opLabel + ' ' + (br.value !== '' ? br.value : '?');
+      const logicPrefix = fields.length > 1 ? (br.logic === 'all' ? '（全部字段）' : '（任一字段）') : '';
+      if (NO_VALUE_OPS.includes(br.op)) return logicPrefix + fname + ' ' + opLabel;
+      return logicPrefix + fname + ' ' + opLabel + ' ' + (br.value !== '' ? br.value : '?');
     };
     const renderFlowChainHtml = (tpl, chain, path) => {
       const selection = getFlowSelection(tpl);
@@ -5437,10 +5531,11 @@
       } else if (node.type === 'condition') {
         const branches = node.branches || [];
         const branchHtml = branches.map((br, bi) => {
-          const fieldOpts = flowFieldOptionsFor(tpl, br.field);
+          const selectedFields = branchFieldsOf(br);
+          const fieldOpts = flowFieldOptionsFor(tpl, selectedFields);
           const op = br.op || 'eq';
           const noValue = NO_VALUE_OPS.includes(op);
-          const optField = flowOptionField(tpl, br.field);
+          const optField = flowOptionFieldForBranch(tpl, br);
           const disabledVal = br.isDefault || noValue;
           let valueHtml;
           if (optField) {
@@ -5453,6 +5548,14 @@
           } else {
             valueHtml = '<input class="input" type="text" data-fi-branch-prop="value" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.value || '') + '" placeholder="' + (noValue ? '无需填写' : '如 5000 或 门禁') + '"' + (disabledVal ? ' disabled' : '') + '>';
           }
+          const fieldOpen = !!(branchFieldOpen && branchFieldOpen.nodeId === node.id && branchFieldOpen.bi === bi);
+          const fieldSummary = selectedFields.length ? selectedFields.map(flowFieldLabel).join('、') : '请选择判断字段（可多选）';
+          const fieldOptionsHtml = fieldOpts.map((o) =>
+            '<label class="branch-field-option' + (selectedFields.indexOf(o.value) >= 0 ? ' is-selected' : '') + '">' +
+              '<input type="checkbox" data-fi-branch-field="' + bi + '" value="' + escapeHtml(o.value) + '"' + (selectedFields.indexOf(o.value) >= 0 ? ' checked' : '') + (br.isDefault ? ' disabled' : '') + '>' +
+              '<span>' + escapeHtml(o.label) + '</span>' +
+            '</label>'
+          ).join('');
           return '<div class="fi-branch" data-fi-branch="' + bi + '">' +
             '<div class="fi-branch-head">' +
               '<input class="input fi-branch-name" type="text" data-fi-branch-prop="label" data-fi-branch-index="' + bi + '" value="' + escapeHtml(br.label || '') + '" placeholder="分支名称（如 设备成本 > 5000）" aria-label="分支名称">' +
@@ -5460,10 +5563,17 @@
               '<button class="mini-icon-btn is-danger" type="button" data-fi-branch-del="' + bi + '" title="删除分支" aria-label="删除分支"' + (branches.length <= 1 ? ' disabled' : '') + '>✕</button>' +
             '</div>' +
             '<div class="fi-branch-grid">' +
-              '<div class="fi-field"><label>判断字段</label><select class="select" data-fi-branch-prop="field" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' disabled' : '') + '>' +
-                '<option value="">（请选择字段）</option>' +
-                fieldOpts.map((o) => '<option value="' + escapeHtml(o.value) + '"' + (o.value === br.field ? ' selected' : '') + '>' + escapeHtml(o.label) + '</option>').join('') +
-              '</select></div>' +
+              '<div class="fi-field"><label>判断字段（可多选）</label>' +
+                '<div class="branch-field-picker' + (fieldOpen ? ' is-open' : '') + '">' +
+                  '<button class="branch-field-trigger" type="button" data-fi-branch-field-toggle="' + bi + '" aria-expanded="' + fieldOpen + '" aria-label="选择判断字段（可多选）"' + (br.isDefault ? ' disabled' : '') + '>' +
+                    '<span class="branch-field-trigger-text' + (selectedFields.length ? '' : ' is-placeholder') + '">' + escapeHtml(fieldSummary) + '</span>' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+                  '</button>' +
+                  '<div class="branch-field-menu" data-fi-branch-field-menu="' + bi + '"' + (fieldOpen ? '' : ' hidden') + '>' +
+                    (fieldOptionsHtml || '<div class="branch-field-empty">暂无可选字段</div>') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
               '<div class="fi-field"><label>条件</label><select class="select" data-fi-branch-prop="op" data-fi-branch-index="' + bi + '"' + (br.isDefault ? ' disabled' : '') + '>' +
                 FLOW_OPS.map((o) => '<option value="' + o.value + '"' + (o.value === op ? ' selected' : '') + '>' + o.label + '</option>').join('') +
               '</select></div>' +
@@ -5473,7 +5583,7 @@
         }).join('');
         body = '<div class="fi-branches">' + branchHtml + '</div>' +
           '<button class="btn btn-sm" type="button" data-fi-add-branch>+ 添加分支</button>' +
-          '<p class="fi-hint" style="margin-top:8px;">条件分支按顺序判断：先匹配的普通分支生效，都不匹配时走默认分支；每个分支内的节点可点击流程图中「分支内添加节点」继续编排。</p>';
+          '<p class="fi-hint" style="margin-top:8px;">条件分支按顺序判断：先匹配的普通分支生效，都不匹配时走默认分支；判断字段可多选，选择多个字段时任一字段满足条件即命中本分支；每个分支内的节点可点击流程图中「分支内添加节点」继续编排。</p>';
       } else if (node.type === 'assetOp') {
         const statuses = assetStatusOptionsOf(tpl);
         const afields = assetFieldsOf(tpl);
@@ -5962,6 +6072,20 @@
         renderFlowCanvas(tpl);
         return;
       }
+      if (target.dataset.fiBranchField !== undefined) {
+        const bi = Number(target.dataset.fiBranchField);
+        const br = (node.branches || [])[bi];
+        if (!br) return;
+        const menu = target.closest('[data-fi-branch-field-menu]');
+        const picked = menu ? Array.from(menu.querySelectorAll('[data-fi-branch-field]:checked')).map((el) => el.value) : [];
+        br.fields = picked;
+        br.field = picked[0] || '';
+        if (!br.logic) br.logic = 'any';
+        const optField = flowOptionFieldForBranch(tpl, br);
+        if (optField && (optField.options || []).indexOf(br.value) < 0) br.value = '';
+        renderFlowDesigner(tpl);
+        return;
+      }
       if (target.dataset.fiProp === 'approverType') {
         node.approverType = target.value;
         if (node.approverType === 'deptAll' && !Array.isArray(node.departments)) node.departments = [];
@@ -5988,15 +6112,12 @@
           } else {
             br.isDefault = false;
           }
+          if (branchFieldOpen && branchFieldOpen.nodeId === node.id) branchFieldOpen = null;
           renderFlowDesigner(tpl);
           return;
         }
-        if (prop === 'field' || prop === 'op') {
+        if (prop === 'op' || prop === 'logic') {
           br[prop] = target.value;
-          if (prop === 'field') {
-            const optField = flowOptionField(tpl, br.field);
-            if (optField && (optField.options || []).indexOf(br.value) < 0) br.value = '';
-          }
           renderFlowDesigner(tpl);
           return;
         }
@@ -6021,6 +6142,14 @@
       }
       if (event.target.closest('#open-dept-picker')) {
         openDeptPicker(node);
+        return;
+      }
+      const fieldToggle = event.target.closest('[data-fi-branch-field-toggle]');
+      if (fieldToggle) {
+        const bi = Number(fieldToggle.dataset.fiBranchFieldToggle);
+        if (branchFieldOpen && branchFieldOpen.nodeId === node.id && branchFieldOpen.bi === bi) branchFieldOpen = null;
+        else branchFieldOpen = { nodeId: node.id, bi: bi };
+        renderFlowDesigner(tpl);
         return;
       }
       const modeBtn = event.target.closest('[data-fi-mode]');
@@ -6054,7 +6183,8 @@
       if (node.type === 'condition') {
         if (event.target.closest('[data-fi-add-branch]')) {
           if (!Array.isArray(node.branches)) node.branches = [];
-          node.branches.push({ id: newFlowId('b'), label: '分支 ' + (node.branches.length + 1), field: '', op: 'eq', value: '', isDefault: false, nodes: [] });
+          branchFieldOpen = null;
+          node.branches.push({ id: newFlowId('b'), label: '分支 ' + (node.branches.length + 1), field: '', fields: [], logic: 'any', op: 'eq', value: '', isDefault: false, nodes: [] });
           renderFlowDesigner(tpl);
           return;
         }
@@ -6062,11 +6192,28 @@
         if (delBranch) {
           const bi = Number(delBranch.dataset.fiBranchDel);
           if ((node.branches || []).length <= 1) return;
+          branchFieldOpen = null;
           node.branches.splice(bi, 1);
           renderFlowDesigner(tpl);
           updateTabCounts(tpl);
         }
       }
+    });
+
+    document.addEventListener('mousedown', (event) => {
+      if (!branchFieldOpen) return;
+      if (event.target && event.target.closest && event.target.closest('.branch-field-picker')) return;
+      branchFieldOpen = null;
+      document.querySelectorAll('[data-fi-branch-field-menu]').forEach((m) => { m.hidden = true; });
+      document.querySelectorAll('[data-fi-branch-field-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      document.querySelectorAll('.branch-field-picker.is-open').forEach((p) => p.classList.remove('is-open'));
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !branchFieldOpen) return;
+      branchFieldOpen = null;
+      document.querySelectorAll('[data-fi-branch-field-menu]').forEach((m) => { m.hidden = true; });
+      document.querySelectorAll('[data-fi-branch-field-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      document.querySelectorAll('.branch-field-picker.is-open').forEach((p) => p.classList.remove('is-open'));
     });
 
     document.querySelectorAll('[data-add-node]').forEach((btn) => {
