@@ -2536,7 +2536,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.17</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.18</span>
       </div>
     </div>
   </header>
@@ -2724,13 +2724,6 @@
 
         <!-- ================= 3. 我的审批 ================= -->
         <section class="panel" id="panel-approvals" data-panel-panel="approvals" aria-label="我的审批" hidden>
-          <div class="stats" aria-label="审批统计">
-            <div class="stat"><p class="stat-label">待我审批</p><p class="stat-value accent" id="stat-pending">3</p></div>
-            <div class="stat"><p class="stat-label">我已审批</p><p class="stat-value" id="stat-processed">2</p></div>
-            <div class="stat"><p class="stat-label">今日新增</p><p class="stat-value">1</p></div>
-            <div class="stat"><p class="stat-label">平均处理时长</p><p class="stat-value">4.2<span class="unit">小时</span></p></div>
-          </div>
-
           <div class="card">
             <div class="card-head">
               <div>
@@ -6138,8 +6131,6 @@
     const renderApprovalStats = () => {
       const pending = APPROVALS.filter((a) => a.status === 'pending').length;
       const processed = APPROVALS.filter((a) => a.status === 'processed').length;
-      document.getElementById('stat-pending').textContent = String(pending);
-      document.getElementById('stat-processed').textContent = String(processed);
       segCountPending.textContent = String(pending);
       segCountProcessed.textContent = String(processed);
       const badge = document.getElementById('side-badge-approvals');
