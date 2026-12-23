@@ -1892,8 +1892,12 @@
     /* 表格在卡片内部滚动（表头粘性保持可见） */
     .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     #panel-approvals .card { flex: 1 1 auto; }
-    #panel-permission .card { flex: 1 1 auto; }
-    .table-permission { min-width: 760px; }
+    #panel-permission .card, #panel-logs .card { flex: 1 1 auto; }
+    .table-permission-sheet { min-width: 760px; }
+    .table-approval-logs { min-width: 1180px; }
+    .sheet .th-label { padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+    .table-approval-logs td.log-history-td { white-space: normal; min-width: 280px; max-width: 460px; line-height: 1.55; color: var(--muted); }
+    .table-approval-logs td.log-history-td .log-line { display: block; }
     #approval-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
     .approvals-empty { flex: none; }
     .ledger-toolbar {
@@ -2682,6 +2686,13 @@
               <span class="side-meta" id="side-meta-permission">0 条</span>
             </button>
           </li>
+          <li>
+            <button class="side-btn" type="button" data-panel="logs" aria-current="false">
+              <span class="side-num">06</span>
+              <span class="side-label">审批日志</span>
+              <span class="side-meta" id="side-meta-logs">0 条</span>
+            </button>
+          </li>
         </ul>
       </nav>
       <div class="header-actions">
@@ -2705,7 +2716,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.24</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.25</span>
       </div>
     </div>
   </header>
@@ -2984,29 +2995,67 @@
 
         <!-- ================= 5. 权限管理 ================= -->
         <section class="panel" id="panel-permission" data-panel-panel="permission" aria-label="权限管理" hidden>
-          <div class="card">
+          <div class="card is-ledger">
             <div class="card-head">
               <div>
                 <h2>权限管理</h2>
               </div>
               <span class="card-meta" id="permission-count">共 0 条</span>
             </div>
-            <div class="table-scroll">
-              <table class="table-members table-permission">
-                <caption class="visually-hidden">权限管理记录，包含姓名、组织、权限类型、开始时间、截止时间</caption>
+            <div class="sheet-scroll" role="region" aria-label="权限管理表格（可横向滚动）" tabindex="0">
+              <table class="sheet table-permission-sheet">
+                <caption class="visually-hidden">权限管理记录表格，包含姓名、组织、权限类型、开始时间、截止时间</caption>
                 <thead>
                   <tr>
-                    <th scope="col">姓名</th>
-                    <th scope="col">组织</th>
-                    <th scope="col">权限类型</th>
-                    <th scope="col">开始时间</th>
-                    <th scope="col">截止时间</th>
+                    <th scope="col" class="sheet-th is-sticky"><div class="th-inner"><span class="col-letter" aria-hidden="true">A</span><span class="col-type" aria-hidden="true">人</span><span class="th-label">姓名</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">B</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">组织</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">C</span><span class="col-type" aria-hidden="true">选</span><span class="th-label">权限类型</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">D</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">开始时间</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">E</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">截止时间</span></div></th>
                   </tr>
                 </thead>
                 <tbody id="permission-tbody"></tbody>
               </table>
             </div>
-            <p class="table-empty" id="permission-empty" hidden>暂无权限记录。含「截止时间」字段的审批流通过后会自动生成记录。</p>
+            <div class="sheet-foot">
+              <span>含「截止时间」字段的审批流通过后自动生成权限记录</span>
+              <span id="permission-info">共 0 条 · 显示 5 列</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 6. 审批日志 ================= -->
+        <section class="panel" id="panel-logs" data-panel-panel="logs" aria-label="审批日志" hidden>
+          <div class="card is-ledger">
+            <div class="card-head">
+              <div>
+                <h2>审批日志</h2>
+              </div>
+              <span class="card-meta" id="approval-log-count">共 0 条</span>
+            </div>
+            <div class="sheet-scroll" role="region" aria-label="审批日志表格（可横向滚动）" tabindex="0">
+              <table class="sheet table-approval-logs">
+                <caption class="visually-hidden">审批日志表格，包含审批单号、类型、标题、申请人、组织、提交时间、审批结果、当前节点、审批记录</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="sheet-th is-sticky"><div class="th-inner"><span class="col-letter" aria-hidden="true">A</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">审批单号</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">B</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">类型</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">C</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">标题</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">D</span><span class="col-type" aria-hidden="true">人</span><span class="th-label">申请人</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">E</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">组织</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">F</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">提交时间</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">G</span><span class="col-type" aria-hidden="true">选</span><span class="th-label">审批结果</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">H</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">当前节点</span></div></th>
+                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">I</span><span class="col-type" aria-hidden="true">段</span><span class="th-label">审批记录</span></div></th>
+                  </tr>
+                </thead>
+                <tbody id="approval-log-tbody"></tbody>
+              </table>
+            </div>
+            <div class="sheet-foot">
+              <span>记录所有已处理（同意 / 驳回）的审批，实时更新</span>
+              <span id="approval-log-info">共 0 条 · 显示 9 列</span>
+            </div>
           </div>
         </section>
       </div>
@@ -3616,7 +3665,7 @@
     /* ---------- Panel switching ---------- */
     const sideButtons = Array.from(document.querySelectorAll('.side-btn[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.panel[data-panel-panel]'));
-    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'permission'];
+    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'permission', 'logs'];
     const activatePanel = (id) => {
       if (!PANEL_IDS.includes(id)) id = 'org';
       sideButtons.forEach((btn) => btn.setAttribute('aria-current', String(btn.dataset.panel === id)));
@@ -3627,6 +3676,7 @@
       // 组织管理实时跟随资产管理的归属团队与使用人
       if (id === 'org') renderOrgAll();
       if (id === 'permission' && typeof renderPermissionRecords === 'function') renderPermissionRecords();
+      if (id === 'logs' && typeof renderApprovalLogs === 'function') renderApprovalLogs();
     };
     sideButtons.forEach((btn) => {
       btn.addEventListener('click', () => activatePanel(btn.dataset.panel));
@@ -6442,25 +6492,69 @@
        ===================================================== */
     let PERMISSIONS = (__AMS_S && Array.isArray(__AMS_S.permissions)) ? __AMS_S.permissions.slice() : [];
     const permissionTbody = document.getElementById('permission-tbody');
-    const permissionEmpty = document.getElementById('permission-empty');
     const permissionCount = document.getElementById('permission-count');
+    const permissionInfo = document.getElementById('permission-info');
     const sideMetaPermission = document.getElementById('side-meta-permission');
     const renderPermissionRecords = () => {
       if (!permissionTbody) return;
       const list = Array.isArray(PERMISSIONS) ? PERMISSIONS : [];
-      permissionTbody.innerHTML = list.map((p) => {
-        const deadlineText = p.deadline === '长期' ? '长期（不限时）' : (p.deadline || '—');
-        return '<tr>' +
-          '<td class="cell-strong">' + escapeHtml(p.name || '—') + '</td>' +
-          '<td>' + escapeHtml(p.org || '—') + '</td>' +
-          '<td>' + escapeHtml(p.permissionType || '—') + '</td>' +
-          '<td class="cell-mono">' + escapeHtml(p.startTime || '—') + '</td>' +
-          '<td class="cell-mono">' + escapeHtml(deadlineText) + '</td>' +
-        '</tr>';
-      }).join('');
-      if (permissionEmpty) permissionEmpty.hidden = list.length !== 0;
+      permissionTbody.innerHTML = list.length
+        ? list.map((p) => {
+            const deadlineText = p.deadline === '长期' ? '长期（不限时）' : (p.deadline || '—');
+            return '<tr>' +
+              '<td class="is-sticky"><span class="cell-strong">' + escapeHtml(p.name || '—') + '</span></td>' +
+              '<td><span class="cell-wrap">' + escapeHtml(p.org || '—') + '</span></td>' +
+              '<td><span class="cell-wrap">' + escapeHtml(p.permissionType || '—') + '</span></td>' +
+              '<td class="cell-mono">' + escapeHtml(p.startTime || '—') + '</td>' +
+              '<td class="cell-mono">' + escapeHtml(deadlineText) + '</td>' +
+            '</tr>';
+          }).join('')
+        : '<tr class="sheet-empty-row"><td colspan="5"><strong>暂无权限记录</strong>含「截止时间」字段的审批流通过后会自动生成记录</td></tr>';
       if (permissionCount) permissionCount.textContent = '共 ' + list.length + ' 条';
+      if (permissionInfo) permissionInfo.textContent = '共 ' + list.length + ' 条 · 显示 5 列';
       if (sideMetaPermission) sideMetaPermission.textContent = list.length + ' 条';
+    };
+
+    /* =====================================================
+       6. 审批日志（所有已处理审批按字段展示）
+       ===================================================== */
+    const approvalLogTbody = document.getElementById('approval-log-tbody');
+    const approvalLogCount = document.getElementById('approval-log-count');
+    const approvalLogInfo = document.getElementById('approval-log-info');
+    const sideMetaLogs = document.getElementById('side-meta-logs');
+    const renderApprovalLogs = () => {
+      if (!approvalLogTbody) return;
+      const list = (Array.isArray(APPROVALS) ? APPROVALS : [])
+        .filter((ap) => ap && ap.status === 'processed')
+        .slice()
+        .sort((a, b) => {
+          const ta = (Array.isArray(a.history) && a.history.length) ? String(a.history[a.history.length - 1][0] || '') : String(a.submitted || '');
+          const tb = (Array.isArray(b.history) && b.history.length) ? String(b.history[b.history.length - 1][0] || '') : String(b.submitted || '');
+          return tb.localeCompare(ta);
+        });
+      approvalLogTbody.innerHTML = list.length
+        ? list.map((ap) => {
+            const historyLines = (Array.isArray(ap.history) ? ap.history : []).map((h) =>
+              '<span class="log-line">' + escapeHtml(String(h[0] || '')) + ' ' + escapeHtml(String(h[1] || '')) + '：' + escapeHtml(String(h[2] || '')) + '</span>'
+            ).join('');
+            const resultText = ap.result || '已同意';
+            const resultClass = resultText === '已驳回' ? 'pill pill-dashed' : (resultText === '已同意' ? 'pill pill-ok' : 'pill');
+            return '<tr>' +
+              '<td class="is-sticky cell-mono">' + escapeHtml(ap.id || '—') + '</td>' +
+              '<td>' + escapeHtml(ap.type || '—') + '</td>' +
+              '<td><span class="cell-strong">' + escapeHtml(ap.title || '—') + '</span></td>' +
+              '<td>' + escapeHtml(ap.applicant || '—') + '</td>' +
+              '<td>' + escapeHtml(ap.dept || '—') + '</td>' +
+              '<td class="cell-mono">' + escapeHtml(ap.submitted || '—') + '</td>' +
+              '<td><span class="' + resultClass + '">' + escapeHtml(resultText) + '</span></td>' +
+              '<td>' + escapeHtml(ap.node || '归档完成') + '</td>' +
+              '<td class="log-history-td">' + (historyLines || '<span class="cell-muted">—</span>') + '</td>' +
+            '</tr>';
+          }).join('')
+        : '<tr class="sheet-empty-row"><td colspan="9"><strong>暂无审批日志</strong>处理过的审批（同意 / 驳回）会显示在这里</td></tr>';
+      if (approvalLogCount) approvalLogCount.textContent = '共 ' + list.length + ' 条';
+      if (approvalLogInfo) approvalLogInfo.textContent = '共 ' + list.length + ' 条 · 显示 9 列';
+      if (sideMetaLogs) sideMetaLogs.textContent = list.length + ' 条';
     };
 
     const approvalListEl = document.getElementById('approval-list');
@@ -7020,6 +7114,7 @@
         approvalComments.delete(id);
         renderApprovalStats();
         renderApprovals();
+        renderApprovalLogs();
         const stillPending = ap.status === 'pending';
         showToast(stillPending
           ? '已记录你的审批意见（' + (ap.mode || '会签') + ' 进行中），等待其他审批人处理'
@@ -7166,6 +7261,7 @@
           if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
           renderApprovalStats();
           renderApprovals();
+          renderApprovalLogs();
           newPending.forEach((ap) => {
             const text = ap.applicant + ' 提交了「' + (ap.title || ap.type || '审批') + '」';
             showToast('新的审批：' + text);
@@ -10096,6 +10192,7 @@
     renderApprovalStats();
     renderApprovals();
     renderPermissionRecords();
+    renderApprovalLogs();
     initApprovalNotifyButton();
     startApprovalPolling();
     const personDatalist = document.getElementById('admin-person-list');
