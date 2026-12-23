@@ -2953,7 +2953,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.33</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.34</span>
       </div>
     </div>
   </header>
@@ -10293,15 +10293,38 @@
       else showToast('粘贴内容与现有值相同');
     };
 
+    const clipboardEventText = (event) => {
+      const cd = (event && (event.clipboardData || window.clipboardData)) || null;
+      if (!cd || typeof cd.getData !== 'function') return '';
+      try { return cd.getData('text/plain') || cd.getData('Text') || ''; } catch (e) { return ''; }
+    };
+    const isAssetsPanelActive = () => {
+      const activePanel = document.querySelector('.panel[data-panel-panel]:not([hidden])');
+      if (!activePanel || activePanel.dataset.panelPanel !== 'assets') return false;
+      const panel = document.getElementById('panel-assets');
+      return !!(panel && !panel.hidden);
+    };
+    /* 原生 paste 事件：直接从 event.clipboardData 取文本（HTTP 访问也可用，无需剪贴板权限） */
+    document.addEventListener('paste', (event) => {
+      if (!isAssetsPanelActive()) return;
+      if (isTypingTarget(event.target)) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (!adminAssets.cellSel) return;
+      const text = clipboardEventText(event);
+      if (!text) return;
+      event.preventDefault();
+      applyPastedRows(text);
+    });
     const pasteClipboardIntoSelection = () => {
       if (!adminAssets.cellSel) { showToast('请先点击选择一个起始单元格'); return; }
-      if (!(navigator.clipboard && navigator.clipboard.readText)) {
-        showToast('当前浏览器不支持读取剪贴板，请使用 Ctrl+V 或 Chrome / Edge');
+      // navigator.clipboard 仅在 HTTPS / localhost 安全上下文可用；HTTP 页面无法由脚本主动读取剪贴板
+      if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext !== false) {
+        navigator.clipboard.readText()
+          .then((text) => applyPastedRows(text))
+          .catch(() => showToast('无法读取剪贴板，请直接按 Ctrl+V 粘贴，或在浏览器中允许“剪贴板”权限后重试'));
         return;
       }
-      navigator.clipboard.readText()
-        .then((text) => applyPastedRows(text))
-        .catch(() => showToast('无法读取剪贴板，请在浏览器地址栏允许“剪贴板”权限后重试'));
+      showToast('当前为 HTTP 访问，浏览器不允许网页主动读取剪贴板，请直接按 Ctrl+V 粘贴到选中单元格');
     };
 
     /* Mouse selection (click, drag, shift+click, dblclick edit) */
@@ -10367,7 +10390,8 @@
       }
       if (ctrl && (e.key === 'v' || e.key === 'V')) {
         if (!adminAssets.cellSel) return;
-        e.preventDefault(); pasteClipboardIntoSelection(); return;
+        // 不阻止默认行为：交给原生 paste 事件读取 clipboardData，HTTP 访问同样可用
+        return;
       }
       if (!adminAssets.cellSel) {
         if (e.key.startsWith('Arrow')) { e.preventDefault(); moveCellFocus(e.key, false); }
