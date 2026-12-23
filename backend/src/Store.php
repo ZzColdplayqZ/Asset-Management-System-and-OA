@@ -1367,13 +1367,41 @@ class Store
         foreach ($steps as $i => $s) {
             $name = isset($s['title']) ? (string) $s['title'] : '节点';
             $state = isset($s['state']) ? (string) $s['state'] : 'pending';
+            $opinionText = '';
+            if (isset($s['opinions']) && is_array($s['opinions']) && count($s['opinions']) > 0) {
+                $parts = array();
+                foreach ($s['opinions'] as $op) {
+                    if (!is_array($op) || !isset($op['opinion'])) {
+                        continue;
+                    }
+                    $opText = trim((string) $op['opinion']);
+                    if ($opText === '') {
+                        continue;
+                    }
+                    $who = isset($op['actor']) ? trim((string) $op['actor']) : '';
+                    $res = isset($op['result']) ? trim((string) $op['result']) : '';
+                    $prefix = $who !== '' ? ($who . ($res !== '' ? '（' . $res . '）' : '')) : $res;
+                    $parts[] = ($prefix !== '' ? $prefix . '：' : '') . $opText;
+                }
+                $opinionText = implode('；', $parts);
+            } elseif (isset($s['opinion']) && trim((string) $s['opinion']) !== '') {
+                $opinionText = trim((string) $s['opinion']);
+            }
             if ($state === 'done') {
-                $ticketSteps[] = array('name' => $name, 'state' => 'done', 'time' => isset($s['time']) ? (string) $s['time'] : '');
+                $ticketStep = array('name' => $name, 'state' => 'done', 'time' => isset($s['time']) ? (string) $s['time'] : '');
+                if ($opinionText !== '') {
+                    $ticketStep['opinion'] = $opinionText;
+                }
+                $ticketSteps[] = $ticketStep;
             } elseif ($state === 'rejected') {
                 if ($rejectedNode === '') {
                     $rejectedNode = $name;
                 }
-                $ticketSteps[] = array('name' => $name . ' · 已驳回', 'state' => 'rejected', 'time' => isset($s['time']) ? (string) $s['time'] : $nowShort);
+                $ticketStep = array('name' => $name . ' · 已驳回', 'state' => 'rejected', 'time' => isset($s['time']) ? (string) $s['time'] : $nowShort);
+                if ($opinionText !== '') {
+                    $ticketStep['opinion'] = $opinionText;
+                }
+                $ticketSteps[] = $ticketStep;
             } elseif ($state === 'current') {
                 $posCurrent = count($ticketSteps);
                 $currentNode = $name;
@@ -1387,9 +1415,17 @@ class Store
                 } else {
                     $wait = count($currentApprovers) > 0 ? ('待 ' . implode('、', $currentApprovers) . ' 处理') : '待处理';
                 }
-                $ticketSteps[] = array('name' => $name, 'state' => 'current', 'time' => $wait, 'stateTag' => '进行中');
+                $ticketStep = array('name' => $name, 'state' => 'current', 'time' => $wait, 'stateTag' => '进行中');
+                if ($opinionText !== '') {
+                    $ticketStep['opinion'] = $opinionText;
+                }
+                $ticketSteps[] = $ticketStep;
             } else {
-                $ticketSteps[] = array('name' => $name, 'state' => 'todo', 'time' => '待处理');
+                $ticketStep = array('name' => $name, 'state' => 'todo', 'time' => '待处理');
+                if ($opinionText !== '') {
+                    $ticketStep['opinion'] = $opinionText;
+                }
+                $ticketSteps[] = $ticketStep;
             }
         }
         $total = count($ticketSteps) + 1;
@@ -1509,6 +1545,12 @@ class Store
             throw new ApiError('该审批单已处理');
         }
         $approve = ($action !== 'reject');
+        $comment = trim((string) $comment);
+        if (function_exists('mb_substr')) {
+            $comment = mb_substr($comment, 0, 500, 'UTF-8');
+        } else {
+            $comment = substr($comment, 0, 500);
+        }
         $now = date('Y-m-d H:i');
         $short = date('m-d H:i');
         $formData = ams_jdecode($row['form_data_json'], array());
@@ -1523,7 +1565,9 @@ class Store
             $pdo->beginTransaction();
             try {
                 $pdo->prepare('UPDATE oa_requests SET status = ?, result = ? WHERE id = ?')->execute(array('processed', $result, $id));
-                $logAction = $approve ? '审批同意' : ('审批驳回' . ($comment !== '' ? '：' . $comment : ''));
+                $logAction = $approve
+                    ? ('审批同意' . ($comment !== '' ? '，审批意见：' . $comment : ''))
+                    : ('审批驳回' . ($comment !== '' ? '：' . $comment : ''));
                 $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)')
                     ->execute(array($id, $now, $actor, $logAction, $this->nextLogOrder($id)));
                 $pdo->commit();
@@ -1552,17 +1596,22 @@ class Store
         $logAction = '';
         $assetUpdates = array();
         if (!$approve) {
+            $rejectComment = $comment !== '' ? $comment : '审批驳回，请修改后重提';
             $steps[$cur]['state'] = 'rejected';
             $steps[$cur]['time'] = $short;
             $steps[$cur]['rejectedBy'] = $actor;
+            if (!isset($steps[$cur]['opinions']) || !is_array($steps[$cur]['opinions'])) {
+                $steps[$cur]['opinions'] = array();
+            }
+            $steps[$cur]['opinions'][] = array('actor' => $actor, 'opinion' => $rejectComment, 'time' => $short, 'result' => '驳回');
             $runtime['steps'] = $steps;
             $runtime['current'] = $cur;
             $runtime['status'] = 'ended';
-            $runtime['rejectReason'] = $comment !== '' ? $comment : '审批驳回，请修改后重提';
+            $runtime['rejectReason'] = $rejectComment;
             $runtime['rejectedNode'] = $node;
             $status = 'processed';
             $result = '已驳回';
-            $logAction = '审批驳回' . ($comment !== '' ? '：' . $comment : '');
+            $logAction = '审批驳回：' . $rejectComment;
         } else {
             $type = isset($step['type']) ? $step['type'] : 'approval';
             $approvers = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
@@ -1688,6 +1737,15 @@ class Store
                     $done = true;
                     $logAction = '审批同意';
                 }
+            }
+            if ($comment !== '' && $logAction !== '') {
+                $logAction .= ($type === 'assetOp' ? '；审批意见：' : '，审批意见：') . $comment;
+            }
+            if ($comment !== '') {
+                if (!isset($steps[$cur]['opinions']) || !is_array($steps[$cur]['opinions'])) {
+                    $steps[$cur]['opinions'] = array();
+                }
+                $steps[$cur]['opinions'][] = array('actor' => $actor, 'opinion' => $comment, 'time' => $short, 'result' => '同意');
             }
             $steps[$cur]['approvedBy'] = $approvedBy;
             $runtime['steps'] = $steps;

@@ -2252,6 +2252,9 @@
     .history li { font-size: 12px; color: var(--muted); line-height: 1.5; }
     .history .hist-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); margin-right: 6px; }
     .history .hist-who { font-weight: 600; color: var(--ink); margin-right: 5px; }
+    .approval-comment { margin-top: 10px; display: grid; gap: 5px; }
+    .approval-comment-label { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .approval-comment-input { width: 100%; min-height: 58px; font-size: 12.5px; line-height: 1.55; resize: vertical; }
     .approvals-empty {
       padding: 34px 16px;
       text-align: center;
@@ -2571,7 +2574,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.19</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.20</span>
       </div>
     </div>
   </header>
@@ -6155,6 +6158,7 @@
     const segCountProcessed = document.getElementById('seg-count-processed');
     const approvalFilterBtns = Array.from(document.querySelectorAll('[data-approval-filter]'));
     const expandedApprovals = new Set();
+    const approvalComments = new Map();
     let approvalFilter = 'pending';
 
     const resultPill = (ap) => {
@@ -6366,6 +6370,12 @@
             (Array.isArray(ap.approvedBy) && ap.approvedBy.length && Array.isArray(ap.approvers) && ap.approvers.length > 1 ? ' · 已签 ' + ap.approvedBy.length + '/' + ap.approvers.length : '') +
             '</span>'
           : '';
+        const commentHtml = isPending
+          ? '<div class="approval-comment">' +
+              '<label class="approval-comment-label" for="ap-comment-' + escapeHtml(ap.id) + '">审批意见</label>' +
+              '<textarea class="textarea approval-comment-input" id="ap-comment-' + escapeHtml(ap.id) + '" data-approval-comment="' + escapeHtml(ap.id) + '" rows="2" maxlength="500" placeholder="填写审批意见（选填）">' + escapeHtml(approvalComments.get(ap.id) || '') + '</textarea>' +
+            '</div>'
+          : '';
         const detailRows = ap.detail.map((pair) => '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>').join('');
         const historyRows = ap.history.map((h) =>
           '<li><span class="hist-time">' + escapeHtml(h[0]) + '</span><span class="hist-who">' + escapeHtml(h[1]) + '</span>' + escapeHtml(h[2]) + '</li>'
@@ -6384,6 +6394,7 @@
           '</div>' +
           '<p class="approval-body">' + escapeHtml(ap.summary) + '</p>' +
           assetOpHtml +
+          commentHtml +
           actions +
           '<div class="approval-detail" id="ap-detail-' + escapeHtml(ap.id) + '"' + (isOpen ? '' : ' hidden') + '>' +
             '<dl>' + detailRows + '</dl>' +
@@ -6503,10 +6514,20 @@
           if (opt) addAssetToAssetOp(apId, opt.dataset.assetOpAddPick);
         });
       });
+      approvalListEl.querySelectorAll('[data-approval-comment]').forEach((el) => {
+        el.addEventListener('input', () => {
+          const id = el.dataset.approvalComment;
+          if (el.value) approvalComments.set(id, el.value);
+          else approvalComments.delete(id);
+        });
+      });
       approvalListEl.querySelectorAll('[data-approve]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const id = btn.dataset.approve;
           const ap = APPROVALS.find((a) => a.id === id);
+          const card = btn.closest('.approval');
+          const commentEl = card ? card.querySelector('[data-approval-comment]') : null;
+          const comment = commentEl ? commentEl.value.trim() : '';
           let assetOps = null;
           if (ap && ap.stepType === 'assetOp') {
             syncAssetOpDraft(ap);
@@ -6523,11 +6544,15 @@
               };
             });
           }
-          decideApproval(id, true, assetOps);
+          decideApproval(id, true, assetOps, comment);
         });
       });
       approvalListEl.querySelectorAll('[data-reject]').forEach((btn) => {
-        btn.addEventListener('click', () => decideApproval(btn.dataset.reject, false));
+        btn.addEventListener('click', () => {
+          const card = btn.closest('.approval');
+          const commentEl = card ? card.querySelector('[data-approval-comment]') : null;
+          decideApproval(btn.dataset.reject, false, null, commentEl ? commentEl.value.trim() : '');
+        });
       });
       approvalListEl.querySelectorAll('[data-forward]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -6537,9 +6562,10 @@
       });
     };
 
-    const decideApproval = (id, approved, assetOps) => {
+    const decideApproval = (id, approved, assetOps, comment) => {
       const ap = APPROVALS.find((a) => a.id === id);
       if (!ap || ap.status !== 'pending') return;
+      const commentText = String(comment || '').trim();
       const applyLocalResult = (resultApproval, assetUpdates) => {
         if (resultApproval) {
           ap.status = resultApproval.status || ap.status;
@@ -6555,7 +6581,10 @@
         } else {
           ap.status = 'processed';
           ap.result = approved ? '已同意' : '已驳回';
-          ap.history.push(['2026-12-15 10:30', '周子健', approved ? '审批同意' : '审批驳回：请补充说明后重提']);
+          const actionText = approved
+            ? ('审批同意' + (commentText ? '，审批意见：' + commentText : ''))
+            : ('审批驳回：' + (commentText || '请补充说明后重提'));
+          ap.history.push(['2026-12-15 10:30', '周子健', actionText]);
         }
         if (Array.isArray(assetUpdates) && assetUpdates.length) {
           const actor = (currentSession && currentSession.name) ? currentSession.name : '周子健';
@@ -6580,6 +6609,7 @@
           if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
         }
         expandedApprovals.delete(id);
+        approvalComments.delete(id);
         renderApprovalStats();
         renderApprovals();
         const stillPending = ap.status === 'pending';
@@ -6591,7 +6621,7 @@
         const payload = {
           id: id,
           action: approved ? 'approve' : 'reject',
-          comment: approved ? '' : '请补充说明后重提'
+          comment: approved ? commentText : (commentText || '请补充说明后重提')
         };
         if (Array.isArray(assetOps)) payload.assetOps = assetOps;
         window.AMS.post('requests.decide', payload).then((res) => {

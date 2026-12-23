@@ -656,6 +656,18 @@
     .step.is-current .step-state { color: var(--accent); }
     .step.is-rejected .step-name { color: var(--accent); }
     .step-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); line-height: 1.4; }
+    .step-opinion {
+      display: block;
+      padding: 5px 7px;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      background: var(--surface);
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .step-opinion strong { color: var(--ink); font-weight: 600; }
     .ticket-meta {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2413,10 +2425,12 @@
         const stepHtml = steps.map((s) => {
           const state = s.state || 'todo';
           const dot = state === 'done' ? TICKET_CHECK_SVG : (state === 'rejected' ? TICKET_CROSS_SVG : '');
+          const opinionHtml = s.opinion ? '<span class="step-opinion"><strong>审批意见：</strong>' + esc(s.opinion) + '</span>' : '';
           return '<li class="step is-' + esc(state) + '">' +
             '<span class="step-dot"' + (dot ? '' : ' aria-hidden="true"') + '>' + dot + '</span>' +
             '<span class="step-name">' + esc(s.name) + (s.stateTag ? ' <span class="step-state">' + esc(s.stateTag) + '</span>' : '') + '</span>' +
             '<span class="step-time">' + esc(s.time || '') + '</span>' +
+            opinionHtml +
           '</li>';
         }).join('');
         const metaHtml = meta.map((pair) => '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>').join('');
