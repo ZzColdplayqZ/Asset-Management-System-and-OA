@@ -2598,6 +2598,7 @@
     const TICKET_CHEVRON_SVG = '<svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
     const ticketCcOnly = (t) => !!(t && (t.ccOnly || (t.cc && t.cc.only)));
+    const ticketCcForMe = (t) => !!(t && (ticketCcOnly(t) || t.ccRead || t.ccReadAt || (t.cc && t.cc.recipient)));
     const ticketCcRead = (t) => !!(t && (t.ccRead || (t.cc && t.cc.read)));
     const ticketCcCancelled = (t) => {
       const tk = (t && t.ticket) || {};
@@ -2605,28 +2606,38 @@
     };
     const ticketEffectiveStatus = (t) => {
       if (!t) return 'ended';
-      if (ticketCcOnly(t)) {
-        // 非申请人收到的抄送：未已读且申请未撤销时始终处于「进行中」，已读或撤销后归入「已结束」
-        if (ticketCcCancelled(t)) return 'ended';
-        return ticketCcRead(t) ? 'ended' : 'active';
-      }
+      if (ticketCcCancelled(t)) return 'ended';
+      // 收到抄送且尚未点击「已读」：不论申请是否已办结、是否本人发起，都在员工端「进行中」显示
+      if (ticketCcForMe(t) && !ticketCcRead(t)) return 'active';
+      if (ticketCcOnly(t)) return 'ended';
       const tk = t.ticket || {};
       return tk.ticketStatus === 'ended' ? 'ended' : 'active';
     };
     const ticketEffectiveData = (t) => {
       const tk = Object.assign({}, t.ticket || {});
-      if (ticketCcOnly(t)) {
+      if (ticketCcForMe(t)) {
         if (ticketCcCancelled(t)) {
           tk.ticketStatus = 'ended';
           if (!tk.pill) tk.pill = '已撤销';
         } else if (!ticketCcRead(t)) {
-          tk.ticketStatus = 'active';
-          if (!tk.pill || tk.pill === '已读' || tk.pill === '已完成') tk.pill = '已抄送';
-          if (tk.pill === '已抄送') tk.pillClass = 'pill-accent';
-          if (!tk.progress || !tk.progress.plain || tk.progress.plain.indexOf('抄送') < 0) {
+          if (ticketCcOnly(t)) {
+            tk.ticketStatus = 'active';
+            if (!tk.pill || tk.pill === '已读' || tk.pill === '已完成') tk.pill = '已抄送';
+            if (tk.pill === '已抄送') tk.pillClass = 'pill-accent';
+            if (!tk.progress || !tk.progress.plain || tk.progress.plain.indexOf('抄送') < 0) {
+              tk.progress = { plain: '抄送 · 待查阅（点击「已读」后归入已结束）' };
+            }
+          } else if (tk.ticketStatus === 'ended') {
+            // 本人的申请已办结、但本人收到的抄送尚未查阅：以「已抄送 · 待查阅」保留在「进行中」
+            const createdAt = t.ccCreatedAt || (t.cc && t.cc.at) || '';
+            const createdShort = createdAt ? String(createdAt).slice(5, 16) : '';
+            tk.ticketStatus = 'active';
+            tk.pill = '已抄送';
+            tk.pillClass = 'pill-accent';
+            if (createdShort) tk.updatedText = '抄送于 ' + createdShort;
             tk.progress = { plain: '抄送 · 待查阅（点击「已读」后归入已结束）' };
           }
-        } else if (tk.ticketStatus !== 'ended') {
+        } else if (ticketCcOnly(t) && tk.ticketStatus !== 'ended') {
           tk.ticketStatus = 'ended';
           tk.pill = '已读';
           tk.pillClass = 'pill-ok';
@@ -2652,8 +2663,8 @@
         const panelId = 'ticket-panel-' + (idx + 1);
         const steps = Array.isArray(tk.steps) ? tk.steps : [];
         let meta = Array.isArray(tk.meta) ? tk.meta.slice() : [];
-        if (ticketCcOnly(t)) {
-          if (tk.ticketStatus === 'ended' && tk.pill === '已撤销') meta.push(['抄送状态', '流程已撤销']);
+        if (ticketCcForMe(t)) {
+          if (ticketCcCancelled(t)) meta.push(['抄送状态', '流程已撤销']);
           else if (ticketCcRead(t)) meta.push(['已读时间', t.ccReadAt || (t.cc && t.cc.readAt) || '已读']);
           else meta.push(['抄送状态', '待查阅']);
         }
@@ -2675,7 +2686,7 @@
         }).join('');
         const metaHtml = meta.map((pair) => '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>').join('');
         const rejectHtml = tk.rejectReason ? '<p class="ticket-reject-reason"><strong>驳回意见：</strong>' + esc(tk.rejectReason) + '</p>' : '';
-        const ccUnread = ticketCcOnly(t) && status === 'active' && !ticketCcRead(t);
+        const ccUnread = ticketCcForMe(t) && !ticketCcCancelled(t) && !ticketCcRead(t);
         const canCancel = ticketOwnedByCurrentUser(t) && status === 'active' && (t.status === 'pending' || !t.status);
         const progressActions = (ccUnread || canCancel)
           ? '<span class="ticket-actions">' +
@@ -2743,7 +2754,7 @@
         }
         expandedTickets.delete(id);
         applyTicketFilter(ticketFilter);
-        showToast('已标记已读，抄送已归入「已结束」');
+        showToast(ticketEffectiveStatus(t) === 'ended' ? '已标记已读，抄送已归入「已结束」' : '已标记已读，审批单仍在进行中');
       };
       if (window.AMS && window.AMS.enabled) {
         ticketsPollBusy = true;
@@ -2794,7 +2805,7 @@
       applyCancel(null);
     };
     /* ---------- 员工端实时刷新：保持打开的页面自动同步新抄送与审批进度 ---------- */
-    const knownCcIds = new Set((ticketsData || []).filter((t) => ticketCcOnly(t)).map((t) => t.id));
+    const knownCcIds = new Set((ticketsData || []).filter((t) => ticketCcForMe(t)).map((t) => t.id));
     const refreshEmployeeState = () => {
       if (!(window.AMS && window.AMS.enabled) || typeof fetch !== 'function') return Promise.resolve();
       if (ticketsPollInflight || ticketsPollBusy || document.visibilityState === 'hidden') return Promise.resolve();
@@ -2823,8 +2834,8 @@
             const nextJson = JSON.stringify(fresh);
             if (nextJson !== JSON.stringify(ticketsData)) {
               const prevIds = new Set((ticketsData || []).map((t) => t.id));
-              const newCc = fresh.filter((t) => ticketCcOnly(t) && !ticketCcRead(t) && !knownCcIds.has(t.id) && !prevIds.has(t.id));
-              fresh.forEach((t) => { if (ticketCcOnly(t)) knownCcIds.add(t.id); });
+              const newCc = fresh.filter((t) => ticketCcForMe(t) && !ticketCcRead(t) && !knownCcIds.has(t.id) && !prevIds.has(t.id));
+              fresh.forEach((t) => { if (ticketCcForMe(t)) knownCcIds.add(t.id); });
               ticketsData = fresh;
               if (newCc.length) {
                 showToast('收到新的抄送审批单：' + (newCc[0].title || newCc[0].id) + (newCc.length > 1 ? ' 等 ' + newCc.length + ' 条' : ''));

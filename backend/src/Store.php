@@ -584,15 +584,16 @@ class Store
                         'readAt' => $isRead ? (string) $ccRow['read_at'] : '',
                         'only' => !$isApplicant,
                     );
+                    // 抄送状态对申请人与非申请人都返回：申请人同时收到抄送时，员工端也要显示待查阅/已读
+                    $ticketOut['ccRead'] = $isRead;
+                    $ticketOut['ccReadAt'] = $isRead ? (string) $ccRow['read_at'] : '';
+                    $ticketOut['ccCreatedAt'] = isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '';
                     if (!$isApplicant) {
                         // 非申请人收到的抄送：员工端「进行中」持续显示，直到点击「已读」后归入「已结束」
                         if (!is_array($ticketValue)) {
                             $ticketValue = array();
                         }
                         $ticketOut['ccOnly'] = true;
-                        $ticketOut['ccRead'] = $isRead;
-                        $ticketOut['ccReadAt'] = $isRead ? (string) $ccRow['read_at'] : '';
-                        $ticketOut['ccCreatedAt'] = isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '';
                         if (isset($r['status']) && $r['status'] === 'processed' && isset($r['result']) && trim((string) $r['result']) === '已撤销') {
                             $ticketValue['ticketStatus'] = 'ended';
                             $ticketValue['pill'] = '已撤销';
@@ -3309,7 +3310,7 @@ class Store
             throw $e;
         }
 
-        foreach ($this->fetchRequests(false) as $row) {
+        foreach ($this->fetchRequests(false, $session) as $row) {
             if ($row['id'] === $requestId) {
                 return $row;
             }
