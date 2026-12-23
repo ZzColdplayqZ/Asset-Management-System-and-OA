@@ -533,6 +533,10 @@ class Store
                         $canAct = in_array($sessionName, $stepApprovers, true);
                     }
                     $ap['ccOnly'] = !$canAct;
+                    if ($r['status'] === 'processed' && isset($r['result']) && trim((string) $r['result']) === '已撤销') {
+                        // 审批单已撤销时不再作为待查阅抄送，直接按已处理（已撤销）展示
+                        $ap['ccOnly'] = false;
+                    }
                 }
                 $out[] = $ap;
             } else {
@@ -557,39 +561,43 @@ class Store
                 if ($ccRow) {
                     $isApplicant = (trim((string) $r['applicant_name']) === $sessionName)
                         || ($sessionUid !== '' && trim((string) $r['applicant_uid']) === $sessionUid);
-                    $expireTs = strtotime((string) $ccRow['expire_at']);
-                    $expired = $expireTs > 0 && $expireTs <= time();
+                    $isRead = !empty($ccRow['read_at']);
                     $ticketOut['cc'] = array(
                         'recipient' => $sessionName,
                         'at' => isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '',
-                        'expireAt' => isset($ccRow['expire_at']) ? (string) $ccRow['expire_at'] : '',
-                        'readAt' => !empty($ccRow['read_at']) ? (string) $ccRow['read_at'] : '',
-                        'expired' => $expired,
+                        'read' => $isRead,
+                        'readAt' => $isRead ? (string) $ccRow['read_at'] : '',
                         'only' => !$isApplicant,
                     );
                     if (!$isApplicant) {
-                        // 非申请人收到的抄送：员工端「进行中」显示 1 天后自动归入「已结束」
+                        // 非申请人收到的抄送：员工端「进行中」持续显示，直到点击「已读」后归入「已结束」
                         if (!is_array($ticketValue)) {
                             $ticketValue = array();
                         }
                         $ticketOut['ccOnly'] = true;
-                        $ticketOut['ccExpireAt'] = isset($ccRow['expire_at']) ? (string) $ccRow['expire_at'] : '';
+                        $ticketOut['ccRead'] = $isRead;
+                        $ticketOut['ccReadAt'] = $isRead ? (string) $ccRow['read_at'] : '';
                         $ticketOut['ccCreatedAt'] = isset($ccRow['created_at']) ? (string) $ccRow['created_at'] : '';
-                        if ($expired) {
+                        if (isset($r['status']) && $r['status'] === 'processed' && isset($r['result']) && trim((string) $r['result']) === '已撤销') {
                             $ticketValue['ticketStatus'] = 'ended';
-                            $ticketValue['pill'] = '已结束';
-                            $ticketValue['pillClass'] = 'pill-done';
-                            $ticketValue['updatedText'] = '抄送已结束';
-                            $ticketValue['progress'] = array('plain' => '抄送 · 1 天后已自动归档');
+                            $ticketValue['pill'] = '已撤销';
+                            $ticketValue['pillClass'] = 'pill-dashed';
+                            $ticketValue['updatedText'] = '申请已撤销';
+                            $ticketValue['progress'] = array('plain' => '申请已撤销 · 抄送结束');
+                        } elseif ($isRead) {
+                            $readShort = substr((string) $ccRow['read_at'], 5, 11);
+                            $ticketValue['ticketStatus'] = 'ended';
+                            $ticketValue['pill'] = '已读';
+                            $ticketValue['pillClass'] = 'pill-ok';
+                            $ticketValue['updatedText'] = '已读于 ' . $readShort;
+                            $ticketValue['progress'] = array('plain' => '抄送 · 已读并归档');
                         } else {
                             $ticketValue['ticketStatus'] = 'active';
                             $ticketValue['pill'] = '已抄送';
                             $ticketValue['pillClass'] = 'pill-accent';
                             $createdShort = isset($ccRow['created_at']) ? substr((string) $ccRow['created_at'], 5, 11) : '';
                             $ticketValue['updatedText'] = '抄送于 ' . $createdShort;
-                            $remain = max(0, $expireTs - time());
-                            $hours = max(1, (int) ceil($remain / 3600));
-                            $ticketValue['progress'] = array('plain' => '抄送 · 进行中保留 1 天（剩余约 ' . $hours . ' 小时）');
+                            $ticketValue['progress'] = array('plain' => '抄送 · 待查阅（点击「已读」后归入已结束）');
                         }
                         $ticketOut['ticket'] = $ticketValue;
                     }
@@ -2033,6 +2041,12 @@ class Store
                     $ticketStep['opinion'] = $opinionText;
                 }
                 $ticketSteps[] = $ticketStep;
+            } elseif ($state === 'cancelled') {
+                $ticketStep = array('name' => $name . ' · 已撤销', 'state' => 'rejected', 'time' => isset($s['time']) ? (string) $s['time'] : $nowShort);
+                if ($opinionText !== '') {
+                    $ticketStep['opinion'] = $opinionText;
+                }
+                $ticketSteps[] = $ticketStep;
             } elseif ($state === 'current') {
                 $posCurrent = count($ticketSteps);
                 $currentNode = $name;
@@ -2062,9 +2076,10 @@ class Store
         $total = count($ticketSteps) + 1;
         $isEnded = isset($runtime['status']) && $runtime['status'] === 'done';
         $isRejected = isset($runtime['status']) && $runtime['status'] === 'ended';
+        $isCancelled = isset($runtime['status']) && $runtime['status'] === 'cancelled';
         $modeLabel = self::flowModeLabel($currentMode);
         $meta = array(array('申请人', isset($ctx['applicantName']) ? (string) $ctx['applicantName'] : ''));
-        if (!$isEnded && !$isRejected) {
+        if (!$isEnded && !$isRejected && !$isCancelled) {
             $approverText = count($currentApprovers) > 0 ? (implode('、', $currentApprovers) . ' · ' . $modeLabel) : ($modeLabel !== '' ? $modeLabel : '—');
             $meta[] = array('审批人', $approverText);
         }
@@ -2077,6 +2092,10 @@ class Store
         }
         if ($isEnded) {
             $meta[] = array('完成时间', $nowShort);
+        }
+        if ($isCancelled) {
+            $cancelAt = isset($runtime['cancelledAt']) && $runtime['cancelledAt'] !== '' ? (string) $runtime['cancelledAt'] : $nowShort;
+            $meta[] = array('撤销时间', $cancelAt);
         }
         if ($isEnded) {
             $ticket = array(
@@ -2092,6 +2111,15 @@ class Store
                 'pill' => '已驳回', 'pillClass' => 'pill-dashed',
                 'progress' => array('prefix' => '当前节点：', 'node' => ($rejectedNode !== '' ? $rejectedNode : $currentNode) . ' · 已驳回', 'accent' => true, 'suffix' => ' · 可修改后重提'),
                 'steps' => $ticketSteps, 'meta' => $meta, 'rejectReason' => $reason,
+            );
+        } elseif ($isCancelled) {
+            $cancelAt = isset($runtime['cancelledAt']) && $runtime['cancelledAt'] !== '' ? (string) $runtime['cancelledAt'] : $nowShort;
+            $cancelShort = strlen($cancelAt) >= 16 ? substr($cancelAt, 5, 11) : $cancelAt;
+            $ticket = array(
+                'updatedText' => '撤销于 ' . $cancelShort, 'ticketStatus' => 'ended',
+                'pill' => '已撤销', 'pillClass' => 'pill-dashed',
+                'progress' => array('plain' => '申请已撤销 · 流程已终止'),
+                'steps' => $ticketSteps, 'meta' => $meta, 'rejectReason' => null,
             );
         } else {
             $ticket = array(
@@ -2651,7 +2679,116 @@ class Store
                 break;
             }
         }
-        return array('approval' => $approval);
+        $ticket = null;
+        foreach ($this->fetchRequests(false, $session) as $t) {
+            if ($t['id'] === $id) {
+                $ticket = $t;
+                break;
+            }
+        }
+        return array('approval' => $approval, 'ticket' => $ticket);
+    }
+
+    /** 员工撤销进行中的审批单：流程终止并置为已撤销，记录保留在审批历史与审批日志。 */
+    public function cancelRequest($id, $session = null)
+    {
+        $id = trim((string) $id);
+        if ($id === '') {
+            throw new ApiError('缺少审批单编号');
+        }
+        $actor = (is_array($session) && isset($session['name'])) ? trim((string) $session['name']) : '';
+        $uid = (is_array($session) && isset($session['uid'])) ? trim((string) $session['uid']) : '';
+        if ($actor === '' && $uid === '') {
+            throw new ApiError('未登录或会话已过期', 401);
+        }
+        $pdo = $this->pdo;
+        $stmt = $pdo->prepare('SELECT * FROM oa_requests WHERE id = ? LIMIT 1');
+        $stmt->execute(array($id));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('审批单不存在：' . $id, 404);
+        }
+        $isOwn = ($actor !== '' && trim((string) $row['applicant_name']) === $actor)
+            || ($uid !== '' && trim((string) $row['applicant_uid']) === $uid);
+        if (!$isOwn) {
+            throw new ApiError('只能撤销本人提交的审批单', 403);
+        }
+        if ($row['status'] !== 'pending') {
+            throw new ApiError('仅进行中的审批单可以撤销');
+        }
+        $now = date('Y-m-d H:i');
+        $short = date('m-d H:i');
+        $formData = ams_jdecode($row['form_data_json'], array());
+        if (!is_array($formData)) {
+            $formData = array();
+        }
+        $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
+        $oldTicket = ams_jdecode($row['ticket_json'], array());
+        $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
+        if (is_array($runtime)) {
+            $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
+            foreach ($steps as $i => $s) {
+                if (is_array($s) && isset($s['state']) && $s['state'] === 'current') {
+                    $steps[$i]['state'] = 'cancelled';
+                    $steps[$i]['time'] = $short;
+                    $steps[$i]['cancelledBy'] = $actor;
+                    break;
+                }
+            }
+            $runtime['steps'] = $steps;
+            $runtime['current'] = -1;
+            $runtime['status'] = 'cancelled';
+            $runtime['cancelledAt'] = $now;
+            $runtime['cancelledBy'] = $actor;
+            $formData['_runtime'] = $runtime;
+            $ctx = $this->contextFromRow($row, $formData);
+            $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $short, $attachments);
+        } else {
+            $ticket = is_array($oldTicket) ? $oldTicket : array();
+            if (isset($ticket['steps']) && is_array($ticket['steps'])) {
+                foreach ($ticket['steps'] as $i => $s) {
+                    if (is_array($s) && isset($s['state']) && $s['state'] === 'current') {
+                        $ticket['steps'][$i]['state'] = 'rejected';
+                        $ticket['steps'][$i]['name'] = (isset($s['name']) ? (string) $s['name'] : '') . ' · 已撤销';
+                        $ticket['steps'][$i]['time'] = $short;
+                        break;
+                    }
+                }
+            }
+            $ticket['ticketStatus'] = 'ended';
+            $ticket['pill'] = '已撤销';
+            $ticket['pillClass'] = 'pill-dashed';
+            $ticket['updatedText'] = '撤销于 ' . $short;
+            $ticket['progress'] = array('plain' => '申请已撤销 · 流程已终止');
+            $ticket['rejectReason'] = null;
+            $ticket['attachments'] = $attachments;
+        }
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, form_data_json = ?, ticket_json = ? WHERE id = ?')
+                ->execute(array('processed', '已撤销', '已撤销', ams_jencode($formData), ams_jencode($ticket), $id));
+            $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)')
+                ->execute(array($id, $now, $actor !== '' ? $actor : '申请人', '撤销申请（审批流程终止，记录保留）', $this->nextLogOrder($id)));
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        $approval = null;
+        foreach ($this->fetchRequests(true, $session) as $ap) {
+            if ($ap['id'] === $id) {
+                $approval = $ap;
+                break;
+            }
+        }
+        $ticketOut = null;
+        foreach ($this->fetchRequests(false, $session) as $t) {
+            if ($t['id'] === $id) {
+                $ticketOut = $t;
+                break;
+            }
+        }
+        return array('approval' => $approval, 'ticket' => $ticketOut);
     }
 
     /* ==================== 员工发起 OA 申请 ==================== */

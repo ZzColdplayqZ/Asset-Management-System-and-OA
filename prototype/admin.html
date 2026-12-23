@@ -2939,7 +2939,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.29</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.30</span>
       </div>
     </div>
   </header>
@@ -7409,7 +7409,7 @@
     const renderApprovalLogs = () => {
       if (!approvalLogTbody) return;
       const list = (Array.isArray(APPROVALS) ? APPROVALS : [])
-        .filter((ap) => ap && approvalDisplayStatus(ap) === 'processed')
+        .filter((ap) => ap && (ap.status === 'processed' || approvalDisplayStatus(ap) === 'processed'))
         .slice()
         .sort((a, b) => {
           const ta = (Array.isArray(a.history) && a.history.length) ? String(a.history[a.history.length - 1][0] || '') : String(a.submitted || '');
@@ -7421,8 +7421,10 @@
             const historyLines = (Array.isArray(ap.history) ? ap.history : []).map((h) =>
               '<span class="log-line">' + escapeHtml(String(h[0] || '')) + ' ' + escapeHtml(String(h[1] || '')) + '：' + escapeHtml(String(h[2] || '')) + '</span>'
             ).join('');
-            const resultText = (ap.ccOnly ? '已读' : (ap.result || '已同意'));
-            const resultClass = resultText === '已驳回' ? 'pill pill-dashed' : ((resultText === '已同意' || resultText === '已读') ? 'pill pill-ok' : 'pill');
+            const resultText = ap.status === 'processed'
+              ? (ap.result || (ap.ccOnly ? '已读' : '已同意'))
+              : (ap.ccOnly ? '已读' : (ap.result || '已同意'));
+            const resultClass = (resultText === '已驳回' || resultText === '已撤销') ? 'pill pill-dashed' : ((resultText === '已同意' || resultText === '已读') ? 'pill pill-ok' : 'pill');
             return '<tr>' +
               '<td class="is-sticky cell-mono">' + escapeHtml(ap.id || '—') + '</td>' +
               '<td>' + escapeHtml(ap.type || '—') + '</td>' +
@@ -7477,6 +7479,7 @@
         return ap.ccRead ? '<span class="pill pill-ok">已读</span>' : '<span class="pill pill-accent">抄送 · 待查阅</span>';
       }
       if (ap.status === 'pending') return '<span class="pill pill-accent">待审批</span>';
+      if (ap.result === '已撤销') return '<span class="pill pill-dashed">已撤销</span>';
       if (ap.result === '已驳回') return '<span class="pill pill-dashed">已驳回</span>';
       return '<span class="pill pill-ok">已同意</span>';
     };
@@ -8373,7 +8376,7 @@
           });
           progressList.forEach((ap) => {
             const statusText = approvalDisplayStatus(ap) === 'processed'
-              ? (ap.ccOnly ? '已读' : (ap.result === '已驳回' ? '已驳回' : '已通过'))
+              ? (ap.ccOnly ? '已读' : (ap.result === '已驳回' ? '已驳回' : (ap.result === '已撤销' ? '已撤销' : '已通过')))
               : ('当前节点：' + (ap.node || '—'));
             const text = (ap.applicant || '') + ' 的「' + (ap.title || ap.type || '审批') + '」' + statusText;
             showToast('审批进度更新：' + text);

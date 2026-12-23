@@ -180,7 +180,7 @@ CREATE TABLE `oa_cc_receipts` (
   `recipient` VARCHAR(100) NOT NULL COMMENT '抄送接收人姓名',
   `step_id` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '抄送节点 ID',
   `created_at` DATETIME NOT NULL COMMENT '抄送时间',
-  `expire_at` DATETIME NOT NULL COMMENT '员工端进行中截止时间（抄送时间 + 1 天）',
+  `expire_at` DATETIME NOT NULL COMMENT '历史兼容字段（抄送时间 + 1 天，不再用于自动归档）',
   `read_at` DATETIME NULL COMMENT '管理员端已读时间',
   `comment` TEXT NULL COMMENT '管理员端抄送审批意见',
   `commented_at` DATETIME NULL COMMENT '抄送意见发表时间',

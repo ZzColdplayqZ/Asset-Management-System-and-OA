@@ -318,6 +318,13 @@ try {
             ams_json_out(array('ok' => true) + $res);
             break;
 
+        case 'requests.cancel':
+            $cancelMember = ams_require_login($store);
+            $body = ams_read_json_body();
+            $res = $store->cancelRequest(isset($body['id']) ? (string) $body['id'] : '', $cancelMember);
+            ams_json_out(array('ok' => true) + $res);
+            break;
+
         case 'requests.decide':
             ams_require_login($store);
             $body = ams_read_json_body();

@@ -593,6 +593,42 @@
       gap: 6px 12px;
       padding-bottom: 12px;
     }
+    .ticket-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+    .ticket-act-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 28px;
+      padding: 4px 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+    .ticket-act-btn:hover { border-color: var(--ink); box-shadow: 0 2px 8px rgba(20, 23, 32, 0.08); }
+    .ticket-act-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .ticket-act-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .ticket-act-btn.is-primary:hover { background: var(--accent); border-color: var(--ink); color: var(--on-accent); }
+    .ticket-act-btn.is-danger { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: var(--accent-tint); }
+    .ticket-act-btn.is-danger:hover { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); }
+    .ticket-cancel-note {
+      padding: 11px 13px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface-2);
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.7;
+      margin-bottom: 4px;
+    }
+    .ticket-cancel-note strong { color: var(--ink); font-weight: 600; }
     .segbar { display: flex; gap: 3px; flex: 1 1 110px; max-width: 200px; min-width: 90px; }
     .seg { height: 5px; flex: 1; border-radius: 99px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
     .seg.is-done { background: var(--ink); }
@@ -1592,6 +1628,25 @@
     </form>
   </dialog>
 
+  <!-- 撤销进行中审批单确认对话框 -->
+  <dialog class="oa-dialog" id="ticket-cancel-dialog" aria-labelledby="ticket-cancel-title" closedby="any">
+    <div class="oa-form">
+      <div class="dialog-head">
+        <div>
+          <h2 id="ticket-cancel-title">撤销审批单</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-cancel aria-label="关闭撤销确认">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="ticket-cancel-note" id="ticket-cancel-text"></p>
+      <div class="dialog-foot">
+        <button class="btn" type="button" data-close-cancel>再想想</button>
+        <button class="btn btn-primary" type="button" id="ticket-cancel-confirm">确认撤销</button>
+      </div>
+    </div>
+  </dialog>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="api.js"></script>
@@ -2536,30 +2591,25 @@
     const TICKET_CHEVRON_SVG = '<svg class="ticket-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 
     const ticketCcOnly = (t) => !!(t && (t.ccOnly || (t.cc && t.cc.only)));
-    const ticketExpiredByCc = (t) => {
-      if (!ticketCcOnly(t)) return false;
-      const expRaw = t.ccExpireAt || (t.cc && t.cc.expireAt) || '';
-      if (!expRaw) return false;
-      const expMs = new Date(String(expRaw).replace(' ', 'T')).getTime();
-      return expMs > 0 && Date.now() >= expMs;
-    };
+    const ticketCcRead = (t) => !!(t && (t.ccRead || (t.cc && t.cc.read)));
     const ticketEffectiveStatus = (t) => {
       if (!t) return 'ended';
-      if (ticketExpiredByCc(t)) return 'ended';
+      if (ticketCcOnly(t) && ticketCcRead(t)) return 'ended';
       const tk = t.ticket || {};
       return tk.ticketStatus === 'ended' ? 'ended' : 'active';
     };
     const ticketEffectiveData = (t) => {
       const tk = Object.assign({}, t.ticket || {});
-      if (ticketExpiredByCc(t) && tk.ticketStatus !== 'ended') {
+      if (ticketCcOnly(t) && ticketCcRead(t) && tk.ticketStatus !== 'ended') {
         tk.ticketStatus = 'ended';
-        tk.pill = '已结束';
-        tk.pillClass = 'pill-done';
-        tk.updatedText = '抄送已结束';
-        tk.progress = { plain: '抄送 · 1 天后已自动归档' };
+        tk.pill = '已读';
+        tk.pillClass = 'pill-ok';
+        tk.updatedText = '已读';
+        tk.progress = { plain: '抄送 · 已读并归档' };
       }
       return tk;
     };
+    const ticketOwnedByCurrentUser = (t) => !!(t && !ticketCcOnly(t) && CURRENT_USER && String(t.applicant || '') === String(CURRENT_USER.name || ''));
     const renderTickets = () => {
       if (!ticketsData || !ticketListEl) return;
       const activeCount = ticketsData.filter((t) => ticketEffectiveStatus(t) === 'active').length;
@@ -2575,7 +2625,11 @@
         const panelId = 'ticket-panel-' + (idx + 1);
         const steps = Array.isArray(tk.steps) ? tk.steps : [];
         let meta = Array.isArray(tk.meta) ? tk.meta.slice() : [];
-        if (ticketCcOnly(t) && t.ccExpireAt) meta.push(['抄送有效期至', t.ccExpireAt]);
+        if (ticketCcOnly(t)) {
+          if (tk.ticketStatus === 'ended' && tk.pill === '已撤销') meta.push(['抄送状态', '流程已撤销']);
+          else if (ticketCcRead(t)) meta.push(['已读时间', t.ccReadAt || (t.cc && t.cc.readAt) || '已读']);
+          else meta.push(['抄送状态', '待查阅']);
+        }
         const progress = tk.progress || {};
         const progressText = progress.plain
           ? esc(progress.plain)
@@ -2594,6 +2648,14 @@
         }).join('');
         const metaHtml = meta.map((pair) => '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>').join('');
         const rejectHtml = tk.rejectReason ? '<p class="ticket-reject-reason"><strong>驳回意见：</strong>' + esc(tk.rejectReason) + '</p>' : '';
+        const ccUnread = ticketCcOnly(t) && status === 'active' && !ticketCcRead(t);
+        const canCancel = ticketOwnedByCurrentUser(t) && status === 'active' && (t.status === 'pending' || !t.status);
+        const progressActions = (ccUnread || canCancel)
+          ? '<span class="ticket-actions">' +
+              (ccUnread ? '<button class="ticket-act-btn is-primary" type="button" data-ticket-read="' + esc(t.id) + '">已读</button>' : '') +
+              (canCancel ? '<button class="ticket-act-btn is-danger" type="button" data-ticket-cancel="' + esc(t.id) + '">撤销申请</button>' : '') +
+            '</span>'
+          : '';
         return '<article class="ticket" data-status="' + status + '" data-ticket-id="' + esc(t.id) + '"' + (status === ticketFilter ? '' : ' hidden') + '>' +
           '<button class="ticket-head" type="button" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="' + panelId + '" data-ticket-toggle>' +
             '<span class="ticket-main">' +
@@ -2611,6 +2673,7 @@
           '<div class="ticket-progress">' +
             '<div class="segbar" aria-hidden="true">' + segbar + '</div>' +
             '<span class="ticket-node">' + progressText + '</span>' +
+            progressActions +
           '</div>' +
           '<div class="ticket-panel" id="' + panelId + '"' + (isOpen ? '' : ' hidden') + '>' +
             '<ol class="steps">' + stepHtml + '</ol>' +
@@ -2632,11 +2695,110 @@
         });
       }
     };
+    const markTicketRead = (id) => {
+      const applyRead = (updatedTicket) => {
+        const t = ticketsData ? ticketsData.find((x) => x.id === id) : null;
+        if (!t) return;
+        if (updatedTicket && updatedTicket.ticket) {
+          Object.keys(updatedTicket).forEach((k) => { t[k] = updatedTicket[k]; });
+        } else {
+          const nowText = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          t.ccRead = true;
+          t.ccReadAt = nowText;
+          if (t.cc) t.cc.read = true;
+          t.ticket = Object.assign({}, t.ticket || {}, {
+            ticketStatus: 'ended',
+            pill: '已读',
+            pillClass: 'pill-ok',
+            updatedText: '已读于 ' + nowText.slice(5, 16),
+            progress: { plain: '抄送 · 已读并归档' }
+          });
+        }
+        expandedTickets.delete(id);
+        applyTicketFilter(ticketFilter);
+        showToast('已标记已读，抄送已归入「已结束」');
+      };
+      if (window.AMS && window.AMS.enabled) {
+        window.AMS.post('requests.cc_read', { id: id }).then((res) => applyRead(res.ticket || null)).catch((err) => {
+          showToast('操作失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+        return;
+      }
+      applyRead(null);
+    };
+    const cancelTicketRequest = (id) => {
+      const applyCancel = (updatedTicket) => {
+        const idx = ticketsData ? ticketsData.findIndex((x) => x.id === id) : -1;
+        if (idx < 0) return;
+        const t = ticketsData[idx];
+        if (updatedTicket && updatedTicket.ticket) {
+          Object.keys(updatedTicket).forEach((k) => { t[k] = updatedTicket[k]; });
+        } else {
+          const nowText = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          t.status = 'processed';
+          t.result = '已撤销';
+          t.currentNode = '已撤销';
+          t.ticket = Object.assign({}, t.ticket || {}, {
+            ticketStatus: 'ended',
+            pill: '已撤销',
+            pillClass: 'pill-dashed',
+            updatedText: '撤销于 ' + nowText.slice(5, 16),
+            progress: { plain: '申请已撤销 · 流程已终止' }
+          });
+        }
+        expandedTickets.delete(id);
+        applyTicketFilter(ticketFilter);
+        showToast('已撤销申请，记录已保留在审批日志');
+      };
+      if (window.AMS && window.AMS.enabled) {
+        window.AMS.post('requests.cancel', { id: id }).then((res) => applyCancel(res.ticket || null)).catch((err) => {
+          showToast('撤销失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+        return;
+      }
+      applyCancel(null);
+    };
+    const ticketCancelDialog = document.getElementById('ticket-cancel-dialog');
+    const ticketCancelText = document.getElementById('ticket-cancel-text');
+    const ticketCancelConfirm = document.getElementById('ticket-cancel-confirm');
+    let cancelTicketId = null;
+    const openTicketCancel = (id) => {
+      const t = ticketsData ? ticketsData.find((x) => x.id === id) : null;
+      if (!t || !ticketCancelDialog) return;
+      cancelTicketId = id;
+      if (ticketCancelText) {
+        ticketCancelText.innerHTML = '确定撤销审批单 <strong>' + esc(t.id) + '</strong>「' + esc(t.title || t.type || '') + '」吗？<br>撤销后审批流程将立即终止，该记录仍会保留在审批日志中。';
+      }
+      ticketCancelDialog.showModal();
+    };
+    if (ticketCancelDialog) {
+      ticketCancelDialog.querySelectorAll('[data-close-cancel]').forEach((btn) => btn.addEventListener('click', () => ticketCancelDialog.close()));
+      if (ticketCancelConfirm) {
+        ticketCancelConfirm.addEventListener('click', () => {
+          const id = cancelTicketId;
+          ticketCancelDialog.close();
+          if (id) cancelTicketRequest(id);
+        });
+      }
+      ticketCancelDialog.addEventListener('close', () => { cancelTicketId = null; });
+    }
     ticketFilterBtns.forEach((btn) => {
       btn.addEventListener('click', () => applyTicketFilter(btn.dataset.ticketFilter));
     });
     if (ticketListEl) {
       ticketListEl.addEventListener('click', (event) => {
+        const readBtn = event.target.closest('[data-ticket-read]');
+        if (readBtn) {
+          event.preventDefault();
+          markTicketRead(readBtn.dataset.ticketRead);
+          return;
+        }
+        const cancelBtn = event.target.closest('[data-ticket-cancel]');
+        if (cancelBtn) {
+          event.preventDefault();
+          openTicketCancel(cancelBtn.dataset.ticketCancel);
+          return;
+        }
         const toggle = event.target.closest('[data-ticket-toggle]');
         if (!toggle) return;
         const article = toggle.closest('.ticket');
@@ -2708,9 +2870,6 @@
     if (ticketsData) {
       renderTickets();
       applyTicketFilter('active');
-      if (ticketsData.some((t) => ticketCcOnly(t))) {
-        setInterval(() => applyTicketFilter(ticketFilter), 30000);
-      }
     }
     if (assetsData) {
       renderDevices();
