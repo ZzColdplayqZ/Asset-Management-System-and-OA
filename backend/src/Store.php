@@ -254,6 +254,27 @@ class Store
                     $ap['result'] = $r['result'];
                 }
                 $fd = ams_jdecode($r['form_data_json'], array());
+                $ap['fields'] = (is_array($fd) && isset($fd['fields']) && is_array($fd['fields'])) ? $fd['fields'] : array();
+                $ticketRaw = ams_jdecode($r['ticket_json'], array());
+                $reqAttachments = (is_array($ticketRaw) && isset($ticketRaw['attachments']) && is_array($ticketRaw['attachments'])) ? $ticketRaw['attachments'] : array();
+                if (count($reqAttachments) === 0) {
+                    try {
+                        $ast = $this->pdo->prepare('SELECT id, original_name, mime_type, size_bytes FROM attachments WHERE request_id = ? ORDER BY created_at ASC, id ASC');
+                        $ast->execute(array($r['id']));
+                        foreach ($ast->fetchAll() as $attRow) {
+                            $reqAttachments[] = array(
+                                'id' => (string) $attRow['id'],
+                                'name' => (string) $attRow['original_name'],
+                                'size' => (int) $attRow['size_bytes'],
+                                'mime' => (string) $attRow['mime_type'],
+                                'url' => 'backend/index.php?action=uploads.get&id=' . rawurlencode((string) $attRow['id']),
+                            );
+                        }
+                    } catch (Exception $e) {
+                        // 忽略附件读取异常
+                    }
+                }
+                $ap['attachments'] = $reqAttachments;
                 if (is_array($fd) && isset($fd['_runtime']['steps']) && is_array($fd['_runtime']['steps'])) {
                     $rtSteps = $fd['_runtime']['steps'];
                     $curIdx = isset($fd['_runtime']['current']) ? (int) $fd['_runtime']['current'] : -1;

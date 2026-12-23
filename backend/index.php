@@ -276,6 +276,16 @@ try {
             ams_json_out(array('ok' => true, 'ticket' => $store->createRequest($body)));
             break;
 
+        case 'requests.poll':
+            ams_require_login($store);
+            ams_json_out(array(
+                'ok' => true,
+                'approvals' => $store->fetchRequests(true),
+                'permissions' => $store->fetchPermissionRecords(),
+                'serverTime' => date('Y-m-d H:i:s'),
+            ));
+            break;
+
         case 'requests.decide':
             ams_require_login($store);
             $body = ams_read_json_body();

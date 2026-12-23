@@ -174,6 +174,13 @@
     user: boot ? (boot.session || null) : null,
     post: post,
     startAutoSync: startAutoSync,
+    refreshSnapshots: function () {
+      if (!collectorsRef) return;
+      Object.keys(collectorsRef).forEach(function (domain) {
+        try { snapshots[domain] = JSON.stringify(collectorsRef[domain]()); } catch (e) {}
+      });
+      pending = {};
+    },
     flushNow: function () { tick(); sendPending(); },
     createRequest: function (data) {
       return post('requests.create', data).then(function (res) { return res.ticket; });

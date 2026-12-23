@@ -2260,6 +2260,67 @@
     .approval-comment { margin-top: 10px; display: grid; gap: 5px; }
     .approval-comment-label { font-size: 11.5px; font-weight: 500; color: var(--muted); }
     .approval-comment-input { width: 100%; min-height: 58px; font-size: 12.5px; line-height: 1.55; resize: vertical; }
+    .approval-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+    .approval-attachments {
+      margin-top: 10px;
+      padding: 10px 11px;
+      border: 1px solid var(--rule);
+      border-radius: 9px;
+      background: var(--surface-2);
+      display: grid;
+      gap: 8px;
+    }
+    .approval-attachments-title { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+    .approval-attachment-list { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .approval-attach-thumb {
+      width: 92px;
+      padding: 4px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: left;
+      cursor: zoom-in;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .approval-attach-thumb:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(20, 23, 32, 0.1); }
+    .approval-attach-thumb img { width: 100%; height: 64px; object-fit: cover; border-radius: 5px; display: block; background: var(--surface-2); }
+    .approval-attach-name { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .approval-attach-file {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      text-decoration: none;
+      max-width: 260px;
+    }
+    .approval-attach-file:hover { border-color: var(--accent); color: var(--accent); }
+    .approval-attach-file svg { width: 15px; height: 15px; flex: none; }
+    .approval-attach-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .image-preview-dialog { width: min(880px, calc(100vw - 32px)); max-width: 880px; }
+    .image-preview-dialog .dialog-body { max-height: 90vh; display: flex; flex-direction: column; gap: 12px; }
+    .image-preview-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .image-preview-stage img { max-width: 100%; max-height: 68vh; object-fit: contain; display: block; border-radius: 6px; }
+    .image-preview-name { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 48%; }
     .approvals-empty {
       padding: 34px 16px;
       text-align: center;
@@ -2586,7 +2647,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.22</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.23</span>
       </div>
     </div>
   </header>
@@ -2779,9 +2840,12 @@
               <div>
                 <h2>审批列表</h2>
               </div>
-              <div class="seg" role="group" aria-label="审批状态筛选">
-                <button class="seg-btn" type="button" data-approval-filter="pending" aria-pressed="true">待我审批 <span id="seg-count-pending">3</span></button>
-                <button class="seg-btn" type="button" data-approval-filter="processed" aria-pressed="false">我已审批 <span id="seg-count-processed">2</span></button>
+              <div class="approval-head-tools">
+                <button class="btn btn-sm" type="button" id="approval-notify-btn">开启桌面通知</button>
+                <div class="seg" role="group" aria-label="审批状态筛选">
+                  <button class="seg-btn" type="button" data-approval-filter="pending" aria-pressed="true">待我审批 <span id="seg-count-pending">3</span></button>
+                  <button class="seg-btn" type="button" data-approval-filter="processed" aria-pressed="false">我已审批 <span id="seg-count-processed">2</span></button>
+                </div>
               </div>
             </div>
             <div id="approval-list"></div>
@@ -2890,6 +2954,29 @@
       </div>
     </div>
   </main>
+
+  <!-- 图片预览对话框 -->
+  <dialog class="dialog image-preview-dialog" id="image-preview-dialog" aria-labelledby="image-preview-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <h2 id="image-preview-title">图片预览</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-image-preview aria-label="关闭图片预览">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="image-preview-stage">
+        <img id="image-preview-img" src="" alt="">
+      </div>
+      <div class="dialog-foot">
+        <span class="image-preview-name" id="image-preview-name"></span>
+        <span class="spacer"></span>
+        <a class="btn btn-sm" id="image-preview-open" href="#" target="_blank" rel="noopener">新窗口打开</a>
+        <button class="btn btn-sm btn-primary" type="button" data-close-image-preview>关闭</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 角色编辑对话框 -->
   <dialog class="dialog" id="role-dialog" aria-labelledby="role-dialog-title" closedby="any">
@@ -6237,6 +6324,23 @@
     const expandedApprovals = new Set();
     const approvalComments = new Map();
     let approvalFilter = 'pending';
+    let approvalSigMap = new Map();
+    const approvalSignature = (ap) => {
+      if (!ap) return '';
+      const assetOpSig = (ap.assetOp && Array.isArray(ap.assetOp.assets))
+        ? ap.assetOp.assets.map((a) => [a.id, a.status || '', a.user || ''])
+        : null;
+      return JSON.stringify([
+        ap.status || '',
+        ap.result || '',
+        ap.node || '',
+        ap.stepType || '',
+        ap.approvers || [],
+        ap.approvedBy || [],
+        ap.history || [],
+        assetOpSig
+      ]);
+    };
 
     const resultPill = (ap) => {
       if (ap.status === 'pending') return '<span class="pill pill-accent">待审批</span>';
@@ -6253,6 +6357,37 @@
       badge.textContent = String(pending);
       badge.hidden = pending === 0;
     };
+
+    /* ---------- 审批附件图片预览 ---------- */
+    const imagePreviewDialog = document.getElementById('image-preview-dialog');
+    const imagePreviewImg = document.getElementById('image-preview-img');
+    const imagePreviewName = document.getElementById('image-preview-name');
+    const imagePreviewOpen = document.getElementById('image-preview-open');
+    const openImagePreview = (url, name) => {
+      if (!imagePreviewDialog || !imagePreviewImg || !url) return;
+      imagePreviewImg.src = url;
+      imagePreviewImg.alt = name || '图片预览';
+      if (imagePreviewName) imagePreviewName.textContent = name || '';
+      if (imagePreviewOpen) imagePreviewOpen.href = url;
+      if (typeof imagePreviewDialog.showModal === 'function') imagePreviewDialog.showModal();
+      else imagePreviewDialog.setAttribute('open', '');
+    };
+    if (imagePreviewDialog) {
+      imagePreviewDialog.querySelectorAll('[data-close-image-preview]').forEach((btn) => {
+        btn.addEventListener('click', () => imagePreviewDialog.close());
+      });
+      imagePreviewDialog.addEventListener('click', (event) => {
+        if (event.target === imagePreviewDialog) imagePreviewDialog.close();
+      });
+      imagePreviewDialog.addEventListener('close', () => {
+        if (imagePreviewImg) imagePreviewImg.src = '';
+      });
+      approvalListEl.addEventListener('click', (event) => {
+        const btn = event.target && event.target.closest ? event.target.closest('[data-preview-image]') : null;
+        if (!btn) return;
+        openImagePreview(btn.dataset.previewImage, btn.dataset.previewName || '图片预览');
+      });
+    }
 
     const findAssetOpPanel = (apId) => {
       const panels = approvalListEl.querySelectorAll('[data-asset-op-panel]');
@@ -6274,6 +6409,45 @@
       return fallback || '';
     };
     const opApplicantOf = (ap, assetOp) => (assetOp && assetOp.applicant) || (ap && ap.applicant) || '';
+    const attachmentFileName = (att) => {
+      if (!att) return '文件';
+      return String(att.name || att.original_name || att.id || '文件');
+    };
+    const isImageAttachment = (att, name) => {
+      const mime = String(att && att.mime || att && att.mime_type || '').toLowerCase();
+      if (mime.indexOf('image/') === 0) return true;
+      return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(String(name || ''));
+    };
+    const attachmentUrl = (att) => {
+      let raw = att && att.url ? String(att.url) : '';
+      if (!raw && att && att.id) raw = 'backend/index.php?action=uploads.get&id=' + encodeURIComponent(att.id);
+      if (!raw) return '';
+      if (/^(https?:)?\/\//i.test(raw) || /^(data|blob):/i.test(raw) || raw.charAt(0) === '/') return raw;
+      if (raw.indexOf('../') === 0) return raw;
+      return '../' + raw;
+    };
+    const renderApprovalAttachments = (ap) => {
+      const atts = (ap && Array.isArray(ap.attachments)) ? ap.attachments : [];
+      if (!atts.length) return '';
+      const items = atts.map((att) => {
+        const name = attachmentFileName(att);
+        const url = attachmentUrl(att);
+        if (isImageAttachment(att, name)) {
+          return '<button class="approval-attach-thumb" type="button" data-preview-image="' + escapeHtml(url) + '" data-preview-name="' + escapeHtml(name) + '" title="点击预览 ' + escapeHtml(name) + '">' +
+            '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(name) + '" loading="lazy">' +
+            '<span class="approval-attach-name">' + escapeHtml(name) + '</span>' +
+          '</button>';
+        }
+        return '<a class="approval-attach-file" href="' + escapeHtml(url) + '" target="_blank" rel="noopener" download="' + escapeHtml(name) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>' +
+          '<span>' + escapeHtml(name) + '</span>' +
+        '</a>';
+      }).join('');
+      return '<div class="approval-attachments">' +
+        '<div class="approval-attachments-title">申请人上传的图片 / 文件</div>' +
+        '<div class="approval-attachment-list">' + items + '</div>' +
+      '</div>';
+    };
     const closeAssetOpAddMenus = (except) => {
       approvalListEl.querySelectorAll('[data-asset-op-add-menu]').forEach((m) => {
         if (m === except) return;
@@ -6453,6 +6627,7 @@
               '<textarea class="textarea approval-comment-input" id="ap-comment-' + escapeHtml(ap.id) + '" data-approval-comment="' + escapeHtml(ap.id) + '" rows="2" maxlength="500" placeholder="填写审批意见（选填）">' + escapeHtml(approvalComments.get(ap.id) || '') + '</textarea>' +
             '</div>'
           : '';
+        const attachmentsHtml = renderApprovalAttachments(ap);
         const detailRows = ap.detail.map((pair) => '<div><dt>' + escapeHtml(pair[0]) + '</dt><dd>' + escapeHtml(pair[1]) + '</dd></div>').join('');
         const historyRows = ap.history.map((h) =>
           '<li><span class="hist-time">' + escapeHtml(h[0]) + '</span><span class="hist-who">' + escapeHtml(h[1]) + '</span>' + escapeHtml(h[2]) + '</li>'
@@ -6470,6 +6645,7 @@
             resultPill(ap) +
           '</div>' +
           '<p class="approval-body">' + escapeHtml(ap.summary) + '</p>' +
+          attachmentsHtml +
           assetOpHtml +
           commentHtml +
           actions +
@@ -6692,6 +6868,7 @@
           }
           renderPermissionRecords();
         }
+        approvalSigMap.set(id, approvalSignature(ap));
         expandedApprovals.delete(id);
         approvalComments.delete(id);
         renderApprovalStats();
@@ -6716,6 +6893,177 @@
         return;
       }
       applyLocalResult(null);
+    };
+
+    /* ---------- 审批实时轮询与桌面通知 ---------- */
+    let approvalPollTimer = null;
+    let approvalPollInFlight = false;
+    const approvalNotifyBtn = document.getElementById('approval-notify-btn');
+    const buildApprovalSigMap = (list) => {
+      const map = new Map();
+      (Array.isArray(list) ? list : []).forEach((ap) => {
+        if (ap && ap.id) map.set(ap.id, approvalSignature(ap));
+      });
+      return map;
+    };
+    const captureAssetOpDrafts = (list) => {
+      const out = new Map();
+      (Array.isArray(list) ? list : []).forEach((ap) => {
+        if (!ap || !ap.id || !ap.assetOp || !Array.isArray(ap.assetOp.assets)) return;
+        const rows = new Map();
+        ap.assetOp.assets.forEach((a) => {
+          if (a && a.id) rows.set(String(a.id), { targetStatus: a.targetStatus, targetUser: a.targetUser });
+        });
+        if (rows.size) out.set(ap.id, rows);
+      });
+      return out;
+    };
+    const restoreAssetOpDrafts = (list, drafts) => {
+      if (!drafts || !drafts.size) return;
+      (Array.isArray(list) ? list : []).forEach((ap) => {
+        const rows = ap && ap.id ? drafts.get(ap.id) : null;
+        if (!rows || !ap.assetOp || !Array.isArray(ap.assetOp.assets)) return;
+        ap.assetOp.assets.forEach((a) => {
+          if (!a || !a.id) return;
+          const d = rows.get(String(a.id));
+          if (!d) return;
+          if (d.targetStatus !== undefined) a.targetStatus = d.targetStatus;
+          if (d.targetUser !== undefined) a.targetUser = d.targetUser;
+        });
+      });
+    };
+    const updateNotifyBtn = () => {
+      if (!approvalNotifyBtn) return;
+      if (!('Notification' in window)) {
+        approvalNotifyBtn.hidden = true;
+        return;
+      }
+      const perm = Notification.permission;
+      const insecure = !window.isSecureContext;
+      if (insecure) {
+        approvalNotifyBtn.textContent = '桌面通知需 HTTPS';
+        approvalNotifyBtn.title = '浏览器仅在 HTTPS 或 localhost 下允许系统桌面通知，当前仍会显示页面内提醒';
+      } else if (perm === 'granted') {
+        approvalNotifyBtn.textContent = '桌面通知已开启';
+        approvalNotifyBtn.title = '审批进度更新或新审批会弹出电脑通知';
+      } else if (perm === 'denied') {
+        approvalNotifyBtn.textContent = '桌面通知被阻止';
+        approvalNotifyBtn.title = '请在浏览器地址栏的站点设置中允许通知后刷新页面';
+      } else {
+        approvalNotifyBtn.textContent = '开启桌面通知';
+        approvalNotifyBtn.title = '点击允许浏览器弹出电脑通知';
+      }
+    };
+    const initApprovalNotifyButton = () => {
+      if (!approvalNotifyBtn) return;
+      if (!('Notification' in window)) {
+        approvalNotifyBtn.hidden = true;
+        return;
+      }
+      updateNotifyBtn();
+      approvalNotifyBtn.addEventListener('click', () => {
+        if (!window.isSecureContext) {
+          showToast('当前页面不是 HTTPS，浏览器会阻止系统桌面通知；页面内提醒仍正常工作');
+          return;
+        }
+        if (Notification.permission === 'granted') {
+          showToast('桌面通知已开启');
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          showToast('桌面通知已被浏览器阻止，请在站点设置中允许通知后刷新页面');
+          return;
+        }
+        try {
+          Promise.resolve(Notification.requestPermission()).then(() => {
+            updateNotifyBtn();
+            showToast(Notification.permission === 'granted' ? '桌面通知已开启' : '未获得桌面通知权限，页面内提醒仍正常工作');
+          }).catch(() => updateNotifyBtn());
+        } catch (e) {
+          updateNotifyBtn();
+        }
+      });
+    };
+    const notifyDesktop = (title, body, tag) => {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        const n = new Notification(title, { body: body || '', tag: tag || '' });
+        n.onclick = () => {
+          try { window.focus(); } catch (e) {}
+          try { n.close(); } catch (e) {}
+        };
+      } catch (e) {}
+    };
+    const applyApprovalPoll = (data) => {
+      if (!data || !data.ok) return;
+      const nextApprovals = Array.isArray(data.approvals) ? data.approvals : null;
+      if (nextApprovals) {
+        const prevMap = approvalSigMap;
+        const nextMap = buildApprovalSigMap(nextApprovals);
+        const newPending = [];
+        const progressList = [];
+        nextApprovals.forEach((ap) => {
+          if (!ap || !ap.id) return;
+          const prev = prevMap.get(ap.id);
+          if (prev === undefined) {
+            if (ap.status === 'pending') newPending.push(ap);
+          } else if (prev !== nextMap.get(ap.id)) {
+            progressList.push(ap);
+          }
+        });
+        if (newPending.length || progressList.length) {
+          const drafts = captureAssetOpDrafts(APPROVALS);
+          APPROVALS = nextApprovals;
+          restoreAssetOpDrafts(APPROVALS, drafts);
+          approvalSigMap = nextMap;
+          if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+          renderApprovalStats();
+          renderApprovals();
+          newPending.forEach((ap) => {
+            const text = ap.applicant + ' 提交了「' + (ap.title || ap.type || '审批') + '」';
+            showToast('新的审批：' + text);
+            notifyDesktop('新的审批待处理', text, 'ams-new-' + ap.id);
+          });
+          progressList.forEach((ap) => {
+            const statusText = ap.status === 'processed'
+              ? (ap.result === '已驳回' ? '已驳回' : '已通过')
+              : ('当前节点：' + (ap.node || '—'));
+            const text = (ap.applicant || '') + ' 的「' + (ap.title || ap.type || '审批') + '」' + statusText;
+            showToast('审批进度更新：' + text);
+            notifyDesktop('审批进度更新', text, 'ams-upd-' + ap.id + '-' + (ap.status || '') + '-' + (ap.node || ''));
+          });
+        } else {
+          approvalSigMap = nextMap;
+        }
+      }
+      if (Array.isArray(data.permissions)) {
+        try {
+          if (JSON.stringify(PERMISSIONS) !== JSON.stringify(data.permissions)) {
+            PERMISSIONS = data.permissions;
+            if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+            renderPermissionRecords();
+          }
+        } catch (e) {}
+      }
+    };
+    const pollApprovals = () => {
+      if (!window.AMS || !window.AMS.enabled || approvalPollInFlight) return;
+      approvalPollInFlight = true;
+      const base = window.AMS.apiBase || '../backend/index.php';
+      fetch(base + '?action=requests.poll', { credentials: 'same-origin', cache: 'no-store' })
+        .then((res) => res.json().catch(() => null))
+        .then((data) => { if (data && data.ok) applyApprovalPoll(data); })
+        .catch(() => {})
+        .then(() => { approvalPollInFlight = false; });
+    };
+    const startApprovalPolling = () => {
+      if (!window.AMS || !window.AMS.enabled) return;
+      approvalSigMap = buildApprovalSigMap(APPROVALS);
+      if (approvalPollTimer) clearInterval(approvalPollTimer);
+      approvalPollTimer = setInterval(pollApprovals, 5000);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pollApprovals();
+      });
     };
 
     approvalFilterBtns.forEach((btn) => {
@@ -9601,6 +9949,8 @@
     renderApprovalStats();
     renderApprovals();
     renderPermissionRecords();
+    initApprovalNotifyButton();
+    startApprovalPolling();
     const personDatalist = document.getElementById('admin-person-list');
     if (personDatalist) {
       const seenNames = new Set();
