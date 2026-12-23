@@ -137,6 +137,18 @@ class Store
                 PRIMARY KEY (session_id),
                 KEY idx_sessions_expires (expires_at)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS permission_records (
+                id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                request_id VARCHAR(64) NOT NULL,
+                name VARCHAR(100) NOT NULL DEFAULT '',
+                org VARCHAR(120) NOT NULL DEFAULT '',
+                permission_type VARCHAR(160) NOT NULL DEFAULT '',
+                start_time VARCHAR(32) NOT NULL DEFAULT '',
+                deadline VARCHAR(64) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (id),
+                UNIQUE KEY uk_permission_record_request (request_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         } catch (Exception $e) {
             // 无 CREATE 权限：忽略
         }
@@ -153,6 +165,7 @@ class Store
             'approvals' => $this->fetchRequests(true),
             'tickets' => $this->fetchRequests(false),
             'assets' => $this->fetchAssets(),
+            'permissions' => $this->fetchPermissionRecords(),
             'config' => $this->fetchConfig(),
             'session' => $session,
             'authRequired' => (bool) $authRequired,
@@ -298,6 +311,28 @@ class Store
                     'history' => isset($logs[$r['id']]) ? $logs[$r['id']] : array(),
                 );
             }
+        }
+        return $out;
+    }
+
+    public function fetchPermissionRecords()
+    {
+        try {
+            $rows = $this->pdo->query('SELECT id, request_id, name, org, permission_type, start_time, deadline FROM permission_records ORDER BY id DESC')->fetchAll();
+        } catch (Exception $e) {
+            return array();
+        }
+        $out = array();
+        foreach ($rows as $r) {
+            $out[] = array(
+                'id' => (int) $r['id'],
+                'requestId' => (string) $r['request_id'],
+                'name' => (string) $r['name'],
+                'org' => (string) $r['org'],
+                'permissionType' => (string) $r['permission_type'],
+                'startTime' => (string) $r['start_time'],
+                'deadline' => (string) $r['deadline'],
+            );
         }
         return $out;
     }
@@ -1516,6 +1551,23 @@ class Store
         return array('approval' => $approval, 'ticket' => $ticket);
     }
 
+    /** 归一化「截止时间」字段：长期/不限时 → 长期；日期时间统一为 YYYY-MM-DD HH:MM:SS。 */
+    private static function normalizeDeadlineValue($raw)
+    {
+        $v = trim((string) $raw);
+        if ($v === '') {
+            return '';
+        }
+        if (in_array($v, array('长期', '不限时', '长期（不限时）', '不限时（长期）', '永久'), true)) {
+            return '长期';
+        }
+        $v = str_replace(array('T', '/'), array(' ', '-'), $v);
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})(?::(\d{2}))?$/', $v, $m)) {
+            return $m[1] . ' ' . $m[2] . ':' . (isset($m[3]) && $m[3] !== '' ? $m[3] : '00');
+        }
+        return $v;
+    }
+
     /** 资产操作状态为使用中/借出等领用类状态时，使用人默认取当前申请人。 */
     private static function assetOpStatusUsesApplicant($status)
     {
@@ -1595,6 +1647,7 @@ class Store
         $node = isset($step['title']) ? (string) $step['title'] : '';
         $logAction = '';
         $assetUpdates = array();
+        $permissionJustCompleted = false;
         if (!$approve) {
             $rejectComment = $comment !== '' ? $comment : '审批驳回，请修改后重提';
             $steps[$cur]['state'] = 'rejected';
@@ -1774,6 +1827,7 @@ class Store
                     $node = '归档完成';
                     $status = 'processed';
                     $result = '已同意';
+                    $permissionJustCompleted = true;
                 }
             } else {
                 $runtime['current'] = $cur;
@@ -1787,6 +1841,19 @@ class Store
         $oldTicket = ams_jdecode($row['ticket_json'], array());
         $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
         $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $short, $attachments);
+        $permissionMeta = null;
+        if (isset($formData['_permission']) && is_array($formData['_permission'])) {
+            $permissionMeta = $formData['_permission'];
+        } elseif (isset($formData['fields']) && is_array($formData['fields']) && isset($formData['fields']['截止时间'])) {
+            $fallbackDeadline = self::normalizeDeadlineValue($formData['fields']['截止时间']);
+            if ($fallbackDeadline !== '') {
+                $fallbackType = isset($formData['fields']['权限类型']) && trim((string) $formData['fields']['权限类型']) !== ''
+                    ? trim((string) $formData['fields']['权限类型'])
+                    : (isset($row['type']) && trim((string) $row['type']) !== '' ? trim((string) $row['type']) : (string) $row['template_name']);
+                $permissionMeta = array('permissionType' => $fallbackType, 'deadline' => $fallbackDeadline);
+            }
+        }
+        $createdPermission = null;
         $pdo->beginTransaction();
         try {
             $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, form_data_json = ?, ticket_json = ? WHERE id = ?')
@@ -1815,6 +1882,31 @@ class Store
                     }
                 }
             }
+            if ($permissionJustCompleted && $status === 'processed' && $result === '已同意' && is_array($permissionMeta)) {
+                $deadlineVal = self::normalizeDeadlineValue(isset($permissionMeta['deadline']) ? $permissionMeta['deadline'] : '');
+                if ($deadlineVal !== '') {
+                    $permTypeVal = isset($permissionMeta['permissionType']) && trim((string) $permissionMeta['permissionType']) !== ''
+                        ? trim((string) $permissionMeta['permissionType'])
+                        : ((isset($row['type']) && trim((string) $row['type']) !== '') ? trim((string) $row['type']) : (string) $row['template_name']);
+                    $permName = isset($row['applicant_name']) ? (string) $row['applicant_name'] : '';
+                    $permOrg = isset($row['applicant_dept']) ? (string) $row['applicant_dept'] : '';
+                    $startSec = date('Y-m-d H:i:s');
+                    $insPerm = $pdo->prepare('INSERT INTO permission_records (request_id, name, org, permission_type, start_time, deadline) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), org = VALUES(org), permission_type = VALUES(permission_type), start_time = VALUES(start_time), deadline = VALUES(deadline)');
+                    $insPerm->execute(array($id, $permName, $permOrg, $permTypeVal, $startSec, $deadlineVal));
+                    $permIdStmt = $pdo->prepare('SELECT id FROM permission_records WHERE request_id = ? LIMIT 1');
+                    $permIdStmt->execute(array($id));
+                    $permRowId = (int) $permIdStmt->fetchColumn();
+                    $createdPermission = array(
+                        'id' => $permRowId,
+                        'requestId' => $id,
+                        'name' => $permName,
+                        'org' => $permOrg,
+                        'permissionType' => $permTypeVal,
+                        'startTime' => $startSec,
+                        'deadline' => $deadlineVal,
+                    );
+                }
+            }
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -1822,6 +1914,9 @@ class Store
         }
         $decideResult = $this->buildDecideResult($id);
         $decideResult['assetUpdates'] = $assetUpdates;
+        if ($createdPermission !== null) {
+            $decideResult['permissionRecord'] = $createdPermission;
+        }
         return $decideResult;
     }
 
@@ -1944,6 +2039,52 @@ class Store
         }
         $ctx['assetIds'] = $assetIds;
         $ctx['assetStatuses'] = $assetStatusOptions;
+        // 权限管理记录元数据：表单含「截止时间」字段时，审批最终通过后自动写入 permission_records
+        $permissionMeta = null;
+        if (is_array($tplFields)) {
+            $deadlineFieldName = '';
+            $permTypeFieldName = '';
+            foreach ($tplFields as $tf) {
+                if (!is_array($tf)) {
+                    continue;
+                }
+                $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
+                $tfType = isset($tf['type']) ? trim((string) $tf['type']) : '';
+                if ($deadlineFieldName === '' && ($tfType === '截止时间' || $tfName === '截止时间')) {
+                    $deadlineFieldName = $tfName;
+                }
+                if ($permTypeFieldName === '' && $tfName !== '' && strpos($tfName, '权限类型') !== false) {
+                    $permTypeFieldName = $tfName;
+                }
+            }
+            if ($deadlineFieldName !== '' && isset($ctx['fields'][$deadlineFieldName])) {
+                $deadlineVal = self::normalizeDeadlineValue($ctx['fields'][$deadlineFieldName]);
+                if ($deadlineVal !== '') {
+                    $permTypeVal = '';
+                    if ($permTypeFieldName !== '' && isset($ctx['fields'][$permTypeFieldName])) {
+                        $permTypeVal = trim((string) $ctx['fields'][$permTypeFieldName]);
+                    }
+                    if ($permTypeVal === '') {
+                        foreach ($tplFields as $tf) {
+                            if (!is_array($tf)) {
+                                continue;
+                            }
+                            $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
+                            $tfType = isset($tf['type']) ? trim((string) $tf['type']) : '';
+                            if ($tfName !== '' && strpos($tfName, '权限') !== false && in_array($tfType, array('单选', '多选', '单行文本', '多行文本'), true)
+                                && isset($ctx['fields'][$tfName]) && trim((string) $ctx['fields'][$tfName]) !== '') {
+                                $permTypeVal = trim((string) $ctx['fields'][$tfName]);
+                                break;
+                            }
+                        }
+                    }
+                    if ($permTypeVal === '') {
+                        $permTypeVal = $type !== '' ? $type : $templateName;
+                    }
+                    $permissionMeta = array('permissionType' => $permTypeVal, 'deadline' => $deadlineVal);
+                }
+            }
+        }
         if (count($assetIds) > 0) {
             $ctx['asset'] = $assetIds[0];
             $as = $pdo->prepare('SELECT * FROM assets WHERE id = ? LIMIT 1');
@@ -2005,7 +2146,11 @@ class Store
             $formData = array(
                 'subject' => $subject, 'asset' => $assetCode, 'date' => $date, 'type' => $type,
                 'applicantDept' => $ctx['applicantDept'], 'applicantName' => $applicantName, 'submittedShort' => $shortTime,
+                'fields' => $ctx['fields'],
             );
+            if (is_array($permissionMeta)) {
+                $formData['_permission'] = $permissionMeta;
+            }
             if ($runtime !== null) {
                 // 按模板节点图生成流程步骤、当前节点与票单展示
                 $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $shortTime, $attachments);

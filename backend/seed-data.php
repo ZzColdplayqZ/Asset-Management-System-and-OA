@@ -58,12 +58,12 @@ return array(
             )),
         ),
         array(
-            'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'category' => '权限', 'version' => 'v3.1', 'status' => 'published', 'updated' => '2026-12-10',
+            'id' => 'tpl-permission', 'name' => '权限申请', 'desc' => '软件、门禁、Windows 域权限开通与回收', 'category' => '权限', 'version' => 'v3.2', 'status' => 'published', 'updated' => '2026-12-23',
             'fields' => array(
                 array('name' => '权限类型', 'type' => '单选', 'required' => true, 'options' => array('软件权限', '门禁权限', 'Windows 域权限')),
                 array('name' => '目标系统 / 区域', 'type' => '单行文本', 'required' => true),
-                array('name' => '授权期限', 'type' => '日期范围', 'required' => true),
                 array('name' => '申请理由', 'type' => '多行文本', 'required' => true),
+                array('name' => '截止时间', 'type' => '截止时间', 'required' => true),
                 array('name' => '证明材料', 'type' => '图片', 'required' => false),
                 array('name' => '附件', 'type' => '附件', 'required' => false),
             ),

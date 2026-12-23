@@ -966,6 +966,12 @@
     .oa-fields .field { margin-bottom: 0; }
     .range-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; }
     .range-row .range-sep { font-size: 12px; color: var(--soft); }
+    .deadline-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .deadline-row input[type="datetime-local"] { flex: 1 1 230px; min-width: 0; }
+    .deadline-row input[type="datetime-local"]:disabled { opacity: .55; cursor: not-allowed; }
+    .deadline-forever { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+    .deadline-forever input { accent-color: var(--accent); width: 14px; height: 14px; margin: 0; cursor: pointer; }
+    .field.combo-field .upload-zone { margin-top: 8px; }
     .opt-group { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt-chip { position: relative; cursor: pointer; }
     .opt-chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; margin: 0; cursor: pointer; }
@@ -1651,6 +1657,7 @@
       { id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', status: 'published', fields: [
         { name: '权限类型', type: '单选', required: true, options: ['软件权限', '门禁权限', 'Windows 域权限'] },
         { name: '申请理由', type: '多行文本', required: true },
+        { name: '截止时间', type: '截止时间', required: true },
         { name: '附件', type: '附件', required: false }
       ] },
       { id: 'tpl-data-query', name: '数据查询申请', desc: '门禁数据、监控等敏感数据的脱敏查询', category: '数据', status: 'published', fields: [
@@ -2115,6 +2122,27 @@
           '<ul class="upload-list" data-file-list="' + i + '" aria-live="polite"></ul>' +
         '</div>';
       }
+      if (type === '文字+图片') {
+        return '<div class="field combo-field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
+          '<input id="' + fid + '" type="text" placeholder="请输入' + esc(safeName) + '文字内容" data-oa-input autocomplete="off">' +
+          '<label class="upload-zone">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>' +
+            '<span class="upload-zone-desc"><strong>导入图片（可选）</strong><span>支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB</span></span>' +
+            '<input class="visually-hidden" type="file" multiple accept="image/*" data-file-field="' + i + '" aria-label="上传' + esc(safeName) + '图片">' +
+          '</label>' +
+          '<ul class="upload-list" data-file-list="' + i + '" aria-live="polite"></ul>' +
+        '</div>';
+      }
+      if (type === '截止时间') {
+        return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
+          '<span class="field-heading">' + esc(safeName) + ' ' + req + '</span>' +
+          '<div class="deadline-row">' +
+            '<input id="' + fid + '" type="datetime-local" step="1" data-oa-deadline aria-label="' + esc(safeName) + '（精确到秒）">' +
+            '<label class="deadline-forever"><input type="checkbox" data-oa-deadline-forever> 长期（不限时）</label>' +
+          '</div>' +
+        '</div>';
+      }
       if (type === '多行文本') {
         return '<div class="field" data-oa-field="' + i + '" data-field-name="' + esc(safeName) + '" data-field-type="' + esc(type) + '" data-oa-required="' + (f.required ? '1' : '0') + '">' +
           '<label for="' + fid + '">' + esc(safeName) + ' ' + req + '</label>' +
@@ -2212,6 +2240,14 @@
           renderFieldFiles(key);
         });
       });
+      oaFieldsEl.querySelectorAll('[data-oa-deadline-forever]').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          const wrap = chk.closest('[data-oa-field]');
+          const dt = wrap ? wrap.querySelector('[data-oa-deadline]') : null;
+          if (dt) dt.disabled = chk.checked;
+          if (wrap) wrap.classList.remove('is-invalid');
+        });
+      });
       bindAssetPickers();
     };
 
@@ -2254,6 +2290,24 @@
         let value = '';
         if (ftype === '图片' || ftype === '附件') {
           value = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name).join('、');
+        } else if (ftype === '文字+图片') {
+          const textEl = w.querySelector('[data-oa-input]');
+          const textVal = textEl ? String(textEl.value || '').trim() : '';
+          const imgNames = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name);
+          const imgPart = imgNames.length ? ((textVal ? '；' : '') + '图片：' + imgNames.join('、')) : '';
+          value = textVal + imgPart;
+        } else if (ftype === '截止时间') {
+          const forever = w.querySelector('[data-oa-deadline-forever]');
+          const dt = w.querySelector('[data-oa-deadline]');
+          if (forever && forever.checked) {
+            value = '长期';
+          } else if (dt && dt.value) {
+            const normalized = String(dt.value).replace('T', ' ');
+            const parts = normalized.split(':');
+            value = parts.length === 2 ? normalized + ':00' : normalized;
+          } else {
+            value = '';
+          }
         } else if (ftype === '资产选择') {
           value = w.dataset.oaValue !== undefined ? String(w.dataset.oaValue || '').trim() : String((w.querySelector('[data-oa-input]') || {}).value || '').trim();
         } else if (ftype === '日期范围') {

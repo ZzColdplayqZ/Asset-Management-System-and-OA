@@ -1147,6 +1147,9 @@
     .mini-icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
     .upload-preview { margin-top: 2px; }
+    .field-preview-input { width: 100%; margin-bottom: 7px; }
+    .field-preview-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; }
+    .field-preview-deadline .input { width: auto; flex: 0 1 230px; min-width: 180px; height: 34px; font-size: 12.5px; }
     .upload-zone {
       display: flex;
       align-items: center;
@@ -1831,6 +1834,8 @@
     /* 表格在卡片内部滚动（表头粘性保持可见） */
     .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     #panel-approvals .card { flex: 1 1 auto; }
+    #panel-permission .card { flex: 1 1 auto; }
+    .table-permission { min-width: 760px; }
     #approval-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
     .approvals-empty { flex: none; }
     .ledger-toolbar {
@@ -2551,6 +2556,13 @@
               <span class="side-meta" id="side-meta-assets">10 项</span>
             </button>
           </li>
+          <li>
+            <button class="side-btn" type="button" data-panel="permission" aria-current="false">
+              <span class="side-num">05</span>
+              <span class="side-label">权限管理</span>
+              <span class="side-meta" id="side-meta-permission">0 条</span>
+            </button>
+          </li>
         </ul>
       </nav>
       <div class="header-actions">
@@ -2574,7 +2586,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.20</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.21</span>
       </div>
     </div>
   </header>
@@ -2845,6 +2857,34 @@
                 <span id="admin-sheet-info">共 10 条 · 显示 13 列</span>
               </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ================= 5. 权限管理 ================= -->
+        <section class="panel" id="panel-permission" data-panel-panel="permission" aria-label="权限管理" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>权限管理</h2>
+              </div>
+              <span class="card-meta" id="permission-count">共 0 条</span>
+            </div>
+            <div class="table-scroll">
+              <table class="table-members table-permission">
+                <caption class="visually-hidden">权限管理记录，包含姓名、组织、权限类型、开始时间、截止时间</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">姓名</th>
+                    <th scope="col">组织</th>
+                    <th scope="col">权限类型</th>
+                    <th scope="col">开始时间</th>
+                    <th scope="col">截止时间</th>
+                  </tr>
+                </thead>
+                <tbody id="permission-tbody"></tbody>
+              </table>
+            </div>
+            <p class="table-empty" id="permission-empty" hidden>暂无权限记录。含「截止时间」字段的审批流通过后会自动生成记录。</p>
           </div>
         </section>
       </div>
@@ -3431,7 +3471,7 @@
     /* ---------- Panel switching ---------- */
     const sideButtons = Array.from(document.querySelectorAll('.side-btn[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.panel[data-panel-panel]'));
-    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets'];
+    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'permission'];
     const activatePanel = (id) => {
       if (!PANEL_IDS.includes(id)) id = 'org';
       sideButtons.forEach((btn) => btn.setAttribute('aria-current', String(btn.dataset.panel === id)));
@@ -3441,6 +3481,7 @@
       if (id === 'assets' && (!adminColWidthsReady || adminSheetPendingRender)) renderAdminSheetTable();
       // 组织管理实时跟随资产管理的归属团队与使用人
       if (id === 'org') renderOrgAll();
+      if (id === 'permission' && typeof renderPermissionRecords === 'function') renderPermissionRecords();
     };
     sideButtons.forEach((btn) => {
       btn.addEventListener('click', () => activatePanel(btn.dataset.panel));
@@ -4556,8 +4597,9 @@
     /* =====================================================
        2. OA配置（参考飞书 / 企业微信审批架构：表单设计 + 流程设计）
        ===================================================== */
-    const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期', '日期范围', '单选', '多选', '成员', '部门', '资产选择', '图片', '附件'];
+    const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期', '日期范围', '截止时间', '单选', '多选', '成员', '部门', '资产选择', '文字+图片', '图片', '附件'];
     const UPLOAD_HINT = {
+      '文字+图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '可输入文字并导入图片；支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB' },
       '图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '支持 JPG / PNG / GIF，最多 9 张，单张 ≤ 10MB' },
       '附件': { accept: '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt', title: '点击或拖拽上传文件', sub: '支持 PDF / Word / Excel / ZIP，最多 20 个，单个 ≤ 20MB' }
     };
@@ -4782,12 +4824,12 @@
         ]
       },
       {
-        id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', version: 'v3.1', status: 'published', updated: '2026-12-10',
+        id: 'tpl-permission', name: '权限申请', desc: '软件、门禁、Windows 域权限开通与回收', category: '权限', version: 'v3.2', status: 'published', updated: '2026-12-23',
         fields: [
           { name: '权限类型', type: '单选', required: true, options: ['软件权限', '门禁权限', 'Windows 域权限'] },
           { name: '目标系统 / 区域', type: '单行文本', required: true },
-          { name: '授权期限', type: '日期范围', required: true },
           { name: '申请理由', type: '多行文本', required: true },
+          { name: '截止时间', type: '截止时间', required: true },
           { name: '证明材料', type: '图片', required: false },
           { name: '附件', type: '附件', required: false }
         ],
@@ -5045,11 +5087,18 @@
         ).join('');
         const uploadBlock = upload
           ? '<div class="upload-preview">' +
+              (f.type === '文字+图片' ? '<input class="input field-preview-input" type="text" placeholder="文字内容（员工填写）" disabled>' : '') +
               '<label class="upload-zone">' + uploadIcon +
                 '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
                 '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + i + '">' +
               '</label>' +
               '<p class="upload-files" data-upload-files="' + i + '" hidden></p>' +
+            '</div>'
+          : '';
+        const deadlineBlock = f.type === '截止时间'
+          ? '<div class="field-preview-deadline">' +
+              '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
+              '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
             '</div>'
           : '';
         const optionsBlock = isChoice
@@ -5080,9 +5129,11 @@
               '<label class="visually-hidden" for="field-type-' + i + '">控件类型</label>' +
               '<select class="select select-sm" id="field-type-' + i + '" data-field-type="' + i + '">' + typeOptions + '</select>' +
               '<label class="mini-check"><input type="checkbox" data-field-required="' + i + '"' + (f.required ? ' checked' : '') + '> 必填</label>' +
-              (upload ? '<span class="field-type-note">上传控件 · 图片 / 文件</span>' : '') +
+              (upload ? '<span class="field-type-note">' + (f.type === '文字+图片' ? '文字 + 图片' : '上传控件 · 图片 / 文件') + '</span>' : '') +
+              (f.type === '截止时间' ? '<span class="field-type-note">截止时间 · 精确到秒 / 长期</span>' : '') +
             '</div>' +
             uploadBlock +
+            deadlineBlock +
             optionsBlock +
             assetBlock +
           '</div>' +
@@ -5571,7 +5622,7 @@
       const tpl = activeTpl();
       if (!tpl) return;
       const type = oaNewFieldType.value;
-      const preset = { '图片': '现场照片', '附件': '附件 / 凭证' };
+      const preset = { '图片': '现场照片', '附件': '附件 / 凭证', '文字+图片': '图文说明', '截止时间': '截止时间' };
       const base = preset[type] || (type + '字段');
       let name = base;
       let n = 1;
@@ -6152,6 +6203,32 @@
     ];
     const processedInitial = new Set(['AP-20261213-007', 'AP-20261212-005']);
 
+    /* =====================================================
+       5. 权限管理（含截止时间字段的审批流通过后自动生成）
+       ===================================================== */
+    let PERMISSIONS = (__AMS_S && Array.isArray(__AMS_S.permissions)) ? __AMS_S.permissions.slice() : [];
+    const permissionTbody = document.getElementById('permission-tbody');
+    const permissionEmpty = document.getElementById('permission-empty');
+    const permissionCount = document.getElementById('permission-count');
+    const sideMetaPermission = document.getElementById('side-meta-permission');
+    const renderPermissionRecords = () => {
+      if (!permissionTbody) return;
+      const list = Array.isArray(PERMISSIONS) ? PERMISSIONS : [];
+      permissionTbody.innerHTML = list.map((p) => {
+        const deadlineText = p.deadline === '长期' ? '长期（不限时）' : (p.deadline || '—');
+        return '<tr>' +
+          '<td class="cell-strong">' + escapeHtml(p.name || '—') + '</td>' +
+          '<td>' + escapeHtml(p.org || '—') + '</td>' +
+          '<td>' + escapeHtml(p.permissionType || '—') + '</td>' +
+          '<td class="cell-mono">' + escapeHtml(p.startTime || '—') + '</td>' +
+          '<td class="cell-mono">' + escapeHtml(deadlineText) + '</td>' +
+        '</tr>';
+      }).join('');
+      if (permissionEmpty) permissionEmpty.hidden = list.length !== 0;
+      if (permissionCount) permissionCount.textContent = '共 ' + list.length + ' 条';
+      if (sideMetaPermission) sideMetaPermission.textContent = list.length + ' 条';
+    };
+
     const approvalListEl = document.getElementById('approval-list');
     const approvalsEmpty = document.getElementById('approvals-empty');
     const segCountPending = document.getElementById('seg-count-pending');
@@ -6566,7 +6643,7 @@
       const ap = APPROVALS.find((a) => a.id === id);
       if (!ap || ap.status !== 'pending') return;
       const commentText = String(comment || '').trim();
-      const applyLocalResult = (resultApproval, assetUpdates) => {
+      const applyLocalResult = (resultApproval, assetUpdates, permissionRecord) => {
         if (resultApproval) {
           ap.status = resultApproval.status || ap.status;
           if (resultApproval.result !== undefined) ap.result = resultApproval.result;
@@ -6608,6 +6685,13 @@
           renderAssetStats();
           if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
         }
+        if (permissionRecord && permissionRecord.requestId) {
+          if (!Array.isArray(PERMISSIONS)) PERMISSIONS = [];
+          if (!PERMISSIONS.some((p) => p && p.requestId === permissionRecord.requestId)) {
+            PERMISSIONS.unshift(permissionRecord);
+          }
+          renderPermissionRecords();
+        }
         expandedApprovals.delete(id);
         approvalComments.delete(id);
         renderApprovalStats();
@@ -6625,7 +6709,7 @@
         };
         if (Array.isArray(assetOps)) payload.assetOps = assetOps;
         window.AMS.post('requests.decide', payload).then((res) => {
-          applyLocalResult(res.approval || null, res.assetUpdates || null);
+          applyLocalResult(res.approval || null, res.assetUpdates || null, res.permissionRecord || null);
         }).catch((err) => {
           showToast('审批失败：' + (err && err.message ? err.message : '请检查后端服务'));
         });
@@ -9516,6 +9600,7 @@
     renderTemplateDetail();
     renderApprovalStats();
     renderApprovals();
+    renderPermissionRecords();
     const personDatalist = document.getElementById('admin-person-list');
     if (personDatalist) {
       const seenNames = new Set();
