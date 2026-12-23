@@ -16,10 +16,12 @@
     config: 'config.save'
   };
 
+  var pageName = (location.pathname.split('/').pop() || '');
   var boot = (function () {
     try {
       var xhr = new XMLHttpRequest();
-      xhr.open('GET', API_BASE + '?action=state', false);
+      var employeeView = (pageName === 'index.html' || pageName === 'assets.html');
+      xhr.open('GET', API_BASE + '?action=state' + (employeeView ? '&view=employee' : ''), false);
       xhr.send(null);
       if (xhr.status >= 200 && xhr.status < 300) {
         var data = JSON.parse(xhr.responseText);
@@ -33,7 +35,6 @@
 
   // 开启强制登录时：未登录直接跳转登录页（login.html 自身除外）
   try {
-    var pageName = (location.pathname.split('/').pop() || '');
     if (boot && boot.authRequired && !boot.session && pageName !== 'login.html') {
       window.location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
       return;

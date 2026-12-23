@@ -858,8 +858,8 @@
     .tpl-desc { font-size: 12px; color: var(--soft); line-height: 1.5; }
     .tpl-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
     .tpl-item { position: relative; }
-    .tpl-item .tpl-btn { padding-right: 42px; }
-    .tpl-del-btn {
+    .tpl-item .tpl-btn { padding-right: 76px; }
+    .tpl-copy-btn, .tpl-del-btn {
       position: absolute;
       top: 50%;
       right: 10px;
@@ -879,8 +879,17 @@
       opacity: 0;
       transition: opacity .15s ease, border-color .15s ease, background-color .15s ease, color .15s ease, box-shadow .15s ease;
     }
-    .tpl-del-btn svg { width: 14px; height: 14px; }
+    .tpl-copy-btn { right: 42px; }
+    .tpl-copy-btn svg, .tpl-del-btn svg { width: 14px; height: 14px; }
+    .tpl-item:hover .tpl-copy-btn, .tpl-item:focus-within .tpl-copy-btn, .tpl-copy-btn:focus-visible,
     .tpl-item:hover .tpl-del-btn, .tpl-item:focus-within .tpl-del-btn, .tpl-del-btn:focus-visible { opacity: 1; }
+    .tpl-copy-btn:hover, .tpl-copy-btn:focus-visible {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--surface-2);
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 14%, transparent);
+      outline: none;
+    }
     .tpl-del-btn:hover, .tpl-del-btn:focus-visible {
       border-color: var(--accent);
       color: var(--accent);
@@ -888,6 +897,40 @@
       box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 22%, transparent);
       outline: none;
     }
+    .tpl-scope-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+    .tpl-scope-tag.is-all { color: var(--soft); background: transparent; }
+    .tpl-scope-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+    .tpl-scope-row > .tpl-edit-label { margin-bottom: 0; flex: none; }
+    .tpl-scope-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 180px; min-width: 0; }
+    .tpl-scope-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--ink);
+    }
+    .tpl-scope-chip .scope-kind { font-size: 10.5px; color: var(--soft); }
+    .tpl-scope-chip .scope-chip-remove { border: 0; background: transparent; color: var(--soft); cursor: pointer; padding: 0; font-size: 11px; line-height: 1; }
+    .tpl-scope-chip .scope-chip-remove:hover { color: var(--accent); }
+    .tpl-scope-all { font-size: 12px; color: var(--soft); }
+    .scope-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); margin-bottom: 10px; }
+    .scope-kind-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 
     .oa-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; flex: none; }
     .oa-detail-info { min-width: 0; flex: 1 1 300px; }
@@ -2785,7 +2828,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.27</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.28</span>
       </div>
     </div>
   </header>
@@ -2922,6 +2965,11 @@
                       <input class="input tpl-desc-input" id="oa-tpl-desc" type="text" maxlength="120" placeholder="填写模板说明（员工在「选择审批」中可见）" autocomplete="off">
                     </div>
                   </div>
+                  <div class="tpl-scope-row">
+                    <span class="tpl-edit-label">可发起人</span>
+                    <div class="tpl-scope-chips" id="oa-tpl-scope-chips"></div>
+                    <button class="btn btn-sm" type="button" id="oa-tpl-scope-btn">设置可发起范围</button>
+                  </div>
                 </div>
                 <div class="oa-actions">
                   <button class="btn btn-sm" type="button" id="oa-save-draft">
@@ -2929,6 +2977,10 @@
                     保存草稿
                   </button>
                   <button class="btn btn-sm btn-primary" type="button" id="oa-toggle-publish">发布模板</button>
+                  <button class="btn btn-sm" type="button" id="oa-copy-template">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    复制模板
+                  </button>
                   <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
                     删除模板
@@ -3262,6 +3314,40 @@
         <span class="spacer"></span>
         <button class="btn btn-sm" type="button" data-close-dept-picker>取消</button>
         <button class="btn btn-sm btn-primary" type="button" id="dept-picker-ok">确定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 设置模板可发起范围对话框 -->
+  <dialog class="dialog" id="tpl-scope-dialog" aria-labelledby="tpl-scope-title" closedby="any">
+    <div class="dialog-body approver-dialog-body">
+      <div class="dialog-head">
+        <h2 id="tpl-scope-title">设置可发起人</h2>
+        <button class="icon-btn" type="button" data-close-tpl-scope aria-label="关闭设置可发起人">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="fi-hint" style="margin: 0 0 10px;">未选择任何范围时所有员工都能看见并该模板发起审批；添加指定人员、部门或角色后，仅所选范围内的人可见并可发起，其他人无法看见该模板。</p>
+      <div class="scope-picked" id="tpl-scope-picked"></div>
+      <div class="scope-kind-row">
+        <div class="fi-seg" role="group" aria-label="添加方式">
+          <button type="button" data-scope-tab="person" aria-pressed="true">指定人员</button>
+          <button type="button" data-scope-tab="dept" aria-pressed="false">部门</button>
+          <button type="button" data-scope-tab="role" aria-pressed="false">角色</button>
+        </div>
+        <span class="approver-count">已选 <strong id="tpl-scope-count">0</strong> 项</span>
+      </div>
+      <div class="approver-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        <input id="tpl-scope-search" type="search" placeholder="搜索人员姓名、部门、岗位或 Portal 账号…" autocomplete="off" aria-label="搜索可发起范围">
+      </div>
+      <ul class="approver-list" id="tpl-scope-list" role="listbox" aria-label="可发起人选项"></ul>
+      <p class="approver-empty" id="tpl-scope-empty" hidden>没有匹配的选项</p>
+      <div class="dialog-foot approver-foot">
+        <button class="btn btn-sm" type="button" id="tpl-scope-clear">清空（所有人可见）</button>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" data-close-tpl-scope>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="tpl-scope-ok">保存</button>
       </div>
     </div>
   </dialog>
@@ -5130,6 +5216,32 @@
       { id: newFlowId(), type: 'cc', title: '抄送', ccTargets: [{ kind: 'applicant' }], recipients: '申请人' }
     ] });
 
+    const SCOPE_KIND_LABELS = { person: '人员', dept: '部门', role: '角色' };
+    const normalizeInitiatorsList = (raw) => {
+      const out = [];
+      const add = (kind, value) => {
+        const k = String(kind || '').trim();
+        if (['person', 'dept', 'role'].indexOf(k) < 0) return;
+        const v = String(value === undefined || value === null ? '' : value).trim();
+        if (!v) return;
+        if (out.some((it) => it.kind === k && it.value === v)) return;
+        out.push({ kind: k, value: v });
+      };
+      if (Array.isArray(raw)) {
+        raw.forEach((it) => { if (it && typeof it === 'object') add(it.kind, it.value); });
+      } else if (raw && typeof raw === 'object') {
+        (Array.isArray(raw.persons) ? raw.persons : (Array.isArray(raw.person) ? raw.person : [])).forEach((v) => add('person', v));
+        (Array.isArray(raw.depts) ? raw.depts : (Array.isArray(raw.dept) ? raw.dept : [])).forEach((v) => add('dept', v));
+        (Array.isArray(raw.roles) ? raw.roles : (Array.isArray(raw.role) ? raw.role : [])).forEach((v) => add('role', v));
+      }
+      return out;
+    };
+    const initiatorItemLabel = (it) => (it ? ((SCOPE_KIND_LABELS[it.kind] || it.kind) + '：' + it.value) : '');
+    const initiatorsSummary = (list) => {
+      const arr = normalizeInitiatorsList(list);
+      return arr.length ? arr.map(initiatorItemLabel).join('、') : '所有人';
+    };
+
     let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : [
       {
         id: 'tpl-asset-borrow', name: '资产借用申请', desc: '笔记本、测试机等设备的借用与归还', category: '资产', version: 'v2.3', status: 'published', updated: '2026-12-08',
@@ -5205,6 +5317,7 @@
     OA_TEMPLATES.forEach((tpl) => {
       tpl.flow = normalizeFlowGraph(tpl.flow);
       tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
+      tpl.initiators = normalizeInitiatorsList(tpl.initiators);
       (Array.isArray(tpl.fields) ? tpl.fields : []).forEach((f) => {
         if (f && f.type === '资产选择') {
           if (typeof f.multi !== 'boolean') f.multi = true;
@@ -5222,6 +5335,9 @@
     const oaTplCategoryMenu = document.getElementById('oa-tpl-category-menu');
     const oaTplCategoryPicker = document.getElementById('oa-tpl-category-picker');
     const oaTplDescInput = document.getElementById('oa-tpl-desc');
+    const oaCopyTemplate = document.getElementById('oa-copy-template');
+    const oaTplScopeChips = document.getElementById('oa-tpl-scope-chips');
+    const oaTplScopeBtn = document.getElementById('oa-tpl-scope-btn');
     const tplDeleteDialog = document.getElementById('tpl-delete-dialog');
     const tplDeleteName = document.getElementById('tpl-delete-name');
     const tplDeleteConfirm = document.getElementById('tpl-delete-confirm');
@@ -5277,6 +5393,7 @@
 
     const TPL_CAT_PRESETS = ['资产', '权限', '数据', '其他'];
     const TPL_DEL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
+    const TPL_COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
     const tplCategoryOf = (tpl) => (tpl && typeof tpl.category === 'string' && tpl.category.trim()) ? tpl.category.trim() : '未分类';
     const tplCategoryList = () => {
       const seen = new Set();
@@ -5390,22 +5507,33 @@
     }
 
     const renderTemplates = () => {
-      tplListEl.innerHTML = OA_TEMPLATES.map((tpl) =>
-        '<div class="tpl-item">' +
+      tplListEl.innerHTML = OA_TEMPLATES.map((tpl) => {
+        const scope = normalizeInitiatorsList(tpl.initiators);
+        const scopeTag = scope.length
+          ? '<span class="tpl-scope-tag" title="可发起：' + escapeHtml(initiatorsSummary(scope)) + '">限定可发起</span>'
+          : '<span class="tpl-scope-tag is-all">所有人可发起</span>';
+        return '<div class="tpl-item">' +
           '<button class="tpl-btn" type="button" data-tpl="' + escapeHtml(tpl.id) + '" aria-pressed="' + (tpl.id === activeTplId ? 'true' : 'false') + '">' +
             '<span class="tpl-top"><span class="tpl-name">' + escapeHtml(tpl.name) + '</span>' + statusPillHtml(tpl.status) + '</span>' +
             '<span class="tpl-desc">' + escapeHtml(tpl.desc || '') + '</span>' +
-            '<span class="tpl-meta"><span class="tpl-cat-tag">' + escapeHtml(tplCategoryOf(tpl)) + '</span> ' + escapeHtml(tpl.version) + ' · 更新于 ' + escapeHtml(tpl.updated) + '</span>' +
+            '<span class="tpl-meta"><span class="tpl-cat-tag">' + escapeHtml(tplCategoryOf(tpl)) + '</span> ' + scopeTag + ' ' + escapeHtml(tpl.version) + ' · 更新于 ' + escapeHtml(tpl.updated) + '</span>' +
           '</button>' +
+          '<button class="tpl-copy-btn" type="button" data-tpl-copy="' + escapeHtml(tpl.id) + '" title="复制模板" aria-label="复制模板 ' + escapeHtml(tpl.name) + '">' + TPL_COPY_ICON + '</button>' +
           '<button class="tpl-del-btn" type="button" data-tpl-del="' + escapeHtml(tpl.id) + '" title="删除模板" aria-label="删除模板 ' + escapeHtml(tpl.name) + '">' + TPL_DEL_ICON + '</button>' +
-        '</div>'
-      ).join('');
+        '</div>';
+      }).join('');
       tplListEl.querySelectorAll('.tpl-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           activeTplId = btn.dataset.tpl;
           flowSelected = null;
           renderTemplates();
           renderTemplateDetail();
+        });
+      });
+      tplListEl.querySelectorAll('[data-tpl-copy]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+          event.stopPropagation();
+          copyTemplateById(btn.dataset.tplCopy);
         });
       });
       tplListEl.querySelectorAll('[data-tpl-del]').forEach((btn) => {
@@ -6101,6 +6229,190 @@
       ccRoleDialog.addEventListener('close', () => { ccRolePickerCtx = null; });
     }
 
+    /* 模板可发起范围：指定人员 / 部门 / 角色（未选择=所有人可见可发起） */
+    const tplScopeDialog = document.getElementById('tpl-scope-dialog');
+    const tplScopeTitle = document.getElementById('tpl-scope-title');
+    const tplScopePicked = document.getElementById('tpl-scope-picked');
+    const tplScopeSearch = document.getElementById('tpl-scope-search');
+    const tplScopeListEl = document.getElementById('tpl-scope-list');
+    const tplScopeEmpty = document.getElementById('tpl-scope-empty');
+    const tplScopeCount = document.getElementById('tpl-scope-count');
+    const tplScopeTabs = Array.from(document.querySelectorAll('[data-scope-tab]'));
+    const TPL_SCOPE_TITLES = { person: '设置可发起人 · 指定人员', dept: '设置可发起人 · 部门', role: '设置可发起人 · 角色' };
+    let tplScopeCtx = null;
+    const scopeChipHtml = (it, idx, attr) => '<span class="tpl-scope-chip"><span class="scope-kind">' + (SCOPE_KIND_LABELS[it.kind] || it.kind) + '</span>' + escapeHtml(it.value) +
+      '<button type="button" class="scope-chip-remove" ' + attr + '="' + idx + '" aria-label="移除 ' + escapeHtml(it.value) + '">✕</button></span>';
+    const renderTplScopeDetail = (tpl) => {
+      if (!oaTplScopeChips) return;
+      if (!tpl) {
+        oaTplScopeChips.innerHTML = '';
+        if (oaTplScopeBtn) oaTplScopeBtn.disabled = true;
+        return;
+      }
+      const list = normalizeInitiatorsList(tpl.initiators);
+      if (oaTplScopeBtn) oaTplScopeBtn.disabled = false;
+      oaTplScopeChips.innerHTML = list.length
+        ? list.map((it, idx) => scopeChipHtml(it, idx, 'data-tpl-scope-remove')).join('')
+        : '<span class="tpl-scope-all">所有人（未限制）</span>';
+    };
+    const renderTplScopePicked = () => {
+      if (!tplScopeCtx || !tplScopePicked) return;
+      const draft = tplScopeCtx.draft;
+      tplScopePicked.innerHTML = draft.length
+        ? draft.map((it, idx) => scopeChipHtml(it, idx, 'data-scope-remove')).join('')
+        : '<span class="fi-hint">未选择任何范围，当前所有人可见并可发起</span>';
+    };
+    const renderTplScopeList = () => {
+      if (!tplScopeCtx || !tplScopeListEl) return;
+      const kind = tplScopeCtx.kind;
+      const q = String(tplScopeCtx.query || '').trim().toLowerCase();
+      let options = [];
+      if (kind === 'person') {
+        options = orgPeopleForPicker().map((m) => ({
+          value: m.name,
+          title: m.name,
+          meta: [m.dept || '未分配', m.title || '', m.portalAccount ? 'Portal：' + m.portalAccount : '', m.status === '离职' ? '离职' : ''].filter(Boolean).join(' · '),
+          avatar: String(m.name || '?').slice(0, 1),
+          disabled: m.status === '离职'
+        }));
+      } else if (kind === 'dept') {
+        const depts = flowDeptOptions();
+        tplScopeCtx.draft.filter((it) => it.kind === 'dept').forEach((it) => { if (depts.indexOf(it.value) < 0) depts.push(it.value); });
+        options = depts.map((d) => ({
+          value: d,
+          title: d,
+          meta: deptMemberCount(d) + ' 名在职成员',
+          avatar: String(d).slice(0, 1)
+        }));
+      } else {
+        const roles = allRoleNames();
+        tplScopeCtx.draft.filter((it) => it.kind === 'role').forEach((it) => { if (roles.indexOf(it.value) < 0) roles.push(it.value); });
+        options = roles.map((r) => ({
+          value: r,
+          title: r,
+          meta: MEMBERS.filter((m) => m && m.status !== '离职' && Array.isArray(m.roles) && m.roles.indexOf(r) >= 0).length + ' 名在职成员',
+          avatar: String(r).slice(0, 1)
+        }));
+      }
+      const list = q ? options.filter((o) => (o.title + ' ' + o.meta).toLowerCase().indexOf(q) >= 0) : options;
+      if (tplScopeEmpty) tplScopeEmpty.hidden = list.length !== 0;
+      tplScopeListEl.innerHTML = list.map((o) => {
+        const selected = tplScopeCtx.draft.some((it) => it.kind === kind && it.value === o.value);
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (o.disabled ? ' is-left' : '') + '" data-scope-option="' + escapeHtml(o.value) + '" role="option" aria-selected="' + selected + '">' +
+          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + (o.disabled ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(o.title) + '">' +
+          '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(o.avatar) + '</span>' +
+          '<span class="approver-info"><span class="approver-name">' + escapeHtml(o.title) + (o.disabled ? '（离职）' : '') + '</span><span class="approver-meta">' + escapeHtml(o.meta || '—') + '</span></span>' +
+        '</li>';
+      }).join('');
+    };
+    const renderTplScopeDialog = () => {
+      if (!tplScopeCtx) return;
+      tplScopeTabs.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.scopeTab === tplScopeCtx.kind)));
+      if (tplScopeTitle) tplScopeTitle.textContent = TPL_SCOPE_TITLES[tplScopeCtx.kind] || '设置可发起人';
+      if (tplScopeSearch) {
+        tplScopeSearch.placeholder = tplScopeCtx.kind === 'person'
+          ? '搜索人员姓名、部门、岗位或 Portal 账号…'
+          : (tplScopeCtx.kind === 'dept' ? '搜索部门名称…' : '搜索角色名称…');
+      }
+      if (tplScopeCount) tplScopeCount.textContent = String(tplScopeCtx.draft.length);
+      renderTplScopePicked();
+      renderTplScopeList();
+    };
+    const openTplScopeDialog = () => {
+      const tpl = activeTpl();
+      if (!tpl || !tplScopeDialog) return;
+      tplScopeCtx = { tpl, draft: normalizeInitiatorsList(tpl.initiators), kind: 'person', query: '' };
+      if (tplScopeSearch) tplScopeSearch.value = '';
+      renderTplScopeDialog();
+      tplScopeDialog.showModal();
+      setTimeout(() => { if (tplScopeSearch) tplScopeSearch.focus(); }, 30);
+    };
+    if (tplScopeDialog) {
+      tplScopeDialog.querySelectorAll('[data-close-tpl-scope]').forEach((btn) => btn.addEventListener('click', () => tplScopeDialog.close()));
+      tplScopeTabs.forEach((btn) => btn.addEventListener('click', () => {
+        if (!tplScopeCtx) return;
+        tplScopeCtx.kind = btn.dataset.scopeTab === 'dept' ? 'dept' : (btn.dataset.scopeTab === 'role' ? 'role' : 'person');
+        tplScopeCtx.query = '';
+        if (tplScopeSearch) tplScopeSearch.value = '';
+        renderTplScopeDialog();
+      }));
+      if (tplScopeSearch) {
+        tplScopeSearch.addEventListener('input', () => {
+          if (!tplScopeCtx) return;
+          tplScopeCtx.query = tplScopeSearch.value;
+          renderTplScopeList();
+        });
+      }
+      if (tplScopeListEl) {
+        tplScopeListEl.addEventListener('click', (event) => {
+          if (!tplScopeCtx) return;
+          const row = event.target.closest('[data-scope-option]');
+          if (!row || row.classList.contains('is-left')) return;
+          const kind = tplScopeCtx.kind;
+          const value = row.dataset.scopeOption;
+          const idx = tplScopeCtx.draft.findIndex((it) => it.kind === kind && it.value === value);
+          if (idx >= 0) tplScopeCtx.draft.splice(idx, 1);
+          else tplScopeCtx.draft.push({ kind: kind, value: value });
+          renderTplScopeDialog();
+        });
+      }
+      if (tplScopePicked) {
+        tplScopePicked.addEventListener('click', (event) => {
+          const btn = event.target.closest ? event.target.closest('[data-scope-remove]') : null;
+          if (!btn || !tplScopeCtx) return;
+          const idx = Number(btn.dataset.scopeRemove);
+          if (idx >= 0 && idx < tplScopeCtx.draft.length) {
+            tplScopeCtx.draft.splice(idx, 1);
+            renderTplScopeDialog();
+          }
+        });
+      }
+      const clearBtn = document.getElementById('tpl-scope-clear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          if (!tplScopeCtx) return;
+          tplScopeCtx.draft = [];
+          renderTplScopeDialog();
+        });
+      }
+      const okBtn = document.getElementById('tpl-scope-ok');
+      if (okBtn) {
+        okBtn.addEventListener('click', () => {
+          if (!tplScopeCtx) { tplScopeDialog.close(); return; }
+          const { tpl, draft } = tplScopeCtx;
+          tpl.initiators = normalizeInitiatorsList(draft);
+          tplScopeCtx = null;
+          tplScopeDialog.close();
+          renderTemplates();
+          renderTemplateDetail();
+          syncOrgConfigNow();
+          showToast(tpl.initiators.length
+            ? ('已设置「' + tpl.name + '」可发起范围：' + initiatorsSummary(tpl.initiators) + '，其他人不可见')
+            : ('已设置「' + tpl.name + '」为所有人可发起'));
+        });
+      }
+      tplScopeDialog.addEventListener('close', () => { tplScopeCtx = null; });
+    }
+    if (oaTplScopeBtn) oaTplScopeBtn.addEventListener('click', openTplScopeDialog);
+    if (oaTplScopeChips) {
+      oaTplScopeChips.addEventListener('click', (event) => {
+        const btn = event.target.closest ? event.target.closest('[data-tpl-scope-remove]') : null;
+        if (!btn) return;
+        const tpl = activeTpl();
+        if (!tpl) return;
+        const list = normalizeInitiatorsList(tpl.initiators);
+        const idx = Number(btn.dataset.tplScopeRemove);
+        if (idx >= 0 && idx < list.length) {
+          list.splice(idx, 1);
+          tpl.initiators = list;
+          renderTemplates();
+          renderTemplateDetail();
+          syncOrgConfigNow();
+          showToast('已移除可发起范围：' + initiatorsSummary(list));
+        }
+      });
+    }
+
     const renderTemplateDetail = () => {
       const tpl = activeTpl();
       if (!tpl) {
@@ -6118,6 +6430,8 @@
         oaSaveDraft.disabled = true;
         oaTogglePublish.disabled = true;
         if (oaDeleteTemplate) oaDeleteTemplate.disabled = true;
+        if (oaCopyTemplate) oaCopyTemplate.disabled = true;
+        renderTplScopeDetail(null);
         setDesignerTab(designerTab);
         return;
       }
@@ -6137,6 +6451,8 @@
       oaSaveDraft.disabled = false;
       oaTogglePublish.disabled = false;
       if (oaDeleteTemplate) oaDeleteTemplate.disabled = false;
+      if (oaCopyTemplate) oaCopyTemplate.disabled = false;
+      renderTplScopeDetail(tpl);
       updateTabCounts(tpl);
       renderFormDesigner(tpl);
       renderFlowDesigner(tpl);
@@ -6726,6 +7042,48 @@
       showToast('已删除模板「' + tpl.name + '」');
     }
     function deleteTemplateById(id) { requestDeleteTemplate(id); }
+    const uniqueTemplateCopyName = (base) => {
+      const root = String(base || '审批模板').trim() || '审批模板';
+      let name = root + ' 副本';
+      let seq = 2;
+      while (OA_TEMPLATES.some((t) => t && t.name === name)) {
+        name = root + ' 副本 ' + seq;
+        seq += 1;
+      }
+      return name;
+    };
+    const copyTemplateById = (id) => {
+      const src = OA_TEMPLATES.find((t) => t.id === id);
+      if (!src) return;
+      newTplSeq += 1;
+      let cloned;
+      try { cloned = JSON.parse(JSON.stringify(src)); } catch (e) { cloned = Object.assign({}, src); }
+      const copy = Object.assign({}, cloned, {
+        id: 'tpl-copy-' + Date.now() + '-' + newTplSeq,
+        name: uniqueTemplateCopyName(src.name),
+        version: 'v0.1',
+        status: 'draft',
+        updated: todayIso(),
+        fields: Array.isArray(cloned.fields) ? cloned.fields : [],
+        flow: normalizeFlowGraph(cloned.flow),
+        initiators: normalizeInitiatorsList(cloned.initiators)
+      });
+      const srcIdx = OA_TEMPLATES.indexOf(src);
+      OA_TEMPLATES.splice(srcIdx + 1, 0, copy);
+      activeTplId = copy.id;
+      designerTab = 'form';
+      flowSelected = null;
+      renderTemplates();
+      renderTemplateDetail();
+      syncOrgConfigNow();
+      showToast('已复制模板为「' + copy.name + '」（草稿），可修改后发布');
+    };
+    if (oaCopyTemplate) {
+      oaCopyTemplate.addEventListener('click', () => {
+        const tpl = activeTpl();
+        if (tpl) copyTemplateById(tpl.id);
+      });
+    }
     if (tplDeleteDialog) {
       tplDeleteDialog.querySelectorAll('[data-close-tpl-delete]').forEach((btn) => btn.addEventListener('click', () => {
         pendingDeleteTplId = null;
@@ -6804,7 +7162,8 @@
           { name: '现场照片', type: '图片', required: false },
           { name: '附件', type: '附件', required: false }
         ],
-        flow: defaultFlow()
+        flow: defaultFlow(),
+        initiators: []
       };
       OA_TEMPLATES.push(tpl);
       activeTplId = tpl.id;

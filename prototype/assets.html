@@ -2057,17 +2057,25 @@
     let reqAssetId = null;
 
     const readRequestableTpls = () => {
+      const hiddenNames = (__AMS_S && Array.isArray(__AMS_S.hiddenTemplateNames)) ? __AMS_S.hiddenTemplateNames.map(String) : [];
       try {
+        let list = null;
         if (__AMS_S && __AMS_S.config && Array.isArray(__AMS_S.config.oaTemplates)) {
           const backendList = __AMS_S.config.oaTemplates.filter((n) => typeof n === 'string' && n.trim());
-          if (backendList.length) return backendList;
+          if (backendList.length) list = backendList;
         }
-        const raw = localStorage.getItem(OA_TPL_STORAGE_KEY);
-        if (!raw) return DEFAULT_REQ_TPLS.slice();
-        const arr = JSON.parse(raw);
-        const list = Array.isArray(arr) ? arr.filter((n) => typeof n === 'string' && n.trim()) : [];
-        return list.length ? list : DEFAULT_REQ_TPLS.slice();
-      } catch (e) { return DEFAULT_REQ_TPLS.slice(); }
+        if (!list) {
+          const raw = localStorage.getItem(OA_TPL_STORAGE_KEY);
+          if (!raw) {
+            list = DEFAULT_REQ_TPLS.slice();
+          } else {
+            const arr = JSON.parse(raw);
+            const parsed = Array.isArray(arr) ? arr.filter((n) => typeof n === 'string' && n.trim()) : [];
+            list = parsed.length ? parsed : DEFAULT_REQ_TPLS.slice();
+          }
+        }
+        return list.filter((n) => hiddenNames.indexOf(n) < 0);
+      } catch (e) { return DEFAULT_REQ_TPLS.slice().filter((n) => hiddenNames.indexOf(n) < 0); }
     };
 
     function openRequestDialog(assetId, presetTplName) {

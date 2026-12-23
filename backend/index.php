@@ -135,7 +135,7 @@ try {
                     'portalLoginUrl' => (string) $amsCfg['portal_login_url'],
                 ));
             }
-            $state = $store->state($member, $authRequired);
+            $state = $store->state($member, $authRequired, isset($_GET['view']) && $_GET['view'] === 'employee');
             $state['portalLoginUrl'] = (string) $amsCfg['portal_login_url'];
             ams_json_out($state);
             break;
@@ -271,9 +271,9 @@ try {
             break;
 
         case 'requests.create':
-            ams_require_login($store);
+            $createMember = ams_require_login($store);
             $body = ams_read_json_body();
-            ams_json_out(array('ok' => true, 'ticket' => $store->createRequest($body)));
+            ams_json_out(array('ok' => true, 'ticket' => $store->createRequest($body, $createMember)));
             break;
 
         case 'requests.poll':

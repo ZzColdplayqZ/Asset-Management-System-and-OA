@@ -73,6 +73,14 @@ class Store
             // 无 ALTER 权限或 oa_templates 表尚未创建：忽略
         }
         try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM oa_templates LIKE 'initiators_json'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE oa_templates ADD COLUMN initiators_json LONGTEXT NULL COMMENT '可发起范围（人员/部门/角色，空=所有人）' AFTER flow_json");
+            }
+        } catch (Exception $e) {
+            // 忽略
+        }
+        try {
             $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'portal_account'")->fetch();
             if (!$col) {
                 $this->pdo->exec("ALTER TABLE members ADD COLUMN portal_account VARCHAR(128) NULL COMMENT 'Portal 认证账号' AFTER status, ADD KEY idx_members_portal (portal_account)");
@@ -182,12 +190,26 @@ class Store
 
     /* ==================== 读取整域状态 ==================== */
 
-    public function state($session = null, $authRequired = false)
+    public function state($session = null, $authRequired = false, $employeeView = false)
     {
+        $allTemplates = $this->fetchTemplates();
+        $visibleTemplates = array();
+        $hiddenTemplateNames = array();
+        foreach ($allTemplates as $tpl) {
+            $visible = self::templateVisibleTo($tpl, $session);
+            if (isset($tpl['status']) && $tpl['status'] === 'published' && $visible) {
+                $visibleTemplates[] = $tpl;
+            }
+            if (!$visible) {
+                $hiddenTemplateNames[] = isset($tpl['name']) ? (string) $tpl['name'] : '';
+            }
+        }
         return array(
             'ok' => true,
             'members' => $this->fetchMembers(),
-            'templates' => $this->fetchTemplates(),
+            'templates' => $employeeView ? $visibleTemplates : $allTemplates,
+            'employeeTemplates' => $visibleTemplates,
+            'hiddenTemplateNames' => $hiddenTemplateNames,
             'approvals' => $this->fetchRequests(true, $session),
             'tickets' => $this->fetchRequests(false, $session),
             'assets' => $this->fetchAssets(),
@@ -228,6 +250,7 @@ class Store
         $rows = $this->pdo->query('SELECT * FROM oa_templates ORDER BY sort_order ASC, id ASC')->fetchAll();
         $out = array();
         foreach ($rows as $r) {
+            $rawInitiators = isset($r['initiators_json']) ? ams_jdecode($r['initiators_json'], array()) : array();
             $out[] = array(
                 'id' => $r['id'],
                 'name' => $r['name'],
@@ -238,7 +261,101 @@ class Store
                 'updated' => $r['updated_date'],
                 'fields' => ams_jdecode($r['fields_json'], array()),
                 'flow' => ams_jdecode($r['flow_json'], array()),
+                'initiators' => self::normalizeInitiators($rawInitiators),
             );
+        }
+        return $out;
+    }
+
+    /** 可发起范围规范化：人员/部门/角色列表；空数组表示所有人可见可发起。兼容 {persons,depts,roles} 对象格式。 */
+    public static function normalizeInitiators($raw)
+    {
+        $out = array();
+        $add = function ($kind, $value) use (&$out) {
+            $kind = trim((string) $kind);
+            if (!in_array($kind, array('person', 'dept', 'role'), true)) {
+                return;
+            }
+            $value = trim((string) $value);
+            if ($value === '') {
+                return;
+            }
+            foreach ($out as $it) {
+                if ($it['kind'] === $kind && $it['value'] === $value) {
+                    return;
+                }
+            }
+            $out[] = array('kind' => $kind, 'value' => $value);
+        };
+        if (!is_array($raw) || count($raw) === 0) {
+            return array();
+        }
+        if (array_keys($raw) === range(0, count($raw) - 1)) {
+            foreach ($raw as $it) {
+                if (!is_array($it)) {
+                    continue;
+                }
+                $add(isset($it['kind']) ? $it['kind'] : '', isset($it['value']) ? $it['value'] : '');
+            }
+        } else {
+            $groups = array('person' => array('persons', 'person'), 'dept' => array('depts', 'dept'), 'role' => array('roles', 'role'));
+            foreach ($groups as $kind => $keys) {
+                foreach ($keys as $key) {
+                    if (isset($raw[$key]) && is_array($raw[$key])) {
+                        foreach ($raw[$key] as $value) {
+                            $add($kind, $value);
+                        }
+                    }
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** 判断模板是否对指定会话用户可见/可发起：未设置范围时所有人可见；否则匹配人员、部门或角色任一即可。 */
+    public static function templateVisibleTo($tpl, $session)
+    {
+        $initiators = array();
+        if (is_array($tpl) && isset($tpl['initiators'])) {
+            $initiators = self::normalizeInitiators($tpl['initiators']);
+        }
+        if (count($initiators) === 0) {
+            return true;
+        }
+        if (!is_array($session)) {
+            return false;
+        }
+        $name = isset($session['name']) ? trim((string) $session['name']) : '';
+        $dept = isset($session['dept']) ? trim((string) $session['dept']) : '';
+        $rolesRaw = isset($session['roles']) && is_array($session['roles']) ? $session['roles'] : array();
+        $roles = self::normalizeRoles($rolesRaw);
+        foreach ($initiators as $it) {
+            $kind = $it['kind'];
+            $value = $it['value'];
+            if ($kind === 'person' && $name !== '' && $value === $name) {
+                return true;
+            }
+            if ($kind === 'dept' && $dept !== '' && $value === $dept) {
+                return true;
+            }
+            if ($kind === 'role' && in_array($value, $roles, true)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 当前会话可见且已发布的员工可发起模板。 */
+    public function fetchVisibleTemplates($session)
+    {
+        $out = array();
+        foreach ($this->fetchTemplates() as $tpl) {
+            if (!isset($tpl['status']) || $tpl['status'] !== 'published') {
+                continue;
+            }
+            if (self::templateVisibleTo($tpl, $session)) {
+                $out[] = $tpl;
+            }
         }
         return $out;
     }
@@ -717,7 +834,7 @@ class Store
         }
         $pdo->beginTransaction();
         try {
-            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, initiators_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), initiators_json = VALUES(initiators_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
             $verStmt = $pdo->prepare('INSERT INTO oa_template_versions (template_id, version, name, description, status, fields_json, flow_json, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), status = VALUES(status), published_at = NOW()');
             $keep = array();
             foreach ($templates as $i => $t) {
@@ -739,9 +856,11 @@ class Store
                 $category = isset($t['category']) ? trim((string) $t['category']) : '';
                 $fields = isset($t['fields']) && is_array($t['fields']) ? $t['fields'] : array();
                 $flow = isset($t['flow']) && is_array($t['flow']) ? $t['flow'] : array();
+                $initiators = self::normalizeInitiators(isset($t['initiators']) ? $t['initiators'] : array());
                 $fieldsJson = ams_jencode($fields);
                 $flowJson = ams_jencode($flow);
-                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $updated, (int) $i));
+                $initiatorsJson = ams_jencode($initiators);
+                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $initiatorsJson, $updated, (int) $i));
                 $keep[$id] = true;
                 $old = isset($existing[$id]) ? $existing[$id] : null;
                 $changed = !$old
@@ -749,6 +868,7 @@ class Store
                     || $old['version'] !== $version
                     || $old['fields_json'] !== $fieldsJson
                     || $old['flow_json'] !== $flowJson
+                    || (isset($old['initiators_json']) ? (string) $old['initiators_json'] : '') !== $initiatorsJson
                     || $old['name'] !== $name
                     || $old['description'] !== $desc
                     || (isset($old['category']) ? (string) $old['category'] : '') !== $category;
@@ -2502,7 +2622,7 @@ class Store
 
     /* ==================== 员工发起 OA 申请 ==================== */
 
-    public function createRequest($input)
+    public function createRequest($input, $session = null)
     {
         if (!is_array($input)) {
             throw new ApiError('参数不合法');
@@ -2528,7 +2648,7 @@ class Store
         $tplRow = null;
         $requestedTplId = isset($input['templateId']) ? trim((string) $input['templateId']) : '';
         if ($requestedTplId !== '') {
-            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE id = ? LIMIT 1');
+            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json FROM oa_templates WHERE id = ? LIMIT 1');
             $byId->execute(array($requestedTplId));
             $tpl = $byId->fetch();
             if ($tpl) {
@@ -2538,7 +2658,7 @@ class Store
             }
         }
         if ($tplRow === null) {
-            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
+            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
             foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
                 $tplStmt->execute(array($candidate));
                 $tpl = $tplStmt->fetch();
@@ -2552,6 +2672,39 @@ class Store
 
         // 流程上下文：申请人部门/资产信息/表单字段，用于动态审批人与条件分支
         $members = $this->fetchMembers();
+        // 模板可发起范围校验：配置了人员/部门/角色时，其他人不可见也不可发起
+        if ($tplRow) {
+            $tplInitiators = self::normalizeInitiators(ams_jdecode(isset($tplRow['initiators_json']) ? $tplRow['initiators_json'] : '', array()));
+            if (count($tplInitiators) > 0) {
+                $identity = array();
+                if (is_array($session) && !empty($session['name'])) {
+                    $identity = array(
+                        'name' => (string) $session['name'],
+                        'uid' => isset($session['uid']) ? (string) $session['uid'] : '',
+                        'dept' => isset($session['dept']) ? (string) $session['dept'] : '',
+                        'roles' => isset($session['roles']) && is_array($session['roles']) ? $session['roles'] : array(),
+                    );
+                } else {
+                    foreach ($members as $m) {
+                        if ((isset($m['name']) && $m['name'] === $applicantName) || ($applicantUid !== '' && isset($m['uid']) && $m['uid'] === $applicantUid)) {
+                            $identity = array(
+                                'name' => isset($m['name']) ? (string) $m['name'] : $applicantName,
+                                'uid' => isset($m['uid']) ? (string) $m['uid'] : $applicantUid,
+                                'dept' => isset($m['dept']) ? (string) $m['dept'] : $applicantDept,
+                                'roles' => isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array(),
+                            );
+                            break;
+                        }
+                    }
+                    if (count($identity) === 0) {
+                        $identity = array('name' => $applicantName, 'uid' => $applicantUid, 'dept' => $applicantDept, 'roles' => array());
+                    }
+                }
+                if (!self::templateVisibleTo(array('initiators' => $tplInitiators), $identity)) {
+                    throw new ApiError('您不在该审批模板的可发起范围内，无法发起「' . $templateName . '」', 403);
+                }
+            }
+        }
         $ctx = array(
             'type' => $type, 'subject' => $subject, 'asset' => $assetCode, 'date' => $date,
             'applicantName' => $applicantName, 'applicantDept' => $applicantDept, 'applicantUid' => $applicantUid,

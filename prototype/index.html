@@ -1678,14 +1678,39 @@
       const multi = type === '资产选择' ? (f.multi !== false) : false;
       return { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options, multi, statuses };
     };
-    const buildApprovalTpls = (src) => (Array.isArray(src) ? src : []).filter((t) => t && t.status === 'published' && t.name).map((t) => ({
+    const CURRENT_SESSION = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
+    const templateVisibleToCurrentUser = (t) => {
+      const list = (t && Array.isArray(t.initiators)) ? t.initiators : [];
+      if (!list.length) return true;
+      if (!CURRENT_SESSION) return true;
+      const name = String(CURRENT_SESSION.name || '');
+      const dept = String(CURRENT_SESSION.dept || '');
+      const rawRoles = Array.isArray(CURRENT_SESSION.roles) ? CURRENT_SESSION.roles : [];
+      const roles = [];
+      rawRoles.forEach((r) => {
+        const s = String(r || '').trim();
+        if (!s) return;
+        const mapped = ['管理员', '系统管理员', '资产管理员', '审计员', '超级管理员'].indexOf(s) >= 0 ? '管理员' : s;
+        if (roles.indexOf(mapped) < 0) roles.push(mapped);
+      });
+      if (roles.indexOf('员工') < 0) roles.unshift('员工');
+      return list.some((it) => it && (
+        (it.kind === 'person' && String(it.value || '') === name) ||
+        (it.kind === 'dept' && String(it.value || '') === dept) ||
+        (it.kind === 'role' && roles.indexOf(String(it.value || '')) >= 0)
+      ));
+    };
+    const buildApprovalTpls = (src) => (Array.isArray(src) ? src : []).filter((t) => t && t.status === 'published' && t.name && templateVisibleToCurrentUser(t)).map((t) => ({
       id: String(t.id || t.name),
       name: String(t.name),
       desc: t.desc ? String(t.desc) : '',
       category: (typeof t.category === 'string' && t.category.trim()) ? t.category.trim() : '其他',
       fields: Array.isArray(t.fields) ? t.fields.map(normalizeApprovalField).filter(Boolean) : []
     }));
-    let APPROVAL_TPLS = buildApprovalTpls((__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS);
+    const initialEmployeeTemplates = (__AMS_S && Array.isArray(__AMS_S.employeeTemplates))
+      ? __AMS_S.employeeTemplates
+      : ((__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : DEFAULT_APPROVAL_TPLS);
+    let APPROVAL_TPLS = buildApprovalTpls(initialEmployeeTemplates);
     let APPROVAL_CATS = [];
     const rebuildApprovalCats = () => {
       const seen = new Set();
@@ -1713,9 +1738,14 @@
     /* 与管理端模板设置保持同步：每次打开「选择审批」都向后端拉取最新模板（发布/改名/分类/说明/流程） */
     const refreshApprovalTemplates = () => {
       if (!(window.AMS && window.AMS.enabled) || typeof fetch !== 'function') return Promise.resolve();
-      return fetch('../backend/index.php?action=state', { cache: 'no-store', credentials: 'same-origin' })
+      return fetch('../backend/index.php?action=state&view=employee', { cache: 'no-store', credentials: 'same-origin' })
         .then((res) => (res.ok ? res.json() : null))
-        .then((data) => { if (data && data.ok && Array.isArray(data.templates)) applyApprovalTemplates(data.templates); })
+        .then((data) => {
+          if (data && data.ok) {
+            const list = Array.isArray(data.employeeTemplates) ? data.employeeTemplates : data.templates;
+            if (Array.isArray(list)) applyApprovalTemplates(list);
+          }
+        })
         .catch(() => {});
     };
     const templateDisplayType = (tpl) => String(tpl.name || '').replace(/申请$/, '') || tpl.name;
