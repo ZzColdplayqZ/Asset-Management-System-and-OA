@@ -3302,13 +3302,21 @@
     .fv-cond-block { position: relative; width: auto; max-width: 100%; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
     .fv-cond-block.is-selected { border-radius: 12px; outline: 2px solid var(--fr-primary); outline-offset: 6px; }
     .fv-cond-top { position: relative; align-self: stretch; height: 38px; display: flex; align-items: center; justify-content: center; flex: none; }
-    .fv-cond-top::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--fv-line); }
     .fv-cond-top::after { content: ''; position: absolute; left: 50%; top: 0; height: 50%; width: 1px; background: var(--fv-line); transform: translateX(-50%); }
     .fv-add-cond-branch { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 14px; border: 1px solid transparent; border-radius: 15px; background: light-dark(#fff, #2c303b); color: var(--fr-primary); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 8px rgba(31, 35, 41, 0.1); transition: border-color .15s ease, box-shadow .15s ease; }
     .fv-add-cond-branch:hover { border-color: var(--fr-primary); box-shadow: 0 6px 24px rgba(51, 112, 255, 0.24); }
     .fv-branches { position: relative; display: flex; flex-wrap: nowrap; justify-content: center; align-items: stretch; gap: 0; width: auto; max-width: 100%; margin-top: 0; }
     .fv-branch-col { position: relative; flex: 1 1 200px; min-width: 150px; max-width: 214px; display: flex; flex-direction: column; align-items: center; padding: 0 7px; box-sizing: border-box; }
+    /* 顶部横向总线：由各分支列拼接，首列从中心起、末列到中心止，不超出最外侧分支竖线 */
+    .fv-branch-col::before { content: ''; position: absolute; left: 0; right: 0; top: -19px; height: 1px; background: var(--fv-line); z-index: 0; }
+    .fv-branch-col:first-child::before { left: 50%; }
+    .fv-branch-col:last-child::before { right: 50%; }
+    .fv-branch-col:only-child::before { display: none; }
+    /* 底部汇合线：同样只连接最外侧分支中心 */
     .fv-branch-col::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--fv-line); }
+    .fv-branch-col:first-child::after { left: 50%; }
+    .fv-branch-col:last-child::after { right: 50%; }
+    .fv-branch-col:only-child::after { display: none; }
     .fv-branch-entry { position: relative; width: 100%; padding-top: 24px; box-sizing: border-box; flex: none; }
     .fv-branch-entry::before { content: ''; position: absolute; left: 50%; top: -19px; width: 1px; height: 43px; background: var(--fv-line); transform: translateX(-50%); }
     .fv-branch-entry::after { content: ''; position: absolute; left: 50%; top: 15px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid var(--fv-line); transform: translateX(-50%); }
@@ -3546,7 +3554,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.42</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.43</span>
       </div>
     </div>
   </header>
