@@ -2884,20 +2884,354 @@
       color: var(--soft);
     }
 
+    /* ---------- Approval designer（审批配置 · 飞书风格设计器） ---------- */
+    #panel-oa {
+      --fr-primary: light-dark(#3370ff, #6b96ff);
+      --fr-primary-hover: light-dark(#245bdb, #8ab0ff);
+      --fr-primary-tint: light-dark(rgba(51, 112, 255, 0.08), rgba(107, 150, 255, 0.16));
+      --fr-canvas-bg: light-dark(#f2f3f5, #23252d);
+      --fr-line: light-dark(#e5e6eb, rgba(245, 245, 245, 0.12));
+    }
+    .fr-designer {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .fr-topbar {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 58px;
+      padding: 8px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--rule);
+      position: relative;
+      z-index: 25;
+    }
+    .fr-topbar-left { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+    .fr-tpl-switch { position: relative; min-width: 0; max-width: 300px; }
+    .fr-tpl-trigger {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      max-width: 100%;
+      padding: 5px 8px 5px 6px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease;
+    }
+    .fr-tpl-trigger:hover, .fr-tpl-trigger[aria-expanded="true"] { background: var(--surface-2); border-color: var(--rule); }
+    .fr-tpl-trigger:focus-visible { outline: none; border-color: var(--fr-primary); box-shadow: 0 0 0 3px var(--fr-primary-tint); }
+    .fr-tpl-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--fr-primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 600;
+      flex: none;
+    }
+    .fr-tpl-trigger-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .fr-tpl-title { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+    .fr-tpl-sub { font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fr-tpl-chevron { width: 14px; height: 14px; color: var(--soft); flex: none; transition: transform .15s ease; }
+    .fr-tpl-trigger[aria-expanded="true"] .fr-tpl-chevron { transform: rotate(180deg); }
+    .fr-tpl-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 8px);
+      z-index: 70;
+      width: 340px;
+      max-width: min(360px, calc(100vw - 48px));
+      padding: 10px;
+      background: var(--paper);
+      border: 1px solid var(--rule-solid);
+      border-radius: 12px;
+      box-shadow: 0 16px 40px rgba(20, 23, 32, 0.2);
+      animation: popIn .12s ease;
+    }
+    .fr-tpl-menu[hidden] { display: none; }
+    .fr-tpl-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+    .fr-tpl-menu .tpl-list { max-height: min(52vh, 380px); overflow-y: auto; gap: 4px; padding: 0 2px 2px 0; }
+    .fr-tpl-menu .tpl-item .tpl-btn { padding: 9px 70px 9px 10px; border-radius: 8px; gap: 3px; }
+    .fr-tpl-menu .tpl-item .tpl-desc { display: none; }
+    .fr-tpl-menu .tpl-item .tpl-btn[aria-pressed="true"] { border-color: var(--fr-primary); background: var(--fr-primary-tint); }
+    .fr-steps { flex: 0 0 auto; display: flex; align-items: center; gap: 2px; }
+    .fr-step.designer-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      font-size: 13px;
+      color: var(--muted);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color .15s ease, color .15s ease;
+    }
+    .fr-step.designer-tab:hover { background: var(--surface-2); color: var(--ink); }
+    .fr-step.designer-tab[aria-selected="true"] { background: transparent; border-color: transparent; color: var(--fr-primary); font-weight: 600; }
+    .fr-step-no {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
+      flex: none;
+    }
+    .fr-step.designer-tab[aria-selected="true"] .fr-step-no { background: var(--fr-primary); border-color: var(--fr-primary); color: #fff; }
+    .fr-step .tab-count { margin-left: 2px; opacity: .65; }
+    .fr-topbar-right { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .fr-incomplete { font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .fr-incomplete.is-warn { color: var(--accent); font-weight: 500; }
+    .fr-btn-ghost { background: transparent; border-color: var(--rule); }
+    #oa-toggle-publish { background: var(--fr-primary); border-color: var(--fr-primary); color: #fff; }
+    #oa-toggle-publish:hover { background: var(--fr-primary-hover); border-color: var(--fr-primary-hover); box-shadow: 0 4px 12px color-mix(in srgb, var(--fr-primary) 28%, transparent); }
+    #oa-toggle-publish:focus-visible { outline: 2px solid var(--fr-primary); outline-offset: 2px; }
+    #oa-toggle-publish:disabled { opacity: .5; cursor: not-allowed; }
+    #panel-oa .btn-primary { background: var(--fr-primary); border-color: var(--fr-primary); color: #fff; }
+    #panel-oa .btn-primary:hover { background: var(--fr-primary-hover); border-color: var(--fr-primary-hover); box-shadow: 0 4px 12px color-mix(in srgb, var(--fr-primary) 26%, transparent); }
+    .fr-pane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .fr-pane[hidden] { display: none; }
+
+    /* 基础信息 / 更多设置 */
+    .fr-basic-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 20px 22px 26px;
+      background: var(--fr-canvas-bg);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 290px;
+      gap: 16px;
+      align-content: start;
+    }
+    .fr-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 20px 22px; min-width: 0; }
+    .fr-basic-head { margin-bottom: 14px; }
+    .fr-basic-head .tpl-name-row { margin-left: -8px; }
+    .fr-basic-head .tpl-name-input { font-size: 19px; width: 380px; }
+    .fr-basic-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 14px 16px; }
+    .fr-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .fr-field-full { grid-column: 1 / -1; }
+    .fr-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .fr-field .cat-picker { width: 100%; }
+    .fr-field .cat-trigger { width: 100%; justify-content: space-between; }
+    .fr-field .tpl-desc-input { max-width: none; width: 100%; }
+    .fr-field .tpl-scope-row { margin-top: 0; }
+    .fr-basic-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); }
+    .fr-basic-aside h3, .fr-more-card h3 { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 12px; }
+    .fr-info-list { display: grid; gap: 10px; margin: 0; }
+    .fr-info-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+    .fr-info-row dt { color: var(--soft); margin: 0; }
+    .fr-info-row dd { color: var(--ink); font-weight: 500; margin: 0; text-align: right; }
+    .fr-muted { font-size: 12px; color: var(--soft); line-height: 1.65; margin: 0 0 10px; }
+    .fr-more-wrap { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 22px 26px; background: var(--fr-canvas-bg); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-content: start; }
+
+    /* 表单设计三栏 */
+    .fr-form-pane { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 228px minmax(0, 1fr) 316px; overflow: hidden; background: var(--fr-canvas-bg); }
+    .fr-palette { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--rule); }
+    .fr-palette-tabs { flex: none; display: flex; gap: 20px; padding: 0 18px; height: 44px; align-items: flex-end; border-bottom: 1px solid var(--rule); }
+    .fr-palette-tab { position: relative; border: 0; background: transparent; padding: 0 0 9px; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .fr-palette-tab:hover { color: var(--ink); }
+    .fr-palette-tab.is-active { color: var(--fr-primary); font-weight: 600; }
+    .fr-palette-tab.is-active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--fr-primary); }
+    .fr-palette-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 12px 18px; }
+    .fr-palette-scroll[hidden] { display: none; }
+    .fr-palette-group + .fr-palette-group { margin-top: 16px; }
+    .fr-palette-group h4 { margin: 0 0 8px 2px; font-size: 12px; font-weight: 500; color: var(--muted); }
+    .fr-palette-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .fr-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      padding: 6px 7px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .15s ease, box-shadow .15s ease, transform .1s ease, background-color .15s ease;
+    }
+    .fr-ctrl:hover { border-color: var(--fr-primary); background: var(--fr-primary-tint); box-shadow: 0 3px 10px color-mix(in srgb, var(--fr-primary) 16%, transparent); }
+    .fr-ctrl:active { transform: translateY(1px); }
+    .fr-ctrl:focus-visible { outline: none; border-color: var(--fr-primary); box-shadow: 0 0 0 3px var(--fr-primary-tint); }
+    .fr-ctrl-icon { width: 18px; height: 18px; border-radius: 6px; background: var(--surface-2); display: inline-flex; align-items: center; justify-content: center; color: var(--fr-primary); flex: none; }
+    .fr-ctrl-icon svg { width: 12px; height: 12px; }
+    .fr-ctrl-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-palette-note { margin-top: 12px; padding: 10px; border: 1px dashed var(--rule-solid); border-radius: 8px; font-size: 11.5px; color: var(--soft); line-height: 1.65; }
+    .fr-canvas-wrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .fr-canvas-tools { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 18px 0; }
+    .fr-canvas-count { font-size: 12px; color: var(--soft); }
+    .fr-canvas-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 20px 38px; display: flex; justify-content: center; align-items: flex-start; }
+    .fr-phone { width: min(408px, 100%); background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 10px 30px rgba(20, 23, 32, 0.08); padding: 14px 14px 12px; }
+    .fr-phone-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 12px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
+    .fr-phone-title { font-size: 15px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-phone-tag { flex: none; font-size: 10.5px; color: var(--soft); border: 1px solid var(--rule); border-radius: 999px; padding: 2px 7px; }
+    .fr-rows.field-cards { display: flex; flex-direction: column; gap: 0; flex: none; overflow: visible; min-height: 0; padding: 0; }
+    .fr-rows .fr-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 6px 10px 2px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+      transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
+    }
+    .fr-rows .fr-row:hover { background: var(--surface-2); border-color: transparent; }
+    .fr-rows .fr-row.is-selected { border-color: var(--fr-primary); background: var(--fr-primary-tint); box-shadow: 0 0 0 2px color-mix(in srgb, var(--fr-primary) 15%, transparent); }
+    .fr-row-drag.field-drag-handle { flex: none; width: 18px; height: 26px; border: 0; border-radius: 4px; color: var(--soft); opacity: .5; cursor: grab; }
+    .fr-row:hover .fr-row-drag.field-drag-handle, .fr-row.is-selected .fr-row-drag.field-drag-handle { opacity: 1; }
+    .fr-row-drag.field-drag-handle:hover { border: 0; background: transparent; color: var(--ink); }
+    .fr-row-drag svg { width: 13px; height: 13px; }
+    .fr-row-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; }
+    .fr-row-name { font-size: 13.5px; color: var(--ink); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-req { color: var(--accent); margin-left: 2px; font-weight: 600; }
+    .fr-row-placeholder { flex: 0 1 46%; min-width: 0; text-align: right; font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-row-actions { flex: none; display: none; align-items: center; gap: 2px; }
+    .fr-row:hover .fr-row-actions, .fr-row.is-selected .fr-row-actions { display: inline-flex; }
+    .fr-row-btn { width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--soft); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .fr-row-btn:hover { border-color: var(--rule-solid); background: var(--surface); color: var(--ink); }
+    .fr-row-btn.is-danger:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+    .fr-row-btn:disabled { opacity: .3; cursor: not-allowed; }
+    .fr-rows .fr-row.is-cond { flex-direction: column; align-items: stretch; cursor: default; background: transparent; }
+    .fr-rows .fr-row.is-cond.is-selected { background: var(--fr-primary-tint); }
+    .fr-row-cond-line { display: flex; align-items: center; gap: 6px; width: 100%; cursor: pointer; }
+    .fr-cond-badge { flex: none; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--fr-primary); color: var(--fr-primary); background: var(--fr-primary-tint); white-space: nowrap; }
+    .fr-cond-summary { font-size: 11.5px; color: var(--soft); padding: 2px 0 0 24px; line-height: 1.55; }
+    .fr-cond-children { margin: 6px 0 0 16px; padding-left: 10px; border-left: 1px dashed var(--rule-solid); display: flex; flex-direction: column; gap: 0; }
+    .fr-cond-children .fr-row { padding: 8px 6px 8px 2px; }
+    .fr-cond-empty { margin: 6px 0 0 26px; font-size: 11.5px; color: var(--soft); border: 1px dashed var(--rule); border-radius: 7px; padding: 8px; text-align: center; }
+    .fr-rows .fr-row.is-dragging { opacity: .4; border-style: dashed; border-color: var(--rule-solid); }
+    .fr-rows .fr-row.is-drop-before { border-color: var(--fr-primary); box-shadow: 0 -3px 0 0 var(--fr-primary); }
+    .fr-rows .fr-row.is-drop-after { border-color: var(--fr-primary); box-shadow: 0 3px 0 0 var(--fr-primary); }
+    .fr-canvas-empty { list-style: none; padding: 30px 10px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.8; }
+    .fr-canvas-empty span { font-size: 11.5px; color: var(--soft); }
+    .fr-phone-foot { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--rule); text-align: center; font-size: 11.5px; color: var(--soft); line-height: 1.6; }
+    .fr-phone-foot span { color: var(--fr-primary); font-weight: 600; }
+
+    /* 右侧属性面板 */
+    .fr-inspector { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--rule); }
+    .fr-insp-head { flex: none; padding: 16px 18px 12px; border-bottom: 1px solid var(--rule); }
+    .fr-insp-type { font-size: 15px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+    .fr-insp-type span { font-size: 10.5px; font-weight: 500; color: var(--fr-primary); border: 1px solid var(--fr-primary); border-radius: 999px; padding: 1px 6px; }
+    .fr-insp-desc { margin: 6px 0 0; font-size: 11.5px; color: var(--soft); line-height: 1.6; }
+    .fr-insp-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .fr-insp-field { display: flex; flex-direction: column; gap: 5px; }
+    .fr-insp-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .fr-insp-label span { color: var(--accent); margin-left: 2px; }
+    .fr-insp-field .input, .fr-insp-field .select { width: 100%; height: 34px; font-size: 13px; }
+    .fr-insp-fake-input { height: 34px; display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--soft); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .fr-insp-block { padding-top: 12px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; }
+    .fr-insp-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .fr-insp-block-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .fr-inspector .field-options { padding: 7px; }
+    .fr-inspector .field-opt-note { flex: 1 1 100%; }
+    .fr-inspector .upload-zone { padding: 10px; gap: 8px; }
+    .fr-inspector .upload-zone svg { width: 18px; height: 18px; }
+    .fr-inspector .field-preview-deadline { margin-top: 0; }
+    .fr-inspector .field-preview-deadline .input { flex: 1 1 100%; width: 100%; min-width: 0; }
+    .fr-inspector .field-deadline-store { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .fr-inspector .field-deadline-store .select { width: 100%; height: 34px; font-size: 13px; }
+    .fr-inspector .cond-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 26px; }
+    .fr-inspector .cond-rule > [data-cond-rule-field] { grid-column: 1 / -1; }
+    .fr-inspector .cond-rule .select, .fr-inspector .cond-rule .input { width: 100%; }
+    .fr-inspector .cond-value-picker .branch-field-menu { width: 100%; min-width: 200px; }
+    .fr-insp-level-tip { font-size: 11.5px; color: var(--soft); line-height: 1.65; margin: 0; }
+    .fr-add-rule-btn { align-self: flex-start; }
+    .fr-insp-children { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fr-insp-child-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface-2); font-size: 12px; color: var(--ink); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+    .fr-insp-child-chip span { font-size: 10.5px; color: var(--soft); }
+    .fr-insp-child-chip:hover { border-color: var(--fr-primary); background: var(--fr-primary-tint); }
+    .fr-insp-add-child { display: flex; gap: 6px; align-items: center; }
+    .fr-insp-add-child .select { flex: 1 1 auto; min-width: 0; height: 32px; font-size: 12px; }
+    .fr-insp-add-child .btn { flex: none; }
+    .fr-check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink); cursor: pointer; }
+    .fr-check-row input { width: 15px; height: 15px; accent-color: var(--fr-primary); margin: 0; cursor: pointer; }
+    .fr-check-row em { font-style: normal; font-size: 11px; color: var(--soft); margin-left: auto; }
+    .fr-insp-actions { flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--rule); background: var(--surface); }
+    .fr-insp-actions .btn { flex: 1 1 auto; min-height: 32px; padding: 5px 10px; font-size: 12px; }
+    .fr-insp-actions .btn-danger { flex: 0 0 auto; }
+    .fr-insp-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 28px; color: var(--soft); text-align: center; font-size: 12.5px; line-height: 1.7; }
+    .fr-insp-empty-icon { width: 42px; height: 42px; border-radius: 50%; border: 1px dashed var(--rule-solid); display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--soft); }
+
+    /* 流程设计外层 */
+    .fr-flow-wrap { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 18px 16px; overflow: hidden; background: var(--fr-canvas-bg); }
+    .fr-flow-wrap .flow-toolbar { flex: none; padding: 10px 12px; margin-bottom: 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+    .fr-flow-wrap .flow-layout { flex: 1 1 auto; min-height: 0; }
+
+    /* 预览对话框 */
+    .fr-preview-phone { margin-top: 10px; max-height: min(58vh, 520px); overflow-y: auto; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+    .fr-pv-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--rule); font-size: 13px; }
+    .fr-pv-row:last-child { border-bottom: 0; }
+    .fr-pv-name { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+    .fr-pv-name b { color: var(--accent); margin-left: 2px; }
+    .fr-pv-ph { font-size: 12px; color: var(--soft); text-align: right; flex: none; max-width: 56%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-pv-cond { border: 1px dashed var(--rule-solid); border-radius: 10px; padding: 8px 10px; margin: 6px 0; background: var(--surface-2); }
+    .fr-pv-cond-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+    .fr-pv-cond-head em { font-style: normal; font-weight: 400; font-size: 11px; color: var(--soft); }
+    .fr-pv-empty { font-size: 11.5px; color: var(--soft); padding: 6px 0; }
+
     /* ---------- Responsive ---------- */
     @media (max-width: 1320px) {
       .side-meta { display: none; }
+      .fr-form-pane { grid-template-columns: 220px minmax(0, 1fr) 288px; }
+      .fr-step.designer-tab { padding: 7px 8px; font-size: 12.5px; }
+    }
+    @media (max-width: 1180px) {
+      .fr-topbar { flex-wrap: wrap; row-gap: 4px; }
+      .fr-steps { order: 3; flex: 1 1 100%; justify-content: flex-start; overflow-x: auto; padding-top: 4px; border-top: 1px solid var(--rule); }
+      .fr-topbar-left, .fr-topbar-right { flex: 1 1 0; }
+      .fr-basic-wrap, .fr-more-wrap { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .fr-form-pane { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+      .fr-palette { flex: none; border-right: 0; border-bottom: 1px solid var(--rule); max-height: 142px; }
+      .fr-palette-tabs { height: 36px; }
+      .fr-palette-scroll { flex: none; max-height: 104px; padding: 8px 12px 10px; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; }
+      .fr-palette-group { flex: 0 0 auto; }
+      .fr-palette-group + .fr-palette-group { margin-top: 0; }
+      .fr-palette-group h4 { margin-bottom: 5px; }
+      .fr-palette-grid { display: flex; flex-wrap: nowrap; gap: 6px; }
+      .fr-ctrl { padding: 6px 8px; }
+      .fr-palette-note { display: none; }
+      .fr-canvas-wrap { flex: none; min-height: 0; }
+      .fr-canvas-scroll { flex: none; overflow: visible; padding: 10px 12px 18px; }
+      .fr-phone { width: min(380px, 100%); }
+      .fr-inspector { flex: none; border-left: 0; border-top: 1px solid var(--rule); max-height: none; min-height: 0; }
+      .fr-insp-head { padding: 12px 16px 10px; }
+      .fr-insp-scroll { flex: none; overflow: visible; padding: 12px 16px 14px; }
+      .fr-insp-actions { padding: 10px 16px; }
     }
     @media (max-width: 1080px) {
       .panel-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
       .console-label, .crumb { display: none; }
-      /* OA 配置在小屏下三张卡片无法同时均分一屏：面板自身滚动，卡片保持各自的可滚动高度 */
-      #panel-oa { overflow-y: auto; }
-      #panel-oa .panel-grid { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
-      #panel-oa .stack { flex: none; grid-template-rows: none; grid-auto-rows: auto; }
-      #panel-oa .card { flex: none; min-height: 0; }
-      #panel-oa .tpl-list { max-height: 220px; }
-      #panel-oa #oa-detail { height: 460px; }
     }
     @media (max-width: 1280px) {
       .header-inner { row-gap: 0; padding-top: 10px; padding-bottom: 8px; }
@@ -3016,7 +3350,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.35</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.36</span>
       </div>
     </div>
   </header>
@@ -3113,86 +3447,145 @@
           </div>
         </section>
 
-        <!-- ================= 2. OA配置 ================= -->
+        <!-- ================= 2. OA配置（审批设计器） ================= -->
         <section class="panel" id="panel-oa" data-panel-panel="oa" aria-label="审批配置" hidden>
-          <div class="panel-grid">
-            <div class="stack">
-              <div class="card">
-                <div class="card-head">
-                  <div>
-                    <h2>审批流程模板</h2>
-                  </div>
-                  <button class="btn btn-sm btn-primary" type="button" id="new-template">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    新建模板
+          <div class="fr-designer" id="oa-designer">
+            <header class="fr-topbar">
+              <div class="fr-topbar-left">
+                <div class="fr-tpl-switch" id="fr-tpl-switch">
+                  <button class="fr-tpl-trigger" type="button" id="fr-tpl-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fr-tpl-menu">
+                    <span class="fr-tpl-badge" aria-hidden="true">审</span>
+                    <span class="fr-tpl-trigger-main">
+                      <span class="fr-tpl-title" id="fr-tpl-title">未命名审批</span>
+                      <span class="fr-tpl-sub" id="fr-tpl-sub">审批 · 草稿</span>
+                    </span>
+                    <svg class="fr-tpl-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
+                  <div class="fr-tpl-menu" id="fr-tpl-menu" hidden>
+                    <div class="fr-tpl-menu-head">
+                      <span>切换审批模板</span>
+                      <button class="btn btn-sm btn-primary" type="button" id="new-template">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                        新建模板
+                      </button>
+                    </div>
+                    <div class="tpl-list" id="tpl-list" role="group" aria-label="审批流程模板列表"></div>
+                  </div>
                 </div>
-                <div class="tpl-list" id="tpl-list" role="group" aria-label="审批流程模板列表"></div>
+              </div>
+              <nav class="fr-steps" role="tablist" aria-label="审批模板设计步骤">
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-basic" aria-selected="false" aria-controls="designer-basic-panel" data-designer-tab="basic"><span class="fr-step-no">1</span>基础信息</button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-form" aria-selected="true" aria-controls="designer-form-panel" data-designer-tab="form"><span class="fr-step-no">2</span>表单设计 <span class="tab-count" id="tab-form-count"></span></button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-flow" aria-selected="false" aria-controls="designer-flow-panel" data-designer-tab="flow"><span class="fr-step-no">3</span>流程设计 <span class="tab-count" id="tab-flow-count"></span></button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-more" aria-selected="false" aria-controls="designer-more-panel" data-designer-tab="more"><span class="fr-step-no">4</span>更多设置</button>
+              </nav>
+              <div class="fr-topbar-right">
+                <span class="fr-incomplete" id="fr-incomplete">配置完整</span>
+                <button class="btn btn-sm fr-btn-ghost" type="button" id="oa-preview-btn">预览</button>
+                <button class="btn btn-sm btn-primary" type="button" id="oa-toggle-publish">发布</button>
+              </div>
+            </header>
+
+            <!-- ① 基础信息 -->
+            <div class="fr-pane" id="designer-basic-panel" role="tabpanel" aria-labelledby="tab-basic" hidden>
+              <div class="fr-basic-wrap">
+                <div class="fr-card" id="oa-detail" aria-live="polite">
+                  <div class="fr-basic-head">
+                    <div class="tpl-name-row">
+                      <input class="tpl-name-input" id="oa-tpl-name" type="text" maxlength="40" placeholder="模板名称" autocomplete="off" aria-label="模板名称" title="点击修改模板名称">
+                      <svg class="tpl-name-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    </div>
+                    <p class="oa-detail-sub" id="oa-detail-sub"></p>
+                  </div>
+                  <div class="fr-basic-grid">
+                    <div class="fr-field">
+                      <span class="fr-label">分类</span>
+                      <div class="cat-picker" id="oa-tpl-category-picker">
+                        <button class="cat-trigger" type="button" id="oa-tpl-category" aria-haspopup="listbox" aria-expanded="false" aria-controls="oa-tpl-category-menu">
+                          <span class="cat-trigger-text" id="oa-tpl-category-text">未分类</span>
+                          <svg class="cat-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div class="cat-menu" id="oa-tpl-category-menu" role="listbox" aria-label="选择分类" hidden></div>
+                      </div>
+                    </div>
+                    <div class="fr-field">
+                      <label class="fr-label" for="oa-tpl-desc">说明</label>
+                      <input class="input tpl-desc-input" id="oa-tpl-desc" type="text" maxlength="120" placeholder="填写模板说明（员工在「选择审批」中可见）" autocomplete="off">
+                    </div>
+                    <div class="fr-field fr-field-full">
+                      <span class="fr-label">可发起人</span>
+                      <div class="tpl-scope-row">
+                        <div class="tpl-scope-chips" id="oa-tpl-scope-chips"></div>
+                        <button class="btn btn-sm" type="button" id="oa-tpl-scope-btn">设置可发起范围</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="fr-basic-actions">
+                    <button class="btn btn-sm" type="button" id="oa-save-draft">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></svg>
+                      保存草稿
+                    </button>
+                    <button class="btn btn-sm" type="button" id="oa-copy-template">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                      复制模板
+                    </button>
+                    <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
+                      删除模板
+                    </button>
+                    <button class="btn btn-sm btn-primary" type="button" data-goto-tab="form" style="margin-left:auto;">下一步：表单设计 →</button>
+                  </div>
+                </div>
+                <aside class="fr-card fr-basic-aside">
+                  <h3>模板信息</h3>
+                  <dl class="fr-info-list">
+                    <div class="fr-info-row"><dt>状态</dt><dd id="fr-info-status">—</dd></div>
+                    <div class="fr-info-row"><dt>版本</dt><dd id="fr-info-version" class="mono">—</dd></div>
+                    <div class="fr-info-row"><dt>更新时间</dt><dd id="fr-info-updated">—</dd></div>
+                    <div class="fr-info-row"><dt>表单字段</dt><dd id="fr-info-fields">0</dd></div>
+                    <div class="fr-info-row"><dt>流程节点</dt><dd id="fr-info-nodes">0</dd></div>
+                  </dl>
+                  <p class="fr-muted" style="margin-top:14px;">基础信息修改后会自动同步；模板发布后员工端「发起审批」即可看到。</p>
+                </aside>
               </div>
             </div>
 
-            <div class="card" id="oa-detail" aria-live="polite">
-              <div class="oa-detail-head">
-                <div class="oa-detail-info">
-                  <div class="tpl-name-row">
-                    <input class="tpl-name-input" id="oa-tpl-name" type="text" maxlength="40" placeholder="模板名称" autocomplete="off" aria-label="模板名称" title="点击修改模板名称">
-                    <svg class="tpl-name-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <!-- ② 表单设计 -->
+            <div class="fr-pane" id="designer-form-panel" role="tabpanel" aria-labelledby="tab-form">
+              <div class="fr-form-pane" id="fr-form-pane">
+                <aside class="fr-palette" aria-label="控件库">
+                  <div class="fr-palette-tabs" role="tablist" aria-label="控件库标签">
+                    <button class="fr-palette-tab is-active" type="button" role="tab" aria-selected="true" data-fr-palette-tab="controls">控件</button>
+                    <button class="fr-palette-tab" type="button" role="tab" aria-selected="false" data-fr-palette-tab="groups">控件组</button>
                   </div>
-                  <p class="oa-detail-sub" id="oa-detail-sub"></p>
-                  <div class="tpl-edit-row">
-                    <div class="cat-picker" id="oa-tpl-category-picker">
-                      <span class="tpl-edit-label">分类</span>
-                      <button class="cat-trigger" type="button" id="oa-tpl-category" aria-haspopup="listbox" aria-expanded="false" aria-controls="oa-tpl-category-menu">
-                        <span class="cat-trigger-text" id="oa-tpl-category-text">未分类</span>
-                        <svg class="cat-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                      </button>
-                      <div class="cat-menu" id="oa-tpl-category-menu" role="listbox" aria-label="选择分类" hidden></div>
+                  <div class="fr-palette-scroll" id="fr-palette-controls" data-fr-palette-panel="controls"></div>
+                  <div class="fr-palette-scroll" id="fr-palette-groups" data-fr-palette-panel="groups" hidden></div>
+                  <select id="oa-new-field-type" class="visually-hidden" tabindex="-1" aria-hidden="true"></select>
+                  <button id="oa-add-field" class="visually-hidden" type="button" tabindex="-1" aria-hidden="true">+ 添加字段</button>
+                </aside>
+                <section class="fr-canvas-wrap" aria-label="表单画布">
+                  <div class="fr-canvas-tools">
+                    <span class="fr-canvas-count" id="fr-canvas-count"></span>
+                    <button class="btn btn-sm fr-btn-ghost" type="button" id="fr-print-tpl-btn">配置打印模板</button>
+                  </div>
+                  <div class="fr-canvas-scroll">
+                    <div class="fr-phone">
+                      <div class="fr-phone-head">
+                        <span class="fr-phone-title" id="fr-canvas-title">未命名审批</span>
+                        <span class="fr-phone-tag">审批表单</span>
+                      </div>
+                      <ul class="fr-rows field-cards" id="oa-field-list" aria-label="表单字段（可点击选中，拖动排序）"></ul>
+                      <div class="fr-phone-foot"><span>＋</span> 点击左侧控件添加到表单，拖动左侧手柄调整顺序</div>
                     </div>
-                    <div class="tpl-desc-field">
-                      <label class="tpl-edit-label" for="oa-tpl-desc">说明</label>
-                      <input class="input tpl-desc-input" id="oa-tpl-desc" type="text" maxlength="120" placeholder="填写模板说明（员工在「选择审批」中可见）" autocomplete="off">
-                    </div>
                   </div>
-                  <div class="tpl-scope-row">
-                    <span class="tpl-edit-label">可发起人</span>
-                    <div class="tpl-scope-chips" id="oa-tpl-scope-chips"></div>
-                    <button class="btn btn-sm" type="button" id="oa-tpl-scope-btn">设置可发起范围</button>
-                  </div>
-                </div>
-                <div class="oa-actions">
-                  <button class="btn btn-sm" type="button" id="oa-save-draft">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v6h7V4M8 20v-6h8v6"/></svg>
-                    保存草稿
-                  </button>
-                  <button class="btn btn-sm btn-primary" type="button" id="oa-toggle-publish">发布模板</button>
-                  <button class="btn btn-sm" type="button" id="oa-copy-template">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    复制模板
-                  </button>
-                  <button class="btn btn-sm btn-danger" type="button" id="oa-delete-template">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>
-                    删除模板
-                  </button>
-                </div>
+                </section>
+                <aside class="fr-inspector" id="fr-inspector" aria-label="字段属性" aria-live="polite"></aside>
               </div>
+            </div>
 
-              <div class="designer-tabs" role="tablist" aria-label="审批模板设计器">
-                <button class="designer-tab" type="button" role="tab" id="tab-form" aria-selected="true" aria-controls="designer-form-panel" data-designer-tab="form">① 表单设计 <span class="tab-count" id="tab-form-count"></span></button>
-                <button class="designer-tab" type="button" role="tab" id="tab-flow" aria-selected="false" aria-controls="designer-flow-panel" data-designer-tab="flow">② 流程设计 <span class="tab-count" id="tab-flow-count"></span></button>
-              </div>
-
-              <div class="designer-pane" id="designer-form-panel" role="tabpanel" aria-labelledby="tab-form">
-                <p class="designer-hint">从控件库添加字段，点击字段名可直接修改；拖动左侧<strong>手柄</strong>或使用 ↑↓ 可调整字段顺序；<strong>条件表单</strong>在员工表单中已填数据满足触发条件时显示其内部字段。</p>
-                <ul class="field-cards" id="oa-field-list" aria-label="表单字段（可拖动排序）"></ul>
-                <div class="palette-row">
-                  <label class="palette-label" for="oa-new-field-type">添加字段</label>
-                  <select class="select" id="oa-new-field-type"></select>
-                  <button class="btn btn-sm" type="button" id="oa-add-field">+ 添加字段</button>
-                </div>
-              </div>
-
-              <div class="designer-pane" id="designer-flow-panel" role="tabpanel" aria-labelledby="tab-flow" hidden>
-                <p class="designer-hint">节点式流程图：「提交」到「结束」之间自由编排节点；点击节点可在下方配置审批人、审批方式与条件分支。新建节点默认插入到选中节点之后，未选中时追加到流程末尾。</p>
+            <!-- ③ 流程设计 -->
+            <div class="fr-pane" id="designer-flow-panel" role="tabpanel" aria-labelledby="tab-flow" hidden>
+              <div class="fr-flow-wrap">
                 <div class="flow-toolbar">
                   <span class="palette-label">添加节点</span>
                   <button class="btn btn-sm" type="button" data-add-node="approval">+ 审批节点</button>
@@ -3208,7 +3601,34 @@
                 </div>
               </div>
             </div>
+
+            <!-- ④ 更多设置 -->
+            <div class="fr-pane" id="designer-more-panel" role="tabpanel" aria-labelledby="tab-more" hidden>
+              <div class="fr-more-wrap">
+                <div class="fr-card fr-more-card">
+                  <h3>打印模板</h3>
+                  <p class="fr-muted">配置审批单导出与打印样式（原型演示入口，后续接入真实打印模板配置）。</p>
+                  <button class="btn btn-sm" type="button" data-print-tpl>配置打印模板</button>
+                </div>
+                <div class="fr-card fr-more-card">
+                  <h3>版本与发布</h3>
+                  <p class="fr-muted">模板发布后，员工在「发起审批」中即可选择；已发起的审批单按发起时的模板版本继续流转。每次发布版本号自动 +0.1。</p>
+                  <button class="btn btn-sm" type="button" data-goto-tab="basic">查看基础信息</button>
+                </div>
+              </div>
+            </div>
           </div>
+
+          <dialog class="dialog" id="fr-preview-dialog" aria-labelledby="fr-preview-title">
+            <div class="dialog-body">
+              <h2 id="fr-preview-title">表单预览</h2>
+              <p class="fr-muted" id="fr-preview-desc"></p>
+              <div class="fr-preview-phone" id="fr-preview-body"></div>
+            </div>
+            <div class="dialog-foot">
+              <button class="btn btn-sm btn-primary" type="button" data-close-fr-preview>关闭预览</button>
+            </div>
+          </dialog>
         </section>
 
         <!-- ================= 3. 我的审批 ================= -->
@@ -5646,6 +6066,24 @@
     const tabFlowCount = document.getElementById('tab-flow-count');
     const designerFormPanel = document.getElementById('designer-form-panel');
     const designerFlowPanel = document.getElementById('designer-flow-panel');
+    const designerBasicPanel = document.getElementById('designer-basic-panel');
+    const designerMorePanel = document.getElementById('designer-more-panel');
+    const oaFormPane = document.getElementById('fr-form-pane');
+    const frInspector = document.getElementById('fr-inspector');
+    const frTplSwitch = document.getElementById('fr-tpl-switch');
+    const frTplTrigger = document.getElementById('fr-tpl-trigger');
+    const frTplTitle = document.getElementById('fr-tpl-title');
+    const frTplSub = document.getElementById('fr-tpl-sub');
+    const frTplMenu = document.getElementById('fr-tpl-menu');
+    const frIncomplete = document.getElementById('fr-incomplete');
+    const frCanvasTitle = document.getElementById('fr-canvas-title');
+    const frCanvasCount = document.getElementById('fr-canvas-count');
+    const frPaletteControls = document.getElementById('fr-palette-controls');
+    const frPaletteGroups = document.getElementById('fr-palette-groups');
+    const frPreviewDialog = document.getElementById('fr-preview-dialog');
+    const frPreviewTitle = document.getElementById('fr-preview-title');
+    const frPreviewDesc = document.getElementById('fr-preview-desc');
+    const frPreviewBody = document.getElementById('fr-preview-body');
     const todayIso = () => '2026-12-15';
     let activeTplId = OA_TEMPLATES.length ? OA_TEMPLATES[0].id : '';
     let designerTab = 'form';
@@ -5654,6 +6092,8 @@
     let branchFieldOpen = null; // { nodeId, bi } 当前展开的判断字段多选菜单
     let branchValueOpen = null; // { nodeId, bi } 当前展开的选择选项多选/自定义菜单
     let condValueOpen = null; // { path, ri } 表单设计器中条件表单规则的选择值菜单
+    let formSelectedField = null; // 表单画布当前选中的字段对象（重排/改名后仍可追踪）
+    let frTplMenuOpen = false;
 
     oaNewFieldType.innerHTML = FIELD_TYPES.map((t) =>
       '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>'
@@ -5666,19 +6106,24 @@
       : '<span class="pill pill-dashed">草稿</span>';
 
     const updateTabCounts = (tpl) => {
-      tabFormCount.textContent = tpl.fields.length + ' 字段';
-      tabFlowCount.textContent = countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 节点';
+      const fields = (tpl && Array.isArray(tpl.fields)) ? tpl.fields : [];
+      tabFormCount.textContent = fields.length + ' 字段';
+      tabFlowCount.textContent = countFlowNodes(tpl && tpl.flow && tpl.flow.nodes) + ' 节点';
+      if (frCanvasCount) frCanvasCount.textContent = '共 ' + fields.length + ' 个字段';
     };
 
     const setDesignerTab = (tab) => {
-      designerTab = tab === 'flow' ? 'flow' : 'form';
+      designerTab = ['basic', 'form', 'flow', 'more'].indexOf(tab) >= 0 ? tab : 'form';
       designerTabs.forEach((btn) => {
         const active = btn.dataset.designerTab === designerTab;
         btn.setAttribute('aria-selected', String(active));
         btn.tabIndex = active ? 0 : -1;
       });
+      if (designerBasicPanel) designerBasicPanel.hidden = designerTab !== 'basic';
       designerFormPanel.hidden = designerTab !== 'form';
       designerFlowPanel.hidden = designerTab !== 'flow';
+      if (designerMorePanel) designerMorePanel.hidden = designerTab !== 'more';
+      closeFrTplMenu();
     };
 
     const uploadIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M8 8l4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>';
@@ -5798,7 +6243,206 @@
       }, true);
     }
 
+    /* ---------- 模板切换下拉、控件库、字段提示、未完善统计与预览 ---------- */
+    const FR_FIELD_ICONS = {
+      '单行文本': '<path d="M5 7h14M5 12h9M5 17h6"/>',
+      '多行文本': '<path d="M5 6h14M5 11h14M5 16h9"/>',
+      '数字': '<path d="M9 5 7 19M17 5l-2 14M5 9h15M4 15h15"/>',
+      '日期': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+      '日期范围': '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 14h3M13 14h3"/>',
+      '截止时间': '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+      '单选': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+      '多选': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
+      '成员': '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+      '部门': '<path d="M4 21V7l8-4 8 4v14M9 10h1M14 10h1M9 14h1M14 14h1M9 18h1M14 18h1"/>',
+      '资产选择': '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M7 14h6"/>',
+      '文字+图片': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-4-8 6"/>',
+      '图片': '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-4-8 6"/>',
+      '附件': '<path d="M20 11 11 20a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/>',
+      '条件表单': '<path d="M5 6h14M5 12h8M5 18h5"/><path d="m15 15 3 3 5-6"/>'
+    };
+    const FR_FIELD_DESC = {
+      '单行文本': '单行文本输入，适合姓名、主题等简短内容',
+      '多行文本': '多行文本输入，适合申请理由、说明等较长内容',
+      '数字': '仅支持数字输入，可在条件表单或流程条件中做数值比较',
+      '日期': '选择单个日期',
+      '日期范围': '选择开始日期与结束日期',
+      '截止时间': '选择精确到秒的截止时间，或勾选长期（不限时）',
+      '单选': '从选项中选择一项，可作为条件表单与流程分支的判断字段',
+      '多选': '从选项中选择多项，建议配合「包含 / 不包含」条件使用',
+      '成员': '从组织成员中选择一人',
+      '部门': '从组织部门中选择一个部门',
+      '资产选择': '从资产台账中选择关联资产',
+      '文字+图片': '文字说明与图片上传组合控件',
+      '图片': '上传 JPG / PNG / GIF 图片',
+      '附件': '上传 PDF / Word / Excel / ZIP 文件',
+      '条件表单': '当表单中已填数据满足触发条件时，显示条件内配置的字段'
+    };
+    const FR_FIELD_PLACEHOLDER = {
+      '单行文本': '请输入', '多行文本': '请输入', '数字': '请输入数字', '日期': '请选择日期', '日期范围': '请选择日期范围',
+      '截止时间': '请选择截止时间', '单选': '请选择', '多选': '请选择', '成员': '请选择成员', '部门': '请选择部门',
+      '资产选择': '请选择资产', '文字+图片': '请输入文字并上传图片', '图片': '点击上传图片', '附件': '点击上传文件'
+    };
+    const FR_PALETTE_GROUPS = [
+      { title: '文本', types: ['单行文本', '多行文本', '文字+图片'] },
+      { title: '数值', types: ['数字'] },
+      { title: '选项', types: ['单选', '多选'] },
+      { title: '日期', types: ['日期', '日期范围', '截止时间'] },
+      { title: '成员与组织', types: ['成员', '部门'] },
+      { title: '资产', types: ['资产选择'] },
+      { title: '媒体与附件', types: ['图片', '附件'] }
+    ];
+    const frPaletteTileHtml = (t) =>
+      '<button class="fr-ctrl" type="button" data-add-field-type="' + escapeHtml(t) + '" title="添加' + escapeHtml(t) + '">' +
+        '<span class="fr-ctrl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (FR_FIELD_ICONS[t] || '') + '</svg></span>' +
+        '<span class="fr-ctrl-label">' + escapeHtml(t) + '</span>' +
+      '</button>';
+    const renderFrPalette = () => {
+      if (frPaletteControls) {
+        frPaletteControls.innerHTML = FR_PALETTE_GROUPS.map((g) =>
+          '<section class="fr-palette-group"><h4>' + escapeHtml(g.title) + '</h4><div class="fr-palette-grid">' +
+            g.types.filter((t) => FIELD_TYPES.indexOf(t) >= 0).map(frPaletteTileHtml).join('') +
+          '</div></section>'
+        ).join('');
+      }
+      if (frPaletteGroups) {
+        frPaletteGroups.innerHTML = '<section class="fr-palette-group"><h4>高级</h4><div class="fr-palette-grid">' + frPaletteTileHtml(COND_FIELD_TYPE) + '</div>' +
+          '<div class="fr-palette-note">条件表单：当表单中已填数据满足触发条件时，显示条件内配置的字段；未触发时隐藏，不校验必填、不随审批单提交。选中画布中的条件表单行可在右侧配置触发条件并添加条件内字段。</div></section>';
+      }
+    };
+    renderFrPalette();
+    const frPaletteTabs = Array.from(document.querySelectorAll('[data-fr-palette-tab]'));
+    const frPalettePanels = Array.from(document.querySelectorAll('[data-fr-palette-panel]'));
+    frPaletteTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.frPaletteTab;
+        frPaletteTabs.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        frPalettePanels.forEach((p) => { p.hidden = p.dataset.frPalettePanel !== key; });
+      });
+    });
+
+    const closeFrTplMenu = () => {
+      if (!frTplMenu || !frTplMenuOpen) return;
+      frTplMenuOpen = false;
+      frTplMenu.hidden = true;
+      if (frTplTrigger) frTplTrigger.setAttribute('aria-expanded', 'false');
+    };
+    const openFrTplMenu = () => {
+      if (!frTplMenu || !frTplTrigger || frTplMenuOpen) return;
+      frTplMenuOpen = true;
+      frTplMenu.hidden = false;
+      frTplTrigger.setAttribute('aria-expanded', 'true');
+    };
+    if (frTplTrigger) {
+      frTplTrigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (frTplMenuOpen) closeFrTplMenu(); else openFrTplMenu();
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!frTplMenuOpen) return;
+        if (frTplSwitch && frTplSwitch.contains(event.target)) return;
+        closeFrTplMenu();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && frTplMenuOpen) closeFrTplMenu();
+      });
+    }
+
+    const frPlaceholderOf = (f) => {
+      if (!f || isCondField(f)) return '';
+      if ((f.type === '单选' || f.type === '多选') && Array.isArray(f.options) && f.options.length) {
+        return '请选择：' + f.options.slice(0, 2).join(' / ') + (f.options.length > 2 ? ' …' : '');
+      }
+      return FR_FIELD_PLACEHOLDER[f.type] || '请输入';
+    };
+    const frCondSummary = (f) => {
+      const rules = (f && f.condition && Array.isArray(f.condition.rules) ? f.condition.rules : []).filter((r) => r && r.field);
+      if (!rules.length) return '未配置触发条件';
+      const opLabelOf = (op) => {
+        const found = FLOW_OPS.find((x) => x.value === op);
+        return found ? found.label : op;
+      };
+      const parts = rules.map((r) => {
+        const op = r.op || 'eq';
+        const vals = (Array.isArray(r.values) ? r.values : []).filter(Boolean);
+        return r.field + ' ' + opLabelOf(op) + (NO_VALUE_OPS.indexOf(op) >= 0 ? '' : ' ' + (vals.length ? vals.join('、') : '?'));
+      });
+      return '当 ' + parts.join(f.condition.logic === 'any' ? ' 或 ' : ' 且 ') + ' 时显示';
+    };
+    const tplIncompleteItems = (tpl) => {
+      const items = [];
+      if (!tpl) return items;
+      const fields = Array.isArray(tpl.fields) ? tpl.fields : [];
+      if (!fields.length) items.push('尚未添加表单字段');
+      if (!String(tpl.desc || '').trim()) items.push('缺少模板说明');
+      const checkField = (f) => {
+        if (!f) return;
+        const fname = String(f.name || '').trim();
+        if (!fname) items.push('存在未命名字段');
+        if (isCondField(f)) {
+          const rules = (f.condition && Array.isArray(f.condition.rules) ? f.condition.rules : []).filter((r) => r && r.field);
+          if (!rules.length) items.push('「' + (fname || '条件表单') + '」未配置触发条件');
+          if (!Array.isArray(f.fields) || !f.fields.length) items.push('「' + (fname || '条件表单') + '」暂无条件内字段');
+          (Array.isArray(f.fields) ? f.fields : []).forEach(checkField);
+        } else if ((f.type === '单选' || f.type === '多选') && (!Array.isArray(f.options) || !f.options.length)) {
+          items.push('「' + (fname || '选择题') + '」未设置选项');
+        }
+      };
+      fields.forEach(checkField);
+      if (countFlowNodes(tpl.flow && tpl.flow.nodes) === 0) items.push('尚未配置审批流程');
+      return items;
+    };
+    const renderIncompleteBadge = (tpl) => {
+      if (!frIncomplete) return;
+      if (!tpl) {
+        frIncomplete.textContent = '未选择模板';
+        frIncomplete.className = 'fr-incomplete';
+        frIncomplete.title = '';
+        return;
+      }
+      const items = tplIncompleteItems(tpl);
+      frIncomplete.textContent = items.length ? (items.length + ' 项未完善') : '配置完整';
+      frIncomplete.className = 'fr-incomplete' + (items.length ? ' is-warn' : ' is-ok');
+      frIncomplete.title = items.join('；');
+    };
+    const frPreviewRowHtml = (f) => {
+      if (!f) return '';
+      if (isCondField(f)) {
+        const kids = (Array.isArray(f.fields) ? f.fields : []).filter((c) => c && c.name);
+        return '<div class="fr-pv-cond"><div class="fr-pv-cond-head"><span>' + escapeHtml(f.name || '条件表单') + '</span><em>条件表单 · ' + escapeHtml(frCondSummary(f)) + '</em></div>' +
+          (kids.length ? kids.map(frPreviewRowHtml).join('') : '<div class="fr-pv-empty">暂未配置条件内字段</div>') +
+        '</div>';
+      }
+      return '<div class="fr-pv-row"><span class="fr-pv-name">' + escapeHtml(f.name || '未命名字段') + (f.required ? '<b>*</b>' : '') + '</span><span class="fr-pv-ph">' + escapeHtml(frPlaceholderOf(f)) + '</span></div>';
+    };
+    const openFrPreview = () => {
+      const tpl = activeTpl();
+      if (!tpl || !frPreviewDialog) return;
+      if (frPreviewTitle) frPreviewTitle.textContent = '表单预览 · ' + tpl.name;
+      if (frPreviewDesc) frPreviewDesc.textContent = tpl.desc || '员工在「发起审批」中看到的表单效果';
+      const fields = (Array.isArray(tpl.fields) ? tpl.fields : []).filter((f) => f && f.name);
+      if (frPreviewBody) frPreviewBody.innerHTML = fields.length ? fields.map(frPreviewRowHtml).join('') : '<p class="fr-muted" style="margin:0;">暂未添加表单字段</p>';
+      frPreviewDialog.showModal();
+    };
+    const oaPreviewBtn = document.getElementById('oa-preview-btn');
+    if (oaPreviewBtn) oaPreviewBtn.addEventListener('click', openFrPreview);
+    if (frPreviewDialog) frPreviewDialog.querySelectorAll('[data-close-fr-preview]').forEach((btn) => btn.addEventListener('click', () => frPreviewDialog.close()));
+    document.querySelectorAll('[data-print-tpl], #fr-print-tpl-btn').forEach((btn) => btn.addEventListener('click', () => showToast('原型演示：打印模板配置即将上线')));
+    document.querySelectorAll('[data-goto-tab]').forEach((btn) => btn.addEventListener('click', () => setDesignerTab(btn.dataset.gotoTab)));
+
     const renderTemplates = () => {
+      const curTpl = activeTpl();
+      if (frTplTitle) frTplTitle.textContent = curTpl ? curTpl.name : '未命名审批';
+      if (frCanvasTitle) frCanvasTitle.textContent = (curTpl && curTpl.name) ? curTpl.name : '未命名审批';
+      if (frTplSub) {
+        frTplSub.textContent = curTpl
+          ? ((curTpl.category || '未分类') + ' · ' + (curTpl.status === 'published' ? '已发布' : '草稿') + ' · ' + (curTpl.version || 'v1.0'))
+          : '审批 · 草稿';
+      }
       tplListEl.innerHTML = OA_TEMPLATES.map((tpl) => {
         const scope = normalizeInitiatorsList(tpl.initiators);
         const scopeTag = scope.length
@@ -5818,6 +6462,8 @@
         btn.addEventListener('click', () => {
           activeTplId = btn.dataset.tpl;
           flowSelected = null;
+          formSelectedField = null;
+          closeFrTplMenu();
           renderTemplates();
           renderTemplateDetail();
         });
@@ -5938,133 +6584,200 @@
         '<button class="mini-icon-btn is-danger" type="button" data-cond-rule-del="' + ruleKey + '" title="删除条件" aria-label="删除条件">✕</button>' +
       '</div>';
     };
-    const renderCondFieldConfigHtml = (tpl, f, path) => {
+    const findFieldPathOf = (tpl, target) => {
+      if (!tpl || !target || !Array.isArray(tpl.fields)) return null;
+      for (let i = 0; i < tpl.fields.length; i += 1) {
+        const f = tpl.fields[i];
+        if (f === target) return String(i);
+        if (isCondField(f) && Array.isArray(f.fields)) {
+          for (let ci = 0; ci < f.fields.length; ci += 1) {
+            if (f.fields[ci] === target) return i + '.' + ci;
+          }
+        }
+      }
+      return null;
+    };
+    /* 画布行：只读预览样式（字段名 + 占位提示 + 悬浮操作条），点击选中后在右侧属性面板编辑 */
+    const renderCanvasFieldRowHtml = (tpl, f, path, selPath) => {
+      normalizeFormField(f);
+      const parts = fieldPathParts(path);
+      const topIndex = Number(parts[0]);
+      const isChild = parts.length > 1;
+      const isCond = isCondField(f);
+      const idx = isChild ? Number(parts[1]) : topIndex;
+      const sel = selPath === path;
+      const name = String(f.name || '').trim() || '未命名字段';
+      const siblingsCount = isChild ? (((tpl.fields[topIndex] && tpl.fields[topIndex].fields) || []).length) : tpl.fields.length;
+      const dragHandle = '<span class="fr-row-drag field-drag-handle" draggable="true" data-field-drag="' + path + '" title="按住拖动调整顺序" role="img" aria-label="拖动排序">' + FIELD_DRAG_GRIP + '</span>';
+      const actions = '<span class="fr-row-actions">' +
+        '<button class="fr-row-btn" type="button" data-field-move="up" data-field-path="' + path + '" title="上移" aria-label="上移字段"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+        '<button class="fr-row-btn" type="button" data-field-move="down" data-field-path="' + path + '" title="下移" aria-label="下移字段"' + (idx === siblingsCount - 1 ? ' disabled' : '') + '>↓</button>' +
+        '<button class="fr-row-btn is-danger" type="button" data-field-del="' + path + '" title="删除" aria-label="删除字段">✕</button>' +
+      '</span>';
+      if (isCond) {
+        const children = Array.isArray(f.fields) ? f.fields : [];
+        const childRows = children.map((c, ci) => renderCanvasFieldRowHtml(tpl, c, path + '.' + ci, selPath)).join('');
+        return '<div class="fr-row fr-row-cond field-card is-cond' + (sel ? ' is-selected' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '">' +
+          '<div class="fr-row-cond-line">' + dragHandle +
+            '<span class="fr-row-main"><span class="fr-row-name"><span class="fr-row-name-text">' + escapeHtml(name) + '</span></span><span class="fr-cond-badge">条件表单</span></span>' +
+            actions +
+          '</div>' +
+          '<div class="fr-cond-summary">' + escapeHtml(frCondSummary(f)) + ' · ' + children.length + ' 个子字段</div>' +
+          (childRows ? '<div class="fr-cond-children" data-cond-children="' + path + '">' + childRows + '</div>' : '<div class="fr-cond-empty">暂无子字段，在右侧属性面板添加条件内字段</div>') +
+        '</div>';
+      }
+      const tag = isChild ? 'div' : 'li';
+      return '<' + tag + ' class="fr-row field-card' + (sel ? ' is-selected' : '') + (isChild ? ' is-child' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '">' +
+        dragHandle +
+        '<span class="fr-row-main"><span class="fr-row-name"><span class="fr-row-name-text">' + escapeHtml(name) + '</span>' + (f.required ? '<span class="fr-req" aria-hidden="true">*</span>' : '') + '</span></span>' +
+        '<span class="fr-row-placeholder">' + escapeHtml(frPlaceholderOf(f)) + '</span>' +
+        actions +
+      '</' + tag + '>';
+    };
+    const renderCondInspectorHtml = (tpl, f, path) => {
       const cond = f.condition;
-      const rules = cond.rules;
+      const rules = cond.rules || [];
       const logic = cond.logic === 'any' ? 'any' : 'all';
       const rulesHtml = rules.length
         ? rules.map((r, ri) => renderCondRuleHtml(tpl, f, path, r, ri)).join('')
         : '<p class="cond-hint">尚未添加触发条件，员工表单中不会显示条件内字段。</p>';
       const childList = Array.isArray(f.fields) ? f.fields : [];
-      const childrenHtml = childList.length
-        ? childList.map((c, ci) => renderFieldCardHtml(tpl, c, path + '.' + ci, 1)).join('')
-        : '<div class="cond-children-empty">暂无字段，从下方选择控件类型添加到条件表单</div>';
+      const childChips = childList.length
+        ? '<div class="fr-insp-children">' + childList.map((c, ci) =>
+            '<button class="fr-insp-child-chip" type="button" data-select-field-path="' + path + '.' + ci + '">' + escapeHtml(c.name || '未命名字段') + '<span>' + escapeHtml(c.type || '') + '</span></button>'
+          ).join('') + '</div>'
+        : '<p class="cond-hint">暂无子字段，从下方选择控件类型添加到条件表单。</p>';
       const newTypeOpts = COND_LEAF_TYPES.map((t) => '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>').join('');
-      return '<div class="cond-config" data-cond-config="' + path + '">' +
-        '<div class="cond-head">' +
-          '<span class="cond-title">触发条件</span>' +
-          '<div class="fi-seg cond-logic" role="group" aria-label="条件组合方式">' +
-            '<button type="button" data-cond-logic="all" data-cond-path="' + path + '" aria-pressed="' + (logic === 'all') + '">全部满足</button>' +
-            '<button type="button" data-cond-logic="any" data-cond-path="' + path + '" aria-pressed="' + (logic === 'any') + '">任一满足</button>' +
+      return '<div class="fr-insp-block">' +
+          '<div class="fr-insp-block-head"><span class="fr-insp-block-title">触发条件</span>' +
+            '<div class="fi-seg" role="group" aria-label="条件组合方式">' +
+              '<button type="button" data-cond-logic="all" data-cond-path="' + path + '" aria-pressed="' + (logic === 'all') + '">全部满足</button>' +
+              '<button type="button" data-cond-logic="any" data-cond-path="' + path + '" aria-pressed="' + (logic === 'any') + '">任一满足</button>' +
+            '</div>' +
           '</div>' +
-          '<button class="btn btn-sm" type="button" data-cond-add-rule="' + path + '">+ 添加条件</button>' +
+          '<div class="cond-rules">' + rulesHtml + '</div>' +
+          '<button class="btn btn-sm fr-add-rule-btn" type="button" data-cond-add-rule="' + path + '">+ 添加条件</button>' +
+          '<p class="cond-hint">触发条件判断员工在表单中已填写的数据：' + (logic === 'any' ? '任一条件' : '全部条件') + '满足时，员工表单将显示条件内字段；未触发时不显示、不校验必填，也不随审批单提交。多选字段建议使用「包含 / 不包含」。</p>' +
         '</div>' +
-        '<div class="cond-rules">' + rulesHtml + '</div>' +
-        '<p class="cond-hint">触发条件判断员工在表单中已填写的数据：' + (logic === 'any' ? '任一条件' : '全部条件') + '满足时，员工表单将显示下方条件内字段；未触发时不显示、不校验必填，也不随审批单提交。多选字段建议使用「包含 / 不包含」。</p>' +
-        '<div class="cond-children-head">条件内字段（' + childList.length + '）</div>' +
-        '<div class="cond-children-list" data-cond-children="' + path + '">' + childrenHtml + '</div>' +
-        '<div class="palette-row cond-child-add">' +
-          '<label class="palette-label" for="cond-new-type-' + path + '">添加条件内字段</label>' +
-          '<select class="select" id="cond-new-type-' + path + '" data-cond-new-type="' + path + '">' + newTypeOpts + '</select>' +
-          '<button class="btn btn-sm" type="button" data-cond-add-field="' + path + '">+ 添加到条件表单</button>' +
-        '</div>' +
-      '</div>';
+        '<div class="fr-insp-block">' +
+          '<div class="fr-insp-block-head"><span class="fr-insp-block-title">条件内字段（' + childList.length + '）</span></div>' +
+          childChips +
+          '<div class="fr-insp-add-child">' +
+            '<select class="select" data-cond-new-type="' + path + '" aria-label="选择条件内字段类型">' + newTypeOpts + '</select>' +
+            '<button class="btn btn-sm" type="button" data-cond-add-field="' + path + '">+ 添加字段</button>' +
+          '</div>' +
+        '</div>';
     };
-    const renderFieldCardHtml = (tpl, f, path, depth) => {
+    const renderFieldInspectorHtml = (tpl, path) => {
+      const ref = fieldByPath(tpl, path);
+      if (!ref) {
+        return '<div class="fr-insp-empty"><div class="fr-insp-empty-icon" aria-hidden="true">✎</div><p>点击画布中的字段<br>即可在此配置字段属性</p></div>';
+      }
+      const f = ref.field;
       normalizeFormField(f);
-      const parts = fieldPathParts(path);
-      const topIndex = Number(parts[0]);
-      const isChild = parts.length > 1;
-      const siblings = isChild ? ((tpl.fields[topIndex] && tpl.fields[topIndex].fields) || []) : tpl.fields;
-      const idx = isChild ? Number(parts[1]) : topIndex;
-      const label = isChild ? ((topIndex + 1) + '.' + (idx + 1)) : String(topIndex + 1);
+      const isChild = ref.childIndex >= 0;
       const isCond = isCondField(f);
       const typeList = isChild ? COND_LEAF_TYPES : FIELD_TYPES;
+      const typeOptions = typeList.map((t) =>
+        '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
+      ).join('');
       const upload = UPLOAD_HINT[f.type];
       const isChoice = f.type === '单选' || f.type === '多选';
       const isAsset = f.type === '资产选择';
       const fopts = Array.isArray(f.options) ? f.options : [];
-      const typeOptions = typeList.map((t) =>
-        '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
-      ).join('');
       const uploadBlock = upload
-        ? '<div class="upload-preview">' +
-            (f.type === '文字+图片' ? '<textarea class="textarea field-preview-input" rows="2" placeholder="多行文本（可粘贴或拖动图片导入）" disabled></textarea>' : '') +
-            '<label class="upload-zone">' + uploadIcon +
-              '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
-              '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + path + '">' +
-            '</label>' +
-            '<p class="upload-files" data-upload-files="' + path + '" hidden></p>' +
+        ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">上传控件预览</span></div>' +
+            '<div class="upload-preview">' +
+              (f.type === '文字+图片' ? '<textarea class="textarea field-preview-input" rows="2" placeholder="多行文本（可粘贴或拖动图片导入）" disabled></textarea>' : '') +
+              '<label class="upload-zone">' + uploadIcon +
+                '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
+                '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + path + '">' +
+              '</label>' +
+              '<p class="upload-files" data-upload-files="' + path + '" hidden></p>' +
+            '</div>' +
           '</div>'
         : '';
       const deadlineStore = f.deadlineStore === 'assetBorrow' ? 'assetBorrow' : 'permission';
       const deadlineBlock = f.type === '截止时间'
-        ? '<div class="field-preview-deadline">' +
-            '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
-            '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
-          '</div>' +
-          '<div class="field-deadline-store">' +
-            '<label for="field-deadline-store-' + path + '">审批通过后存入</label>' +
-            '<select class="select" id="field-deadline-store-' + path + '" data-field-deadline-store="' + path + '" aria-label="截止时间记录存入位置">' +
-              '<option value="permission"' + (deadlineStore === 'permission' ? ' selected' : '') + '>权限管理</option>' +
-              '<option value="assetBorrow"' + (deadlineStore === 'assetBorrow' ? ' selected' : '') + '>资产借用</option>' +
-            '</select>' +
-            '<span class="field-opt-note">审批通过后自动生成对应记录</span>' +
+        ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">截止时间设置</span></div>' +
+            '<div class="field-preview-deadline">' +
+              '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
+              '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
+            '</div>' +
+            '<div class="field-deadline-store">' +
+              '<label for="field-deadline-store-' + path + '">审批通过后存入</label>' +
+              '<select class="select" id="field-deadline-store-' + path + '" data-field-deadline-store="' + path + '" aria-label="截止时间记录存入位置">' +
+                '<option value="permission"' + (deadlineStore === 'permission' ? ' selected' : '') + '>权限管理</option>' +
+                '<option value="assetBorrow"' + (deadlineStore === 'assetBorrow' ? ' selected' : '') + '>资产借用</option>' +
+              '</select>' +
+              '<span class="field-opt-note">审批通过后自动生成对应记录</span>' +
+            '</div>' +
           '</div>'
         : '';
       const optionsBlock = isChoice
-        ? '<div class="field-options" data-field-options="' + path + '">' +
-            (fopts.length
-              ? fopts.map((o, oi) => '<span class="field-opt-chip">' + escapeHtml(o) + '<button type="button" data-field-option-del="' + path + ':' + oi + '" aria-label="移除选项 ' + escapeHtml(o) + '">✕</button></span>').join('')
-              : '<span class="field-opt-empty">暂无选项</span>') +
-            '<span class="field-opt-add"><input type="text" data-field-option-input="' + path + '" placeholder="输入选项后回车添加" aria-label="添加选项"><button type="button" data-field-option-add="' + path + '">添加</button></span>' +
-            '<span class="field-opt-note">选项可作为条件表单或流程条件分支的判断值</span>' +
+        ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">选项</span></div>' +
+            '<div class="field-options" data-field-options="' + path + '">' +
+              (fopts.length
+                ? fopts.map((o, oi) => '<span class="field-opt-chip">' + escapeHtml(o) + '<button type="button" data-field-option-del="' + path + ':' + oi + '" aria-label="移除选项 ' + escapeHtml(o) + '">✕</button></span>').join('')
+                : '<span class="field-opt-empty">暂无选项</span>') +
+              '<span class="field-opt-add"><input type="text" data-field-option-input="' + path + '" placeholder="输入选项后回车添加" aria-label="添加选项"><button type="button" data-field-option-add="' + path + '">添加</button></span>' +
+              '<span class="field-opt-note">选项可作为条件表单或流程条件分支的判断值</span>' +
+            '</div>' +
           '</div>'
         : '';
       const assetBlock = isAsset
-        ? '<div class="field-options" data-asset-field-options="' + path + '">' +
-            '<label class="mini-check" style="flex:1 1 100%;"><input type="checkbox" data-field-multi="' + path + '"' + (f.multi ? ' checked' : '') + '> 可多选资产（审批单中选择使用资产可多选）</label>' +
-            (f.statuses.length
-              ? f.statuses.map((s, si) => '<span class="field-opt-chip">' + escapeHtml(s) + '<button type="button" data-asset-status-del="' + path + ':' + si + '" aria-label="移除状态 ' + escapeHtml(s) + '">✕</button></span>').join('')
-              : '<span class="field-opt-empty">暂无状态选项</span>') +
-            '<span class="field-opt-add"><input type="text" data-asset-status-input="' + path + '" placeholder="输入状态后回车添加" aria-label="添加资产状态"><button type="button" data-asset-status-add="' + path + '">添加</button></span>' +
-            '<span class="field-opt-note">以上状态为「资产操作」节点可选择的资产使用状态</span>' +
+        ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">资产选择设置</span></div>' +
+            '<div class="field-options" data-asset-field-options="' + path + '">' +
+              '<label class="mini-check" style="flex:1 1 100%;"><input type="checkbox" data-field-multi="' + path + '"' + (f.multi ? ' checked' : '') + '> 可多选资产（审批单中选择使用资产可多选）</label>' +
+              (f.statuses.length
+                ? f.statuses.map((s, si) => '<span class="field-opt-chip">' + escapeHtml(s) + '<button type="button" data-asset-status-del="' + path + ':' + si + '" aria-label="移除状态 ' + escapeHtml(s) + '">✕</button></span>').join('')
+                : '<span class="field-opt-empty">暂无状态选项</span>') +
+              '<span class="field-opt-add"><input type="text" data-asset-status-input="' + path + '" placeholder="输入状态后回车添加" aria-label="添加资产状态"><button type="button" data-asset-status-add="' + path + '">添加</button></span>' +
+              '<span class="field-opt-note">以上状态为「资产操作」节点可选择的资产使用状态</span>' +
+            '</div>' +
           '</div>'
         : '';
-      const condBlock = isCond ? renderCondFieldConfigHtml(tpl, f, path) : '';
-      const tag = isChild ? 'div' : 'li';
-      return '<' + tag + ' class="field-card' + (isCond ? ' is-cond' : '') + (isChild ? ' is-child' : '') + '" data-field-path="' + path + '" data-field-depth="' + depth + '">' +
-        '<div class="field-card-rail">' +
-          '<span class="field-idx" aria-hidden="true">' + label + '</span>' +
-          '<span class="field-drag-handle" draggable="true" data-field-drag="' + path + '" title="按住拖动调整顺序" role="img" aria-label="拖动排序">' + FIELD_DRAG_GRIP + '</span>' +
+      const condBlock = isCond ? renderCondInspectorHtml(tpl, f, path) : '';
+      const otherBlock = isCond ? '' :
+        '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">其他属性</span></div>' +
+          '<label class="fr-check-row"><input type="checkbox" data-field-required="' + path + '"' + (f.required ? ' checked' : '') + '><span>必填</span><em>员工提交时必须填写</em></label>' +
+        '</div>';
+      return '<div class="fr-insp-head"><div class="fr-insp-type">' + escapeHtml(f.type || '单行文本') + (isChild ? ' <span>条件内字段</span>' : '') + '</div>' +
+          '<p class="fr-insp-desc">' + escapeHtml(FR_FIELD_DESC[f.type] || '表单字段') + '</p></div>' +
+        '<div class="fr-insp-scroll">' +
+          '<div class="fr-insp-field"><label class="fr-insp-label" for="fr-insp-title">标题<span aria-hidden="true">*</span></label>' +
+            '<input class="input" id="fr-insp-title" type="text" value="' + escapeHtml(f.name) + '" data-field-name="' + path + '" placeholder="请输入字段标题" autocomplete="off"></div>' +
+          '<div class="fr-insp-field"><label class="fr-insp-label" for="fr-insp-type">控件类型</label>' +
+            '<select class="select" id="fr-insp-type" data-field-type="' + path + '">' + typeOptions + '</select></div>' +
+          (isCond ? '' : '<div class="fr-insp-field"><span class="fr-insp-label">默认提示</span><div class="fr-insp-fake-input">' + escapeHtml(frPlaceholderOf(f)) + '</div></div>') +
+          uploadBlock + deadlineBlock + optionsBlock + assetBlock + condBlock + otherBlock +
         '</div>' +
-        '<div class="field-card-main">' +
-          '<label class="visually-hidden" for="field-name-' + path + '">字段名</label>' +
-          '<input class="field-name-input" id="field-name-' + path + '" type="text" value="' + escapeHtml(f.name) + '" data-field-name="' + path + '" placeholder="字段名">' +
-          '<div class="field-card-meta">' +
-            '<label class="visually-hidden" for="field-type-' + path + '">控件类型</label>' +
-            '<select class="select select-sm" id="field-type-' + path + '" data-field-type="' + path + '">' + typeOptions + '</select>' +
-            (isCond ? '' : '<label class="mini-check"><input type="checkbox" data-field-required="' + path + '"' + (f.required ? ' checked' : '') + '> 必填</label>') +
-            (isCond ? '<span class="field-card-cond-note">满足条件时显示内部字段</span>' : '') +
-            (upload ? '<span class="field-type-note">' + (f.type === '文字+图片' ? '文字 + 图片' : '上传控件 · 图片 / 文件') + '</span>' : '') +
-            (f.type === '截止时间' ? '<span class="field-type-note">截止时间 · 精确到秒 / 长期</span>' : '') +
-          '</div>' +
-          uploadBlock +
-          deadlineBlock +
-          optionsBlock +
-          assetBlock +
-          condBlock +
-        '</div>' +
-        '<div class="field-card-actions">' +
-          '<button class="mini-icon-btn" type="button" data-field-move="up" data-field-path="' + path + '" aria-label="上移字段" title="上移"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
-          '<button class="mini-icon-btn" type="button" data-field-move="down" data-field-path="' + path + '" aria-label="下移字段" title="下移"' + (idx === siblings.length - 1 ? ' disabled' : '') + '>↓</button>' +
-          '<button class="mini-icon-btn is-danger" type="button" data-field-del="' + path + '" aria-label="删除字段" title="删除">✕</button>' +
-        '</div>' +
-      '</' + tag + '>';
+        '<div class="fr-insp-actions">' +
+          '<button class="btn btn-sm" type="button" data-field-move="up" data-field-path="' + path + '"' + (ref.index === 0 ? ' disabled' : '') + '>↑ 上移</button>' +
+          '<button class="btn btn-sm" type="button" data-field-move="down" data-field-path="' + path + '"' + (ref.index === ref.parent.length - 1 ? ' disabled' : '') + '>↓ 下移</button>' +
+          '<button class="btn btn-sm btn-danger" type="button" data-field-del="' + path + '">删除字段</button>' +
+        '</div>';
+    };
+    const renderFormInspector = (tpl) => {
+      if (!frInspector) return;
+      const path = findFieldPathOf(tpl, formSelectedField);
+      frInspector.innerHTML = renderFieldInspectorHtml(tpl, path || '');
     };
     const renderFormDesigner = (tpl) => {
       normalizeFormFields(tpl.fields);
-      oaFieldList.innerHTML = (Array.isArray(tpl.fields) ? tpl.fields : []).map((f, i) => renderFieldCardHtml(tpl, f, String(i), 0)).join('');
+      const fields = Array.isArray(tpl.fields) ? tpl.fields : [];
+      let selPath = findFieldPathOf(tpl, formSelectedField);
+      if (!selPath) {
+        formSelectedField = fields.length ? fields[0] : null;
+        selPath = fields.length ? '0' : null;
+      }
+      oaFieldList.innerHTML = fields.length
+        ? fields.map((f, i) => renderCanvasFieldRowHtml(tpl, f, String(i), selPath)).join('')
+        : '<li class="fr-canvas-empty">暂无表单字段<br><span>点击左侧控件库添加字段</span></li>';
+      renderFormInspector(tpl);
+      if (frCanvasTitle) frCanvasTitle.textContent = tpl.name || '未命名审批';
+      updateTabCounts(tpl);
+      renderIncompleteBadge(tpl);
       if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
 
@@ -6429,6 +7142,7 @@
       if (!tpl.flow || !Array.isArray(tpl.flow.nodes)) tpl.flow = normalizeFlowGraph(tpl.flow);
       renderFlowCanvas(tpl);
       renderFlowInspector(tpl);
+      renderIncompleteBadge(tpl);
       if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
 
@@ -6862,19 +7576,29 @@
     }
 
     const renderTemplateDetail = () => {
+      closeFrTplMenu();
       const tpl = activeTpl();
+      const infoSet = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
       if (!tpl) {
         closeTplCatMenu();
+        if (frTplTitle) frTplTitle.textContent = '未命名审批';
+        if (frTplSub) frTplSub.textContent = '审批 · 暂未选择模板';
+        if (frCanvasTitle) frCanvasTitle.textContent = '未命名审批';
+        if (frTplMenu) { /* keep list for selecting/creating */ }
+        renderIncompleteBadge(null);
+        infoSet('fr-info-status', '—'); infoSet('fr-info-version', '—'); infoSet('fr-info-updated', '—'); infoSet('fr-info-fields', '0'); infoSet('fr-info-nodes', '0');
         if (oaTplNameInput) { oaTplNameInput.value = ''; oaTplNameInput.disabled = true; oaTplNameInput.placeholder = '暂无审批流程模板'; oaTplNameInput.classList.remove('is-invalid'); }
-        oaSubEl.innerHTML = '<span>点击左侧「新建模板」创建审批流程模板，员工发起审批时即可选择。</span>';
+        oaSubEl.innerHTML = '<span>点击左上角模板名称展开模板列表并「新建模板」创建审批流程模板，员工发起审批时即可选择。</span>';
         if (oaTplCategoryText) oaTplCategoryText.textContent = '未分类';
         if (oaTplCategoryTrigger) oaTplCategoryTrigger.disabled = true;
         if (oaTplDescInput) { oaTplDescInput.value = ''; oaTplDescInput.disabled = true; }
         oaFieldList.innerHTML = '';
+        if (frInspector) frInspector.innerHTML = renderFieldInspectorHtml({ fields: [] }, '');
         oaFlowCanvas.innerHTML = '';
         oaFlowInspector.innerHTML = '';
         tabFormCount.textContent = '0 字段';
         tabFlowCount.textContent = '0 节点';
+        if (frCanvasCount) frCanvasCount.textContent = '';
         oaSaveDraft.disabled = true;
         oaTogglePublish.disabled = true;
         if (oaDeleteTemplate) oaDeleteTemplate.disabled = true;
@@ -6890,9 +7614,17 @@
         if (document.activeElement !== oaTplNameInput || oaTplNameInput.value.trim() !== tpl.name) oaTplNameInput.value = tpl.name;
         oaTplNameInput.classList.remove('is-invalid');
       }
+      if (frTplTitle) frTplTitle.textContent = tpl.name;
+      if (frTplSub) frTplSub.textContent = (tpl.category || '未分类') + ' · ' + (tpl.status === 'published' ? '已发布' : '草稿') + ' · ' + (tpl.version || 'v1.0');
+      if (frCanvasTitle) frCanvasTitle.textContent = tpl.name || '未命名审批';
       oaSubEl.innerHTML = statusPillHtml(tpl.status) +
         '<span class="mono">' + escapeHtml(tpl.version) + '</span>' +
         '<span class="sep" aria-hidden="true">·</span><span>更新于 ' + escapeHtml(tpl.updated) + '</span>';
+      infoSet('fr-info-status', tpl.status === 'published' ? '已发布' : '草稿');
+      infoSet('fr-info-version', tpl.version || 'v1.0');
+      infoSet('fr-info-updated', tpl.updated || '—');
+      infoSet('fr-info-fields', ((Array.isArray(tpl.fields) ? tpl.fields : []).length) + ' 个');
+      infoSet('fr-info-nodes', countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 个');
       if (oaTplCategoryText) oaTplCategoryText.textContent = tpl.category || '未分类';
       if (oaTplCategoryTrigger) oaTplCategoryTrigger.disabled = false;
       if (oaTplDescInput) { oaTplDescInput.disabled = false; oaTplDescInput.value = tpl.desc || ''; }
@@ -6904,7 +7636,8 @@
       updateTabCounts(tpl);
       renderFormDesigner(tpl);
       renderFlowDesigner(tpl);
-      oaTogglePublish.textContent = tpl.status === 'published' ? '停用模板' : '发布模板';
+      renderIncompleteBadge(tpl);
+      oaTogglePublish.textContent = tpl.status === 'published' ? '停用' : '发布';
       oaTogglePublish.className = 'btn btn-sm' + (tpl.status === 'published' ? '' : ' btn-primary');
       setDesignerTab(designerTab);
     };
@@ -6931,14 +7664,10 @@
       if (!ref || !isCondField(ref.field)) return null;
       const f = newFieldOfType(tpl, type);
       ref.field.fields.push(f);
+      formSelectedField = f;
       renderFormDesigner(tpl);
-      const targetPath = path + '.' + (ref.field.fields.length - 1);
-      const card = oaFieldList.querySelector('.field-card[data-field-path="' + targetPath + '"]');
-      if (card) {
-        const inp = card.querySelector('.field-name-input');
-        if (inp) inp.focus();
-        try { card.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-      }
+      const inp = frInspector ? frInspector.querySelector('[data-field-name]') : null;
+      if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
       return f;
     };
     oaAddField.addEventListener('click', () => {
@@ -6947,14 +7676,15 @@
       const type = oaNewFieldType.value;
       const f = newFieldOfType(tpl, type);
       tpl.fields.push(f);
+      formSelectedField = f;
       renderFormDesigner(tpl);
       updateTabCounts(tpl);
       showToast('已添加' + type + '字段「' + f.name + '」');
-      const inputs = oaFieldList.querySelectorAll('.field-name-input');
-      if (inputs.length) inputs[inputs.length - 1].focus();
+      const inp = frInspector ? frInspector.querySelector('[data-field-name]') : null;
+      if (inp) { inp.focus(); try { inp.select(); } catch (e) {} }
     });
 
-    oaFieldList.addEventListener('input', (event) => {
+    oaFormPane.addEventListener('input', (event) => {
       const target = event.target;
       const tpl = activeTpl();
       if (!tpl || !target.matches) return;
@@ -6965,6 +7695,8 @@
         const newName = target.value;
         ref.field.name = newName;
         if (ref.childIndex < 0) renameFieldReferences(tpl, oldName, newName);
+        const rowEl = oaFieldList.querySelector('[data-field-path="' + target.dataset.fieldName + '"] .fr-row-name-text');
+        if (rowEl) rowEl.textContent = String(newName || '').trim() || '未命名字段';
         return;
       }
       if (target.matches('[data-cond-rule-input]')) {
@@ -6977,7 +7709,7 @@
       }
     });
 
-    oaFieldList.addEventListener('change', (event) => {
+    oaFormPane.addEventListener('change', (event) => {
       const target = event.target;
       const tpl = activeTpl();
       if (!tpl) return;
@@ -7006,13 +7738,17 @@
         }
       } else if (target.matches('[data-field-required]')) {
         const ref = fieldByPath(tpl, target.dataset.fieldRequired);
-        if (ref) ref.field.required = target.checked;
+        if (ref) {
+          ref.field.required = target.checked;
+          const rowName = oaFieldList.querySelector('[data-field-path="' + target.dataset.fieldRequired + '"] .fr-row-name');
+          if (rowName) rowName.innerHTML = '<span class="fr-row-name-text">' + escapeHtml(String(ref.field.name || '').trim() || '未命名字段') + '</span>' + (ref.field.required ? '<span class="fr-req" aria-hidden="true">*</span>' : '');
+        }
       } else if (target.matches('[data-field-multi]')) {
         const ref = fieldByPath(tpl, target.dataset.fieldMulti);
         if (ref) ref.field.multi = target.checked;
       } else if (target.matches('[data-upload-preview]')) {
-        const card = target.closest('.field-card');
-        const filesEl = card ? card.querySelector('[data-upload-files]') : null;
+        const scope = target.closest('#fr-inspector, .field-card');
+        const filesEl = scope ? scope.querySelector('[data-upload-files]') : null;
         if (filesEl) {
           const names = Array.from(target.files || []).map((f) => f.name);
           filesEl.hidden = names.length === 0;
@@ -7068,7 +7804,7 @@
       if (field.options.indexOf(value) >= 0) { showToast('选项「' + value + '」已存在'); return false; }
       field.options.push(value);
       renderFormDesigner(tpl);
-      const input = oaFieldList.querySelector('[data-field-option-input="' + path + '"]');
+      const input = oaFormPane.querySelector('[data-field-option-input="' + path + '"]');
       if (input) input.focus();
       return true;
     };
@@ -7081,7 +7817,7 @@
       if (field.statuses.indexOf(value) >= 0) { showToast('状态「' + value + '」已存在'); return false; }
       field.statuses.push(value);
       renderFormDesigner(tpl);
-      const input = oaFieldList.querySelector('[data-asset-status-input="' + path + '"]');
+      const input = oaFormPane.querySelector('[data-asset-status-input="' + path + '"]');
       if (input) input.focus();
       if (typeof renderFlowDesigner === 'function') renderFlowDesigner(tpl);
       return true;
@@ -7096,11 +7832,11 @@
       if (rule.values.indexOf(value) < 0) rule.values.push(value);
       condValueOpen = { path, ri };
       renderFormDesigner(tpl);
-      const input = oaFieldList.querySelector('[data-cond-value-input="' + path + ':' + ri + '"]');
+      const input = oaFormPane.querySelector('[data-cond-value-input="' + path + ':' + ri + '"]');
       if (input) input.focus();
       return true;
     };
-    oaFieldList.addEventListener('keydown', (event) => {
+    oaFormPane.addEventListener('keydown', (event) => {
       const target = event.target;
       if (!target || !target.matches) return;
       const tpl = activeTpl();
@@ -7120,7 +7856,13 @@
         if (addCondValue(tpl, pair[0], Number(pair[1]), target.value)) showToast('已添加比较值');
       }
     });
-    oaFieldList.addEventListener('click', (event) => {
+    oaFormPane.addEventListener('click', (event) => {
+      const tile = event.target.closest ? event.target.closest('[data-add-field-type]') : null;
+      if (tile) {
+        oaNewFieldType.value = tile.dataset.addFieldType;
+        oaAddField.click();
+        return;
+      }
       const tpl = activeTpl();
       if (!tpl) return;
       const moveBtn = event.target.closest('[data-field-move]');
@@ -7153,7 +7895,7 @@
           ref.field.condition.rules.push({ field: '', op: 'eq', values: [] });
           condValueOpen = null;
           renderFormDesigner(tpl);
-          const selects = oaFieldList.querySelectorAll('[data-cond-rule-field^="' + path + ':"]');
+          const selects = oaFormPane.querySelectorAll('[data-cond-rule-field^="' + path + ':"]');
           if (selects.length) selects[selects.length - 1].focus();
         }
         return;
@@ -7172,7 +7914,7 @@
       const condAddField = event.target.closest('[data-cond-add-field]');
       if (condAddField) {
         const path = condAddField.dataset.condAddField;
-        const sel = oaFieldList.querySelector('[data-cond-new-type="' + path + '"]');
+        const sel = oaFormPane.querySelector('[data-cond-new-type="' + path + '"]');
         const added = addCondFieldToGroup(tpl, path, sel ? sel.value : '单行文本');
         if (added) showToast('已添加条件内字段「' + added.name + '」');
         return;
@@ -7227,7 +7969,7 @@
       const optAdd = event.target.closest('[data-field-option-add]');
       if (optAdd) {
         const path = optAdd.dataset.fieldOptionAdd;
-        const input = oaFieldList.querySelector('[data-field-option-input="' + path + '"]');
+        const input = oaFormPane.querySelector('[data-field-option-input="' + path + '"]');
         if (input && addFieldOption(tpl, path, input.value)) showToast('已添加选项');
         return;
       }
@@ -7248,7 +7990,7 @@
       const stAdd = event.target.closest('[data-asset-status-add]');
       if (stAdd) {
         const path = stAdd.dataset.assetStatusAdd;
-        const input = oaFieldList.querySelector('[data-asset-status-input="' + path + '"]');
+        const input = oaFormPane.querySelector('[data-asset-status-input="' + path + '"]');
         if (input && addAssetStatus(tpl, path, input.value)) showToast('已添加资产状态');
         return;
       }
@@ -7257,10 +7999,24 @@
         const ref = fieldByPath(tpl, delBtn.dataset.fieldDel);
         if (!ref) return;
         if (ref.childIndex < 0 && tpl.fields.length <= 1) { showToast('至少保留一个表单字段'); return; }
+        const wasSelected = formSelectedField === ref.field;
         ref.parent.splice(ref.index, 1);
+        if (wasSelected) formSelectedField = ref.childIndex >= 0 ? ref.top : null;
         condValueOpen = null;
         renderFormDesigner(tpl);
         if (ref.childIndex < 0) updateTabCounts(tpl);
+        return;
+      }
+      const childChip = event.target.closest('[data-select-field-path]');
+      if (childChip) {
+        const ref = fieldByPath(tpl, childChip.dataset.selectFieldPath);
+        if (ref) { formSelectedField = ref.field; renderFormDesigner(tpl); }
+        return;
+      }
+      const selRow = event.target.closest('[data-field-select]');
+      if (selRow && !event.target.closest('button, input, select, textarea')) {
+        const ref = fieldByPath(tpl, selRow.dataset.fieldSelect);
+        if (ref) { formSelectedField = ref.field; renderFormDesigner(tpl); }
       }
     });
 
@@ -7328,9 +8084,12 @@
         oaFieldList.querySelectorAll('.field-card.is-drop-before, .field-card.is-drop-after').forEach((el) => el.classList.remove('is-drop-before', 'is-drop-after'));
         card.classList.add(place === 'before' ? 'is-drop-before' : 'is-drop-after');
       }
-      const listRect = oaFieldList.getBoundingClientRect();
-      if (event.clientY - listRect.top < 36) oaFieldList.scrollTop -= 12;
-      else if (listRect.bottom - event.clientY < 36) oaFieldList.scrollTop += 12;
+      const scrollBox = oaFieldList.closest('.fr-canvas-scroll');
+      if (scrollBox) {
+        const boxRect = scrollBox.getBoundingClientRect();
+        if (event.clientY - boxRect.top < 42) scrollBox.scrollTop -= 14;
+        else if (boxRect.bottom - event.clientY < 42) scrollBox.scrollTop += 14;
+      }
     });
     oaFieldList.addEventListener('dragleave', (event) => {
       if (!fieldDrag) return;
