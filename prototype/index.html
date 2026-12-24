@@ -1031,6 +1031,31 @@
     .opt-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
     .opt-chip.multi input:checked + span { border-color: var(--accent); background: var(--accent-tint); color: var(--ink); }
     .opt-chip.multi input:checked + span::before { content: "✓"; color: var(--accent); font-weight: 700; font-size: 12px; }
+    /* 条件表单：满足触发条件时动态显示内部字段 */
+    .oa-cond-group {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      background: var(--surface-2);
+      animation: oaCondIn .24s ease;
+    }
+    .oa-cond-group[hidden] { display: none; }
+    .oa-cond-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px dashed var(--rule); }
+    .oa-cond-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .oa-cond-tag {
+      font-size: 10.5px;
+      letter-spacing: .04em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .oa-cond-fields { display: flex; flex-direction: column; gap: 14px; }
+    .oa-cond-empty { font-size: 12px; color: var(--soft); text-align: center; padding: 6px 0; }
+    @keyframes oaCondIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
     /* Asset picker（自定义下拉：显示资产编号、名称与使用状态） */
     @keyframes oaPopIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
@@ -1731,7 +1756,19 @@
       const options = Array.isArray(f.options) ? f.options.map((o) => String(o === undefined || o === null ? '' : o).trim()).filter(Boolean) : [];
       const statuses = Array.isArray(f.statuses) ? f.statuses.map((s) => String(s === undefined || s === null ? '' : s).trim()).filter(Boolean) : [];
       const multi = type === '资产选择' ? (f.multi !== false) : false;
-      return { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options, multi, statuses };
+      const out = { id: 'af-' + i + '-' + name, name, type, required: !!f.required, options, multi, statuses };
+      if (type === '条件表单') {
+        const rawCond = (f.condition && typeof f.condition === 'object') ? f.condition : {};
+        const rules = Array.isArray(rawCond.rules) ? rawCond.rules.map((r) => ({
+          field: String((r && r.field) || '').trim(),
+          op: String((r && r.op) || 'eq'),
+          values: Array.isArray(r && r.values) ? r.values.map((v) => String(v)) : []
+        })).filter((r) => r.field) : [];
+        out.required = false;
+        out.condition = { logic: rawCond.logic === 'any' ? 'any' : 'all', rules };
+        out.fields = (Array.isArray(f.fields) ? f.fields : []).map((c, ci) => normalizeApprovalField(c, ci)).filter(Boolean);
+      }
+      return out;
     };
     const CURRENT_SESSION = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
     const templateVisibleToCurrentUser = (t) => {
@@ -2310,14 +2347,162 @@
       '</div>';
     };
 
+    const COND_FIELD_TYPE = '条件表单';
+    const isCondFieldDef = (f) => !!(f && f.type === COND_FIELD_TYPE);
+    const normalizeCondDef = (f) => {
+      const raw = (f && f.condition && typeof f.condition === 'object') ? f.condition : {};
+      const logic = raw.logic === 'any' ? 'any' : 'all';
+      const rules = [];
+      if (Array.isArray(raw.rules)) {
+        raw.rules.forEach((r) => {
+          if (!r || typeof r !== 'object') return;
+          const field = String(r.field || '').trim();
+          if (!field) return;
+          let vals = Array.isArray(r.values) ? r.values : (r.value !== undefined && r.value !== null && String(r.value).trim() !== '' ? [r.value] : []);
+          vals = vals.map((v) => String(v)).filter((v, idx, arr) => arr.indexOf(v) === idx);
+          rules.push({ field, op: String(r.op || 'eq'), values: vals });
+        });
+      }
+      f.condition = { logic, rules };
+      if (!Array.isArray(f.fields)) f.fields = [];
+      return f;
+    };
+    const readOaFieldValue = (w) => {
+      if (!w) return '';
+      const ftype = w.dataset.fieldType;
+      if (ftype === '图片' || ftype === '附件') {
+        return (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name).join('、');
+      }
+      if (ftype === '文字+图片') {
+        const textEl = w.querySelector('[data-oa-input]');
+        const textVal = textEl ? String(textEl.value || '').trim() : '';
+        const imgNames = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name);
+        const imgPart = imgNames.length ? ((textVal ? '；' : '') + '图片：' + imgNames.join('、')) : '';
+        return textVal + imgPart;
+      }
+      if (ftype === '截止时间') {
+        const forever = w.querySelector('[data-oa-deadline-forever]');
+        const dt = w.querySelector('[data-oa-deadline]');
+        if (forever && forever.checked) return '长期';
+        if (dt && dt.value) {
+          const normalized = String(dt.value).replace('T', ' ');
+          const parts = normalized.split(':');
+          return parts.length === 2 ? normalized + ':00' : normalized;
+        }
+        return '';
+      }
+      if (ftype === '资产选择') {
+        return w.dataset.oaValue !== undefined ? String(w.dataset.oaValue || '').trim() : String((w.querySelector('[data-oa-input]') || {}).value || '').trim();
+      }
+      if (ftype === '日期范围') {
+        const a = w.querySelector('[data-oa-range-start]');
+        const b = w.querySelector('[data-oa-range-end]');
+        const av = a ? a.value : '';
+        const bv = b ? b.value : '';
+        return (av || bv) ? (av + ' 至 ' + bv) : '';
+      }
+      if (ftype === '单选' || ftype === '多选') {
+        const picked = Array.from(w.querySelectorAll('[data-oa-option]:checked')).map((i) => i.value);
+        if (picked.length) return picked.join('、');
+        const t = w.querySelector('[data-oa-input]');
+        return t ? String(t.value || '').trim() : '';
+      }
+      const el = w.querySelector('[data-oa-input]');
+      return el ? String(el.value || '').trim() : '';
+    };
+    const oaCondTextIncludes = (hay, needle) => String(hay).toLowerCase().indexOf(String(needle).toLowerCase()) >= 0;
+    const evalOaCondRule = (rule, actual) => {
+      const op = (rule && rule.op) || 'eq';
+      const a = String(actual === undefined || actual === null ? '' : actual).trim();
+      if (op === 'empty') return a === '';
+      if (op === 'not_empty') return a !== '';
+      const values = ((rule && Array.isArray(rule.values)) ? rule.values : []).map((v) => String(v).trim()).filter((v) => v !== '');
+      const b = values[0] || '';
+      if (op === 'gt' || op === 'gte' || op === 'lt' || op === 'lte') {
+        const an = parseFloat(a.replace(/[^0-9.\-]/g, ''));
+        const bn = parseFloat(b.replace(/[^0-9.\-]/g, ''));
+        if (isNaN(an) || isNaN(bn)) return false;
+        if (op === 'gt') return an > bn;
+        if (op === 'gte') return an >= bn;
+        if (op === 'lt') return an < bn;
+        return an <= bn;
+      }
+      if (op === 'contains') return values.some((v) => v === '' || oaCondTextIncludes(a, v));
+      if (op === 'not_contains') return !values.some((v) => v !== '' && oaCondTextIncludes(a, v));
+      if (op === 'ne') return !values.some((v) => a.toLowerCase() === v.toLowerCase());
+      return values.some((v) => a.toLowerCase() === v.toLowerCase());
+    };
+    /* 读取表单中当前已填数据：优先取当前可见字段的值 */
+    const oaFieldValueByName = (name) => {
+      const wraps = oaFieldsEl ? oaFieldsEl.querySelectorAll('[data-oa-field]') : [];
+      for (let i = 0; i < wraps.length; i += 1) {
+        const w = wraps[i];
+        if (w.dataset.fieldName !== name) continue;
+        if (w.closest('.oa-cond-group[hidden]')) continue;
+        return readOaFieldValue(w);
+      }
+      return '';
+    };
+    const evalOaConditionGroup = (logic, rules) => {
+      const list = (Array.isArray(rules) ? rules : []).filter((r) => r && r.field);
+      if (!list.length) return false;
+      const results = list.map((r) => evalOaCondRule(r, oaFieldValueByName(r.field)));
+      return logic === 'any' ? results.some(Boolean) : results.every(Boolean);
+    };
+    /* 重新计算所有条件表单分组：已填数据满足条件则显示分组及其内部字段，否则隐藏 */
+    const evalOaConditions = () => {
+      if (!oaFieldsEl) return;
+      oaFieldsEl.querySelectorAll('.oa-cond-group').forEach((group) => {
+        let rules = [];
+        try { rules = JSON.parse(group.dataset.condRules || '[]'); } catch (e) { rules = []; }
+        const logic = group.dataset.condLogic === 'any' ? 'any' : 'all';
+        const active = evalOaConditionGroup(logic, rules);
+        group.hidden = !active;
+        if (!active) {
+          group.querySelectorAll('[data-oa-field]').forEach((w) => w.classList.remove('is-invalid'));
+        }
+      });
+    };
+    if (oaFieldsEl) {
+      oaFieldsEl.addEventListener('input', () => evalOaConditions());
+      oaFieldsEl.addEventListener('change', () => evalOaConditions());
+      oaFieldsEl.addEventListener('keyup', () => evalOaConditions());
+      oaFieldsEl.addEventListener('click', () => { setTimeout(evalOaConditions, 0); });
+      oaFieldsEl.addEventListener('drop', () => { setTimeout(evalOaConditions, 0); });
+    }
+
     const renderDynamicForm = (tpl) => {
-      const fields = (tpl && Array.isArray(tpl.fields) ? tpl.fields : []).filter((f) => f && f.name);
-      currentOaFields = fields.length ? fields : [
+      const rawFields = (tpl && Array.isArray(tpl.fields) ? tpl.fields : []).filter((f) => f && f.name);
+      const topFields = rawFields.length ? rawFields : [
         { name: '申请说明', type: '多行文本', required: true, options: [] },
         { name: '附件', type: '附件', required: false, options: [] }
       ];
+      currentOaFields = [];
       oaFieldFiles = {};
-      oaFieldsEl.innerHTML = currentOaFields.map((f, i) => renderOaFieldHtml(f, i)).join('');
+      const parts = [];
+      let keySeq = 0;
+      topFields.forEach((f, topIdx) => {
+        if (isCondFieldDef(f)) {
+          normalizeCondDef(f);
+          const children = (Array.isArray(f.fields) ? f.fields : []).filter((c) => c && c.name);
+          const childHtml = children.map((c) => {
+            const key = String(keySeq);
+            keySeq += 1;
+            currentOaFields.push(c);
+            return renderOaFieldHtml(c, key);
+          }).join('');
+          parts.push('<div class="oa-cond-group" data-oa-cond="' + topIdx + '" data-cond-logic="' + esc(f.condition.logic) + '" data-cond-rules="' + esc(JSON.stringify(f.condition.rules || [])) + '" hidden>' +
+            (f.name ? '<div class="oa-cond-head"><span class="oa-cond-title">' + esc(f.name) + '</span><span class="oa-cond-tag">条件表单</span></div>' : '') +
+            '<div class="oa-cond-fields">' + (childHtml || '<div class="oa-cond-empty">条件表单暂未配置字段</div>') + '</div>' +
+          '</div>');
+          return;
+        }
+        const key = String(keySeq);
+        keySeq += 1;
+        currentOaFields.push(f);
+        parts.push(renderOaFieldHtml(f, key));
+      });
+      oaFieldsEl.innerHTML = parts.join('');
       oaFieldsEl.querySelectorAll('input[type="file"][data-file-field]').forEach((inp) => {
         inp.addEventListener('change', () => {
           const key = inp.dataset.fileField;
@@ -2383,6 +2568,7 @@
         });
       });
       bindAssetPickers();
+      evalOaConditions();
     };
 
     const openOaForm = () => {
@@ -2418,46 +2604,14 @@
       const templateName = tpl.name;
       const fieldsObj = {};
       const errors = [];
+      const visibleFileKeys = [];
       Array.from(oaFieldsEl.querySelectorAll('[data-oa-field]')).forEach((w) => {
+        /* 未触发的条件表单分组：内部字段不参与必填校验，也不随审批单提交 */
+        if (w.closest('.oa-cond-group[hidden]')) return;
         const key = w.dataset.fieldName;
         const ftype = w.dataset.fieldType;
-        let value = '';
-        if (ftype === '图片' || ftype === '附件') {
-          value = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name).join('、');
-        } else if (ftype === '文字+图片') {
-          const textEl = w.querySelector('[data-oa-input]');
-          const textVal = textEl ? String(textEl.value || '').trim() : '';
-          const imgNames = (oaFieldFiles[w.dataset.oaField] || []).map((f) => f.name);
-          const imgPart = imgNames.length ? ((textVal ? '；' : '') + '图片：' + imgNames.join('、')) : '';
-          value = textVal + imgPart;
-        } else if (ftype === '截止时间') {
-          const forever = w.querySelector('[data-oa-deadline-forever]');
-          const dt = w.querySelector('[data-oa-deadline]');
-          if (forever && forever.checked) {
-            value = '长期';
-          } else if (dt && dt.value) {
-            const normalized = String(dt.value).replace('T', ' ');
-            const parts = normalized.split(':');
-            value = parts.length === 2 ? normalized + ':00' : normalized;
-          } else {
-            value = '';
-          }
-        } else if (ftype === '资产选择') {
-          value = w.dataset.oaValue !== undefined ? String(w.dataset.oaValue || '').trim() : String((w.querySelector('[data-oa-input]') || {}).value || '').trim();
-        } else if (ftype === '日期范围') {
-          const a = w.querySelector('[data-oa-range-start]');
-          const b = w.querySelector('[data-oa-range-end]');
-          const av = a ? a.value : '';
-          const bv = b ? b.value : '';
-          value = (av || bv) ? (av + ' 至 ' + bv) : '';
-        } else if (ftype === '单选' || ftype === '多选') {
-          const picked = Array.from(w.querySelectorAll('[data-oa-option]:checked')).map((i) => i.value);
-          if (picked.length) value = picked.join('、');
-          else { const t = w.querySelector('[data-oa-input]'); value = t ? String(t.value || '').trim() : ''; }
-        } else {
-          const el = w.querySelector('[data-oa-input]');
-          value = el ? String(el.value || '').trim() : '';
-        }
+        const value = readOaFieldValue(w);
+        if (ftype === '图片' || ftype === '附件' || ftype === '文字+图片') visibleFileKeys.push(w.dataset.oaField);
         fieldsObj[key] = value;
         const invalid = w.dataset.oaRequired === '1' && !value;
         w.classList.toggle('is-invalid', invalid);
@@ -2483,7 +2637,7 @@
         const rangeDef = currentOaFields.find((f) => f.type === '日期范围');
         if (rangeDef && fieldsObj[rangeDef.name]) date = fieldsObj[rangeDef.name];
       }
-      const files = Object.keys(oaFieldFiles).sort((a, b) => Number(a) - Number(b)).reduce((all, k) => all.concat(oaFieldFiles[k] || []), []);
+      const files = visibleFileKeys.reduce((all, k) => all.concat(oaFieldFiles[k] || []), []);
       oaForm.reset();
       oaFieldsEl.innerHTML = '';
       oaFieldFiles = {};

@@ -1195,6 +1195,69 @@
     .mini-icon-btn.is-danger:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
     .mini-icon-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 
+    /* 表单字段拖动排序与条件表单 */
+    .field-cards { padding-bottom: 6px; }
+    .field-card-rail { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .field-drag-handle {
+      width: 24px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: var(--soft);
+      cursor: grab;
+      transition: color .15s ease, border-color .15s ease, background .15s ease;
+    }
+    .field-drag-handle:hover { color: var(--ink); border-color: var(--rule-solid); background: var(--surface); }
+    .field-drag-handle:active { cursor: grabbing; }
+    .field-drag-handle svg { width: 14px; height: 14px; pointer-events: none; }
+    .field-card.is-dragging { opacity: .45; border-style: dashed; }
+    .field-card.is-drop-before { border-color: var(--accent); box-shadow: 0 -3px 0 0 var(--accent); }
+    .field-card.is-drop-after { border-color: var(--accent); box-shadow: 0 3px 0 0 var(--accent); }
+    .field-card.is-cond { background: var(--surface); border-style: dashed; }
+    .field-card.is-cond.is-dragging { background: var(--surface); }
+    .field-card.is-child { background: var(--surface-2); }
+    .field-card-cond-note { font-size: 11.5px; color: var(--soft); }
+    .cond-config {
+      margin-top: 4px;
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface-2);
+    }
+    .cond-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .cond-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .cond-head .fi-seg { align-self: center; }
+    .cond-hint { margin: 0; font-size: 11.5px; color: var(--soft); line-height: 1.55; }
+    .cond-rules { display: grid; gap: 6px; }
+    .cond-rule {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, .78fr) minmax(0, 1.25fr) 26px;
+      gap: 6px;
+      align-items: center;
+    }
+    .cond-rule .select, .cond-rule .input { height: 32px; font-size: 12px; }
+    .cond-rule-value { min-width: 0; }
+    .cond-rule-value .cond-rule-input { width: 100%; }
+    .cond-value-menu { width: 100%; min-width: 210px; }
+    .cond-children-head { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .cond-children-head::after { content: ''; flex: 1; height: 1px; background: var(--rule); }
+    .cond-children-list { display: grid; gap: 6px; }
+    .cond-children-empty {
+      padding: 9px 10px;
+      border: 1px dashed var(--rule-solid);
+      border-radius: 7px;
+      font-size: 11.5px;
+      color: var(--soft);
+      text-align: center;
+    }
+    .cond-child-add { margin: 0; }
+    @media (max-width: 760px) { .cond-rule { grid-template-columns: 1fr; } }
+
     .upload-preview { margin-top: 2px; }
     .field-preview-input { width: 100%; margin-bottom: 7px; min-height: 58px; resize: vertical; }
     .field-preview-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 4px; }
@@ -2953,7 +3016,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.34</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.35</span>
       </div>
     </div>
   </header>
@@ -3119,8 +3182,8 @@
               </div>
 
               <div class="designer-pane" id="designer-form-panel" role="tabpanel" aria-labelledby="tab-form">
-                <p class="designer-hint">从控件库添加字段，点击字段名可直接修改；<strong>图片</strong>与<strong>附件</strong>字段提供上传控件，可点击预览上传效果。</p>
-                <ul class="field-cards" id="oa-field-list"></ul>
+                <p class="designer-hint">从控件库添加字段，点击字段名可直接修改；拖动左侧<strong>手柄</strong>或使用 ↑↓ 可调整字段顺序；<strong>条件表单</strong>在员工表单中已填数据满足触发条件时显示其内部字段。</p>
+                <ul class="field-cards" id="oa-field-list" aria-label="表单字段（可拖动排序）"></ul>
                 <div class="palette-row">
                   <label class="palette-label" for="oa-new-field-type">添加字段</label>
                   <select class="select" id="oa-new-field-type"></select>
@@ -5154,11 +5217,57 @@
     /* =====================================================
        2. OA配置（参考飞书 / 企业微信审批架构：表单设计 + 流程设计）
        ===================================================== */
-    const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期', '日期范围', '截止时间', '单选', '多选', '成员', '部门', '资产选择', '文字+图片', '图片', '附件'];
+    const COND_FIELD_TYPE = '条件表单';
+    const FIELD_TYPES = ['单行文本', '多行文本', '数字', '日期', '日期范围', '截止时间', '单选', '多选', '成员', '部门', '资产选择', '文字+图片', '图片', '附件', COND_FIELD_TYPE];
+    const COND_LEAF_TYPES = FIELD_TYPES.filter((t) => t !== COND_FIELD_TYPE);
+    const COND_FIELD_PRESETS = { '图片': '现场照片', '附件': '附件 / 凭证', '文字+图片': '图文说明', '截止时间': '截止时间', COND_FIELD_TYPE: '条件表单' };
     const UPLOAD_HINT = {
       '文字+图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '多行文本，可粘贴或拖动导入图片；支持 JPG / PNG / GIF，可多选，单张 ≤ 10MB' },
       '图片': { accept: 'image/*', title: '点击或拖拽上传图片', sub: '支持 JPG / PNG / GIF，最多 9 张，单张 ≤ 10MB' },
       '附件': { accept: '.pdf,.doc,.docx,.xls,.xlsx,.zip,.txt', title: '点击或拖拽上传文件', sub: '支持 PDF / Word / Excel / ZIP，最多 20 个，单个 ≤ 20MB' }
+    };
+    const isCondField = (f) => !!(f && f.type === COND_FIELD_TYPE);
+    const normalizeCondOf = (f) => {
+      const raw = (f && f.condition && typeof f.condition === 'object') ? f.condition : {};
+      const logic = raw.logic === 'any' ? 'any' : 'all';
+      const rules = [];
+      if (Array.isArray(raw.rules)) {
+        raw.rules.forEach((r) => {
+          if (!r || typeof r !== 'object') return;
+          let values = Array.isArray(r.values) ? r.values : (r.value !== undefined && r.value !== null && String(r.value).trim() !== '' ? [r.value] : []);
+          values = values.map((v) => String(v)).filter((v, idx, arr) => arr.indexOf(v) === idx);
+          rules.push({ field: String(r.field || '').trim(), op: (typeof r.op === 'string' && r.op) ? r.op : 'eq', values });
+        });
+      }
+      f.condition = { logic, rules };
+    };
+    const normalizeFormField = (f) => {
+      if (!f || typeof f !== 'object') return;
+      if (f.type === '资产选择') {
+        if (typeof f.multi !== 'boolean') f.multi = true;
+        if (!Array.isArray(f.statuses) || !f.statuses.length) f.statuses = ASSET_STATUS_DEFAULTS.slice();
+      }
+      if (f.type === '截止时间' && f.deadlineStore !== 'assetBorrow') f.deadlineStore = 'permission';
+      if ((f.type === '单选' || f.type === '多选') && !Array.isArray(f.options)) f.options = [];
+      if (isCondField(f)) {
+        f.required = false;
+        normalizeCondOf(f);
+        if (!Array.isArray(f.fields)) f.fields = [];
+        f.fields.forEach(normalizeFormField);
+      }
+    };
+    const normalizeFormFields = (fields) => {
+      if (Array.isArray(fields)) fields.forEach(normalizeFormField);
+      return fields;
+    };
+    const flattenLeafFields = (fields, out) => {
+      const list = out || [];
+      (Array.isArray(fields) ? fields : []).forEach((f) => {
+        if (!f) return;
+        if (isCondField(f)) flattenLeafFields(f.fields, list);
+        else list.push(f);
+      });
+      return list;
     };
     /* ---------- 节点式流程模型（提交 → 节点 → 结束），兼容旧版线性 flow 数组 ---------- */
     const APPROVER_TYPE_OPTIONS = [
@@ -5213,14 +5322,14 @@
     };
     const ASSET_STATUS_DEFAULTS = ['在库', '使用中', '借出', '维修中', '已报废'];
     const assetStatusOptionsOf = (tpl) => {
-      const fields = (tpl && Array.isArray(tpl.fields)) ? tpl.fields : [];
+      const fields = flattenLeafFields(tpl && tpl.fields);
       for (let i = 0; i < fields.length; i += 1) {
         const f = fields[i];
         if (f && f.type === '资产选择' && Array.isArray(f.statuses) && f.statuses.length) return f.statuses.slice();
       }
       return ASSET_STATUS_DEFAULTS.slice();
     };
-    const assetFieldsOf = (tpl) => ((tpl && Array.isArray(tpl.fields)) ? tpl.fields : []).filter((f) => f && f.type === '资产选择');
+    const assetFieldsOf = (tpl) => flattenLeafFields(tpl && tpl.fields).filter((f) => f && f.type === '资产选择');
     const FLOW_LEGACY_MODES = { '或签': 'or', '会签': 'all', '依次审批': 'seq' };
     const newFlowId = (prefix) => (prefix || 'n') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const modeLabelOf = (mode) => {
@@ -5500,18 +5609,12 @@
         ]
       }
     ];
-    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据），并补齐分类字段与资产字段配置 */
+    /* 统一把模板流程规范化为节点图（兼容旧版线性数组与后端旧数据），并补齐分类字段、资产字段与条件表单配置 */
     OA_TEMPLATES.forEach((tpl) => {
       tpl.flow = normalizeFlowGraph(tpl.flow);
       tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
       tpl.initiators = normalizeInitiatorsList(tpl.initiators);
-      (Array.isArray(tpl.fields) ? tpl.fields : []).forEach((f) => {
-        if (f && f.type === '资产选择') {
-          if (typeof f.multi !== 'boolean') f.multi = true;
-          if (!Array.isArray(f.statuses) || !f.statuses.length) f.statuses = ASSET_STATUS_DEFAULTS.slice();
-        }
-        if (f && f.type === '截止时间' && f.deadlineStore !== 'assetBorrow') f.deadlineStore = 'permission';
-      });
+      normalizeFormFields(tpl.fields);
     });
 
     const tplListEl = document.getElementById('tpl-list');
@@ -5550,6 +5653,7 @@
     let flowSelected = null; // { path: 'root' | 'root/0:1/2:0', index: number, id: string }
     let branchFieldOpen = null; // { nodeId, bi } 当前展开的判断字段多选菜单
     let branchValueOpen = null; // { nodeId, bi } 当前展开的选择选项多选/自定义菜单
+    let condValueOpen = null; // { path, ri } 表单设计器中条件表单规则的选择值菜单
 
     oaNewFieldType.innerHTML = FIELD_TYPES.map((t) =>
       '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>'
@@ -5732,88 +5836,235 @@
       });
     };
 
+    const FIELD_DRAG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+    const fieldPathParts = (path) => String(path).split('.');
+    /* 字段路径：顶层为 "2"，条件表单内子字段为 "2.0"（仅一层嵌套） */
+    const fieldByPath = (tpl, path) => {
+      const parts = fieldPathParts(path);
+      const ti = Number(parts[0]);
+      const top = tpl && Array.isArray(tpl.fields) ? tpl.fields[ti] : null;
+      if (!top) return null;
+      if (parts.length === 1) return { field: top, parent: tpl.fields, index: ti, topIndex: ti, childIndex: -1, top };
+      if (parts.length === 2 && isCondField(top) && Array.isArray(top.fields)) {
+        const ci = Number(parts[1]);
+        const child = top.fields[ci];
+        if (!child) return null;
+        return { field: child, parent: top.fields, index: ci, topIndex: ti, childIndex: ci, top };
+      }
+      return null;
+    };
+    const allFieldNamesOfTpl = (tpl) => {
+      const names = [];
+      (Array.isArray(tpl && tpl.fields) ? tpl.fields : []).forEach((f) => {
+        if (!f) return;
+        if (f.name) names.push(f.name);
+        if (isCondField(f) && Array.isArray(f.fields)) f.fields.forEach((c) => { if (c && c.name) names.push(c.name); });
+      });
+      return names;
+    };
+    const uniqueFieldName = (tpl, base) => {
+      const used = allFieldNamesOfTpl(tpl);
+      const root = String(base || '字段').trim() || '字段';
+      if (used.indexOf(root) < 0) return root;
+      let n = 2;
+      while (used.indexOf(root + ' ' + n) >= 0) n += 1;
+      return root + ' ' + n;
+    };
+    /* 条件表单的触发条件可引用其他顶层普通字段（不含条件表单自身及其内部字段） */
+    const condCandidateFields = (tpl, self) => ((tpl && Array.isArray(tpl.fields)) ? tpl.fields : []).filter((f) => f && f !== self && !isCondField(f) && String(f.name || '').trim() !== '');
+    /* 字段改名时同步更新其他字段触发条件里对旧名称的引用 */
+    const renameFieldReferences = (tpl, oldName, newName) => {
+      if (!oldName || oldName === newName) return;
+      (Array.isArray(tpl && tpl.fields) ? tpl.fields : []).forEach((f) => {
+        if (!isCondField(f) || !f.condition) return;
+        (f.condition.rules || []).forEach((r) => {
+          if (r && r.field === oldName) r.field = newName;
+        });
+      });
+    };
+    const renderCondRuleHtml = (tpl, self, path, rule, ri) => {
+      const candidates = condCandidateFields(tpl, self);
+      const picked = candidates.find((f) => f.name === rule.field);
+      const curField = rule.field || '';
+      const fieldOpts = '<option value="">选择表单字段…</option>' + candidates.map((f) =>
+        '<option value="' + escapeHtml(f.name) + '"' + (f.name === curField ? ' selected' : '') + '>' + escapeHtml(f.name) + '（' + escapeHtml(f.type || '单行文本') + '）</option>'
+      ).join('') + (curField && !picked ? '<option value="' + escapeHtml(curField) + '" selected>' + escapeHtml(curField) + '（字段不存在）</option>' : '');
+      const op = rule.op || 'eq';
+      const noValue = NO_VALUE_OPS.indexOf(op) >= 0;
+      const ruleKey = path + ':' + ri;
+      let valueHtml;
+      if (picked && (picked.type === '单选' || picked.type === '多选')) {
+        const opts = (Array.isArray(picked.options) ? picked.options : []).filter(Boolean);
+        const vals = Array.isArray(rule.values) ? rule.values : [];
+        const customVals = vals.filter((v) => opts.indexOf(v) < 0);
+        const open = !!(condValueOpen && condValueOpen.path === path && condValueOpen.ri === ri);
+        const summary = vals.length ? vals.join('、') : '请选择或输入比较值';
+        valueHtml = '<div class="branch-field-picker cond-value-picker' + (open ? ' is-open' : '') + '">' +
+          '<button class="branch-field-trigger" type="button" data-cond-value-toggle="' + ruleKey + '" aria-expanded="' + open + '" aria-label="选择比较值（可多选或自定义）"' + (noValue ? ' disabled' : '') + '>' +
+            '<span class="branch-field-trigger-text' + (vals.length ? '' : ' is-placeholder') + '">' + escapeHtml(summary) + '</span>' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
+          '</button>' +
+          '<div class="branch-field-menu branch-value-menu cond-value-menu" data-cond-value-menu="' + ruleKey + '"' + (open ? '' : ' hidden') + '>' +
+            (opts.length
+              ? opts.map((o) =>
+                  '<label class="branch-field-option' + (vals.indexOf(o) >= 0 ? ' is-selected' : '') + '">' +
+                    '<input type="checkbox" data-cond-value-option="' + ruleKey + '" value="' + escapeHtml(o) + '"' + (vals.indexOf(o) >= 0 ? ' checked' : '') + (noValue ? ' disabled' : '') + '>' +
+                    '<span>' + escapeHtml(o) + '</span>' +
+                  '</label>'
+                ).join('')
+              : '<div class="branch-field-empty">（该字段未设置选项，可输入自定义值）</div>') +
+            (customVals.length
+              ? '<div class="branch-value-custom-chips">' + customVals.map((v) =>
+                  '<span class="branch-value-chip"><span>' + escapeHtml(v) + '</span><button type="button" data-cond-value-remove="' + ruleKey + ':' + vals.indexOf(v) + '" aria-label="移除 ' + escapeHtml(v) + '">✕</button></span>'
+                ).join('') + '</div>'
+              : '') +
+            '<div class="branch-value-custom">' +
+              '<input type="text" data-cond-value-input="' + ruleKey + '" placeholder="自定义值，回车添加"' + (noValue ? ' disabled' : '') + '>' +
+              '<button type="button" data-cond-value-add="' + ruleKey + '"' + (noValue ? ' disabled' : '') + '>添加</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      } else {
+        const val = Array.isArray(rule.values) && rule.values.length ? rule.values[0] : '';
+        const isNumOp = op === 'gt' || op === 'gte' || op === 'lt' || op === 'lte';
+        valueHtml = '<input class="input cond-rule-input" type="text" data-cond-rule-input="' + ruleKey + '" value="' + escapeHtml(val) + '" placeholder="' + (noValue ? '无需填写' : (isNumOp ? '如 5000' : '比较值，如 门禁权限')) + '"' + (noValue ? ' disabled' : '') + '>';
+      }
+      return '<div class="cond-rule" data-cond-rule="' + ri + '">' +
+        '<select class="select select-sm" data-cond-rule-field="' + ruleKey + '" aria-label="条件字段">' + fieldOpts + '</select>' +
+        '<select class="select select-sm" data-cond-rule-op="' + ruleKey + '" aria-label="比较方式"' + (curField ? '' : ' disabled') + '>' +
+          FLOW_OPS.map((o) => '<option value="' + o.value + '"' + (o.value === op ? ' selected' : '') + '>' + o.label + '</option>').join('') +
+        '</select>' +
+        '<div class="cond-rule-value">' + valueHtml + '</div>' +
+        '<button class="mini-icon-btn is-danger" type="button" data-cond-rule-del="' + ruleKey + '" title="删除条件" aria-label="删除条件">✕</button>' +
+      '</div>';
+    };
+    const renderCondFieldConfigHtml = (tpl, f, path) => {
+      const cond = f.condition;
+      const rules = cond.rules;
+      const logic = cond.logic === 'any' ? 'any' : 'all';
+      const rulesHtml = rules.length
+        ? rules.map((r, ri) => renderCondRuleHtml(tpl, f, path, r, ri)).join('')
+        : '<p class="cond-hint">尚未添加触发条件，员工表单中不会显示条件内字段。</p>';
+      const childList = Array.isArray(f.fields) ? f.fields : [];
+      const childrenHtml = childList.length
+        ? childList.map((c, ci) => renderFieldCardHtml(tpl, c, path + '.' + ci, 1)).join('')
+        : '<div class="cond-children-empty">暂无字段，从下方选择控件类型添加到条件表单</div>';
+      const newTypeOpts = COND_LEAF_TYPES.map((t) => '<option value="' + escapeHtml(t) + '">' + escapeHtml(t) + '</option>').join('');
+      return '<div class="cond-config" data-cond-config="' + path + '">' +
+        '<div class="cond-head">' +
+          '<span class="cond-title">触发条件</span>' +
+          '<div class="fi-seg cond-logic" role="group" aria-label="条件组合方式">' +
+            '<button type="button" data-cond-logic="all" data-cond-path="' + path + '" aria-pressed="' + (logic === 'all') + '">全部满足</button>' +
+            '<button type="button" data-cond-logic="any" data-cond-path="' + path + '" aria-pressed="' + (logic === 'any') + '">任一满足</button>' +
+          '</div>' +
+          '<button class="btn btn-sm" type="button" data-cond-add-rule="' + path + '">+ 添加条件</button>' +
+        '</div>' +
+        '<div class="cond-rules">' + rulesHtml + '</div>' +
+        '<p class="cond-hint">触发条件判断员工在表单中已填写的数据：' + (logic === 'any' ? '任一条件' : '全部条件') + '满足时，员工表单将显示下方条件内字段；未触发时不显示、不校验必填，也不随审批单提交。多选字段建议使用「包含 / 不包含」。</p>' +
+        '<div class="cond-children-head">条件内字段（' + childList.length + '）</div>' +
+        '<div class="cond-children-list" data-cond-children="' + path + '">' + childrenHtml + '</div>' +
+        '<div class="palette-row cond-child-add">' +
+          '<label class="palette-label" for="cond-new-type-' + path + '">添加条件内字段</label>' +
+          '<select class="select" id="cond-new-type-' + path + '" data-cond-new-type="' + path + '">' + newTypeOpts + '</select>' +
+          '<button class="btn btn-sm" type="button" data-cond-add-field="' + path + '">+ 添加到条件表单</button>' +
+        '</div>' +
+      '</div>';
+    };
+    const renderFieldCardHtml = (tpl, f, path, depth) => {
+      normalizeFormField(f);
+      const parts = fieldPathParts(path);
+      const topIndex = Number(parts[0]);
+      const isChild = parts.length > 1;
+      const siblings = isChild ? ((tpl.fields[topIndex] && tpl.fields[topIndex].fields) || []) : tpl.fields;
+      const idx = isChild ? Number(parts[1]) : topIndex;
+      const label = isChild ? ((topIndex + 1) + '.' + (idx + 1)) : String(topIndex + 1);
+      const isCond = isCondField(f);
+      const typeList = isChild ? COND_LEAF_TYPES : FIELD_TYPES;
+      const upload = UPLOAD_HINT[f.type];
+      const isChoice = f.type === '单选' || f.type === '多选';
+      const isAsset = f.type === '资产选择';
+      const fopts = Array.isArray(f.options) ? f.options : [];
+      const typeOptions = typeList.map((t) =>
+        '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
+      ).join('');
+      const uploadBlock = upload
+        ? '<div class="upload-preview">' +
+            (f.type === '文字+图片' ? '<textarea class="textarea field-preview-input" rows="2" placeholder="多行文本（可粘贴或拖动图片导入）" disabled></textarea>' : '') +
+            '<label class="upload-zone">' + uploadIcon +
+              '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
+              '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + path + '">' +
+            '</label>' +
+            '<p class="upload-files" data-upload-files="' + path + '" hidden></p>' +
+          '</div>'
+        : '';
+      const deadlineStore = f.deadlineStore === 'assetBorrow' ? 'assetBorrow' : 'permission';
+      const deadlineBlock = f.type === '截止时间'
+        ? '<div class="field-preview-deadline">' +
+            '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
+            '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
+          '</div>' +
+          '<div class="field-deadline-store">' +
+            '<label for="field-deadline-store-' + path + '">审批通过后存入</label>' +
+            '<select class="select" id="field-deadline-store-' + path + '" data-field-deadline-store="' + path + '" aria-label="截止时间记录存入位置">' +
+              '<option value="permission"' + (deadlineStore === 'permission' ? ' selected' : '') + '>权限管理</option>' +
+              '<option value="assetBorrow"' + (deadlineStore === 'assetBorrow' ? ' selected' : '') + '>资产借用</option>' +
+            '</select>' +
+            '<span class="field-opt-note">审批通过后自动生成对应记录</span>' +
+          '</div>'
+        : '';
+      const optionsBlock = isChoice
+        ? '<div class="field-options" data-field-options="' + path + '">' +
+            (fopts.length
+              ? fopts.map((o, oi) => '<span class="field-opt-chip">' + escapeHtml(o) + '<button type="button" data-field-option-del="' + path + ':' + oi + '" aria-label="移除选项 ' + escapeHtml(o) + '">✕</button></span>').join('')
+              : '<span class="field-opt-empty">暂无选项</span>') +
+            '<span class="field-opt-add"><input type="text" data-field-option-input="' + path + '" placeholder="输入选项后回车添加" aria-label="添加选项"><button type="button" data-field-option-add="' + path + '">添加</button></span>' +
+            '<span class="field-opt-note">选项可作为条件表单或流程条件分支的判断值</span>' +
+          '</div>'
+        : '';
+      const assetBlock = isAsset
+        ? '<div class="field-options" data-asset-field-options="' + path + '">' +
+            '<label class="mini-check" style="flex:1 1 100%;"><input type="checkbox" data-field-multi="' + path + '"' + (f.multi ? ' checked' : '') + '> 可多选资产（审批单中选择使用资产可多选）</label>' +
+            (f.statuses.length
+              ? f.statuses.map((s, si) => '<span class="field-opt-chip">' + escapeHtml(s) + '<button type="button" data-asset-status-del="' + path + ':' + si + '" aria-label="移除状态 ' + escapeHtml(s) + '">✕</button></span>').join('')
+              : '<span class="field-opt-empty">暂无状态选项</span>') +
+            '<span class="field-opt-add"><input type="text" data-asset-status-input="' + path + '" placeholder="输入状态后回车添加" aria-label="添加资产状态"><button type="button" data-asset-status-add="' + path + '">添加</button></span>' +
+            '<span class="field-opt-note">以上状态为「资产操作」节点可选择的资产使用状态</span>' +
+          '</div>'
+        : '';
+      const condBlock = isCond ? renderCondFieldConfigHtml(tpl, f, path) : '';
+      const tag = isChild ? 'div' : 'li';
+      return '<' + tag + ' class="field-card' + (isCond ? ' is-cond' : '') + (isChild ? ' is-child' : '') + '" data-field-path="' + path + '" data-field-depth="' + depth + '">' +
+        '<div class="field-card-rail">' +
+          '<span class="field-idx" aria-hidden="true">' + label + '</span>' +
+          '<span class="field-drag-handle" draggable="true" data-field-drag="' + path + '" title="按住拖动调整顺序" role="img" aria-label="拖动排序">' + FIELD_DRAG_GRIP + '</span>' +
+        '</div>' +
+        '<div class="field-card-main">' +
+          '<label class="visually-hidden" for="field-name-' + path + '">字段名</label>' +
+          '<input class="field-name-input" id="field-name-' + path + '" type="text" value="' + escapeHtml(f.name) + '" data-field-name="' + path + '" placeholder="字段名">' +
+          '<div class="field-card-meta">' +
+            '<label class="visually-hidden" for="field-type-' + path + '">控件类型</label>' +
+            '<select class="select select-sm" id="field-type-' + path + '" data-field-type="' + path + '">' + typeOptions + '</select>' +
+            (isCond ? '' : '<label class="mini-check"><input type="checkbox" data-field-required="' + path + '"' + (f.required ? ' checked' : '') + '> 必填</label>') +
+            (isCond ? '<span class="field-card-cond-note">满足条件时显示内部字段</span>' : '') +
+            (upload ? '<span class="field-type-note">' + (f.type === '文字+图片' ? '文字 + 图片' : '上传控件 · 图片 / 文件') + '</span>' : '') +
+            (f.type === '截止时间' ? '<span class="field-type-note">截止时间 · 精确到秒 / 长期</span>' : '') +
+          '</div>' +
+          uploadBlock +
+          deadlineBlock +
+          optionsBlock +
+          assetBlock +
+          condBlock +
+        '</div>' +
+        '<div class="field-card-actions">' +
+          '<button class="mini-icon-btn" type="button" data-field-move="up" data-field-path="' + path + '" aria-label="上移字段" title="上移"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button class="mini-icon-btn" type="button" data-field-move="down" data-field-path="' + path + '" aria-label="下移字段" title="下移"' + (idx === siblings.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button class="mini-icon-btn is-danger" type="button" data-field-del="' + path + '" aria-label="删除字段" title="删除">✕</button>' +
+        '</div>' +
+      '</' + tag + '>';
+    };
     const renderFormDesigner = (tpl) => {
-      oaFieldList.innerHTML = tpl.fields.map((f, i) => {
-        const upload = UPLOAD_HINT[f.type];
-        const isChoice = f.type === '单选' || f.type === '多选';
-        const isAsset = f.type === '资产选择';
-        const fopts = Array.isArray(f.options) ? f.options : [];
-        if (isChoice && !Array.isArray(f.options)) f.options = [];
-        if (isAsset) {
-          if (typeof f.multi !== 'boolean') f.multi = true;
-          if (!Array.isArray(f.statuses)) f.statuses = ASSET_STATUS_DEFAULTS.slice();
-        }
-        const typeOptions = FIELD_TYPES.map((t) =>
-          '<option value="' + escapeHtml(t) + '"' + (t === f.type ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'
-        ).join('');
-        const uploadBlock = upload
-          ? '<div class="upload-preview">' +
-              (f.type === '文字+图片' ? '<textarea class="textarea field-preview-input" rows="2" placeholder="多行文本（可粘贴或拖动图片导入）" disabled></textarea>' : '') +
-              '<label class="upload-zone">' + uploadIcon +
-                '<span><strong>' + escapeHtml(upload.title) + '</strong>' + escapeHtml(upload.sub) + '</span>' +
-                '<input class="visually-hidden" type="file" multiple accept="' + escapeHtml(upload.accept) + '" data-upload-preview="' + i + '">' +
-              '</label>' +
-              '<p class="upload-files" data-upload-files="' + i + '" hidden></p>' +
-            '</div>'
-          : '';
-        const deadlineStore = f.deadlineStore === 'assetBorrow' ? 'assetBorrow' : 'permission';
-        const deadlineBlock = f.type === '截止时间'
-          ? '<div class="field-preview-deadline">' +
-              '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
-              '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
-            '</div>' +
-            '<div class="field-deadline-store">' +
-              '<label for="field-deadline-store-' + i + '">审批通过后存入</label>' +
-              '<select class="select" id="field-deadline-store-' + i + '" data-field-deadline-store="' + i + '" aria-label="截止时间记录存入位置">' +
-                '<option value="permission"' + (deadlineStore === 'permission' ? ' selected' : '') + '>权限管理</option>' +
-                '<option value="assetBorrow"' + (deadlineStore === 'assetBorrow' ? ' selected' : '') + '>资产借用</option>' +
-              '</select>' +
-              '<span class="field-opt-note">审批通过后自动生成对应记录</span>' +
-            '</div>'
-          : '';
-        const optionsBlock = isChoice
-          ? '<div class="field-options" data-field-options="' + i + '">' +
-              (fopts.length
-                ? fopts.map((o, oi) => '<span class="field-opt-chip">' + escapeHtml(o) + '<button type="button" data-field-option-del="' + i + ':' + oi + '" aria-label="移除选项 ' + escapeHtml(o) + '">✕</button></span>').join('')
-                : '<span class="field-opt-empty">暂无选项</span>') +
-              '<span class="field-opt-add"><input type="text" data-field-option-input="' + i + '" placeholder="输入选项后回车添加" aria-label="添加选项"><button type="button" data-field-option-add="' + i + '">添加</button></span>' +
-              '<span class="field-opt-note">选项可作为流程条件分支的判断值，用于配置不同审批路线</span>' +
-            '</div>'
-          : '';
-        const assetBlock = isAsset
-          ? '<div class="field-options" data-asset-field-options="' + i + '">' +
-              '<label class="mini-check" style="flex:1 1 100%;"><input type="checkbox" data-field-multi="' + i + '"' + (f.multi ? ' checked' : '') + '> 可多选资产（审批单中选择使用资产可多选）</label>' +
-              (f.statuses.length
-                ? f.statuses.map((s, si) => '<span class="field-opt-chip">' + escapeHtml(s) + '<button type="button" data-asset-status-del="' + i + ':' + si + '" aria-label="移除状态 ' + escapeHtml(s) + '">✕</button></span>').join('')
-                : '<span class="field-opt-empty">暂无状态选项</span>') +
-              '<span class="field-opt-add"><input type="text" data-asset-status-input="' + i + '" placeholder="输入状态后回车添加" aria-label="添加资产状态"><button type="button" data-asset-status-add="' + i + '">添加</button></span>' +
-              '<span class="field-opt-note">以上状态为「资产操作」节点可选择的资产使用状态</span>' +
-            '</div>'
-          : '';
-        return '<li class="field-card" data-field-index="' + i + '">' +
-          '<span class="field-idx" aria-hidden="true">' + (i + 1) + '</span>' +
-          '<div class="field-card-main">' +
-            '<label class="visually-hidden" for="field-name-' + i + '">字段名</label>' +
-            '<input class="field-name-input" id="field-name-' + i + '" type="text" value="' + escapeHtml(f.name) + '" data-field-name="' + i + '">' +
-            '<div class="field-card-meta">' +
-              '<label class="visually-hidden" for="field-type-' + i + '">控件类型</label>' +
-              '<select class="select select-sm" id="field-type-' + i + '" data-field-type="' + i + '">' + typeOptions + '</select>' +
-              '<label class="mini-check"><input type="checkbox" data-field-required="' + i + '"' + (f.required ? ' checked' : '') + '> 必填</label>' +
-              (upload ? '<span class="field-type-note">' + (f.type === '文字+图片' ? '文字 + 图片' : '上传控件 · 图片 / 文件') + '</span>' : '') +
-              (f.type === '截止时间' ? '<span class="field-type-note">截止时间 · 精确到秒 / 长期</span>' : '') +
-            '</div>' +
-            uploadBlock +
-            deadlineBlock +
-            optionsBlock +
-            assetBlock +
-          '</div>' +
-          '<div class="field-card-actions">' +
-            '<button class="mini-icon-btn" type="button" data-field-move="up" data-field-index="' + i + '" aria-label="上移字段" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-            '<button class="mini-icon-btn" type="button" data-field-move="down" data-field-index="' + i + '" aria-label="下移字段" title="下移"' + (i === tpl.fields.length - 1 ? ' disabled' : '') + '>↓</button>' +
-            '<button class="mini-icon-btn is-danger" type="button" data-field-del="' + i + '" aria-label="删除字段" title="删除">✕</button>' +
-          '</div>' +
-        '</li>';
-      }).join('');
+      normalizeFormFields(tpl.fields);
+      oaFieldList.innerHTML = (Array.isArray(tpl.fields) ? tpl.fields : []).map((f, i) => renderFieldCardHtml(tpl, f, String(i), 0)).join('');
       if (typeof scheduleTemplateSync === 'function') scheduleTemplateSync();
     };
 
@@ -5876,7 +6127,7 @@
     };
     const flowFieldOptionsFor = (tpl, current) => {
       const opts = FLOW_FIELD_BUILTINS.map((f) => ({ value: f.value, label: f.label }));
-      (tpl.fields || []).forEach((f) => {
+      flattenLeafFields(tpl && tpl.fields).forEach((f) => {
         if (f && f.name) opts.push({ value: 'field:' + f.name, label: '表单字段：' + f.name });
       });
       const currentList = Array.isArray(current) ? current : (current ? [current] : []);
@@ -5905,7 +6156,7 @@
     };
     const flowOptionField = (tpl, fieldKey) => {
       if (!fieldKey || fieldKey.indexOf('field:') !== 0 || !tpl) return null;
-      const f = (tpl.fields || []).find((x) => x && x.name === fieldKey.slice(6));
+      const f = flattenLeafFields(tpl.fields).find((x) => x && x.name === fieldKey.slice(6));
       return f && (f.type === '单选' || f.type === '多选') ? f : null;
     };
     const flowOptionFieldForBranch = (tpl, br) => {
@@ -6663,24 +6914,42 @@
     });
 
     /* Form designer events */
+    const newFieldOfType = (tpl, type) => {
+      const base = COND_FIELD_PRESETS[type] || (type + '字段');
+      const name = uniqueFieldName(tpl, base);
+      if (type === COND_FIELD_TYPE) {
+        return { name, type, required: false, condition: { logic: 'all', rules: [{ field: '', op: 'eq', values: [] }] }, fields: [] };
+      }
+      const f = { name, type, required: false, options: [] };
+      if (type === '资产选择') { f.multi = true; f.statuses = ASSET_STATUS_DEFAULTS.slice(); }
+      if (type === '截止时间') f.deadlineStore = 'permission';
+      normalizeFormField(f);
+      return f;
+    };
+    const addCondFieldToGroup = (tpl, path, type) => {
+      const ref = fieldByPath(tpl, path);
+      if (!ref || !isCondField(ref.field)) return null;
+      const f = newFieldOfType(tpl, type);
+      ref.field.fields.push(f);
+      renderFormDesigner(tpl);
+      const targetPath = path + '.' + (ref.field.fields.length - 1);
+      const card = oaFieldList.querySelector('.field-card[data-field-path="' + targetPath + '"]');
+      if (card) {
+        const inp = card.querySelector('.field-name-input');
+        if (inp) inp.focus();
+        try { card.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      }
+      return f;
+    };
     oaAddField.addEventListener('click', () => {
       const tpl = activeTpl();
       if (!tpl) return;
       const type = oaNewFieldType.value;
-      const preset = { '图片': '现场照片', '附件': '附件 / 凭证', '文字+图片': '图文说明', '截止时间': '截止时间' };
-      const base = preset[type] || (type + '字段');
-      let name = base;
-      let n = 1;
-      while (tpl.fields.some((f) => f.name === name)) { n += 1; name = base + ' ' + n; }
-      tpl.fields.push({
-        name, type, required: false, options: [],
-        multi: type === '资产选择' ? true : undefined,
-        statuses: type === '资产选择' ? ASSET_STATUS_DEFAULTS.slice() : undefined,
-        deadlineStore: type === '截止时间' ? 'permission' : undefined
-      });
+      const f = newFieldOfType(tpl, type);
+      tpl.fields.push(f);
       renderFormDesigner(tpl);
       updateTabCounts(tpl);
-      showToast('已添加' + type + '字段「' + name + '」');
+      showToast('已添加' + type + '字段「' + f.name + '」');
       const inputs = oaFieldList.querySelectorAll('.field-name-input');
       if (inputs.length) inputs[inputs.length - 1].focus();
     });
@@ -6688,9 +6957,24 @@
     oaFieldList.addEventListener('input', (event) => {
       const target = event.target;
       const tpl = activeTpl();
-      if (!tpl || !target.matches || !target.matches('[data-field-name]')) return;
-      const idx = Number(target.dataset.fieldName);
-      if (tpl.fields[idx]) tpl.fields[idx].name = target.value;
+      if (!tpl || !target.matches) return;
+      if (target.matches('[data-field-name]')) {
+        const ref = fieldByPath(tpl, target.dataset.fieldName);
+        if (!ref) return;
+        const oldName = ref.field.name;
+        const newName = target.value;
+        ref.field.name = newName;
+        if (ref.childIndex < 0) renameFieldReferences(tpl, oldName, newName);
+        return;
+      }
+      if (target.matches('[data-cond-rule-input]')) {
+        const pair = String(target.dataset.condRuleInput || '').split(':');
+        const ref = fieldByPath(tpl, pair[0]);
+        if (!ref || !isCondField(ref.field)) return;
+        const rule = (ref.field.condition.rules || [])[Number(pair[1])];
+        if (!rule) return;
+        rule.values = String(target.value).trim() === '' ? [] : [target.value];
+      }
     });
 
     oaFieldList.addEventListener('change', (event) => {
@@ -6698,30 +6982,34 @@
       const tpl = activeTpl();
       if (!tpl) return;
       if (target.matches('[data-field-type]')) {
-        const idx = Number(target.dataset.fieldType);
-        if (tpl.fields[idx]) {
-          tpl.fields[idx].type = target.value;
-          if (!Array.isArray(tpl.fields[idx].options)) tpl.fields[idx].options = [];
-          if (target.value === '资产选择') {
-            if (typeof tpl.fields[idx].multi !== 'boolean') tpl.fields[idx].multi = true;
-            if (!Array.isArray(tpl.fields[idx].statuses) || !tpl.fields[idx].statuses.length) tpl.fields[idx].statuses = ASSET_STATUS_DEFAULTS.slice();
+        const ref = fieldByPath(tpl, target.dataset.fieldType);
+        if (ref) {
+          const field = ref.field;
+          field.type = target.value;
+          if (!Array.isArray(field.options)) field.options = [];
+          if (target.value === COND_FIELD_TYPE) {
+            field.required = false;
+            normalizeCondOf(field);
+            if (!Array.isArray(field.fields)) field.fields = [];
+            if (!field.condition.rules.length) field.condition.rules.push({ field: '', op: 'eq', values: [] });
           }
-          if (target.value === '截止时间' && tpl.fields[idx].deadlineStore !== 'assetBorrow') tpl.fields[idx].deadlineStore = 'permission';
+          normalizeFormField(field);
+          condValueOpen = null;
           renderFormDesigner(tpl);
         }
       } else if (target.matches('[data-field-deadline-store]')) {
-        const idx = Number(target.dataset.fieldDeadlineStore);
-        if (tpl.fields[idx]) {
-          tpl.fields[idx].deadlineStore = target.value === 'assetBorrow' ? 'assetBorrow' : 'permission';
+        const ref = fieldByPath(tpl, target.dataset.fieldDeadlineStore);
+        if (ref) {
+          ref.field.deadlineStore = target.value === 'assetBorrow' ? 'assetBorrow' : 'permission';
           syncOrgConfigNow();
-          showToast('已设置截止时间记录存入' + (tpl.fields[idx].deadlineStore === 'assetBorrow' ? '资产借用' : '权限管理'));
+          showToast('已设置截止时间记录存入' + (ref.field.deadlineStore === 'assetBorrow' ? '资产借用' : '权限管理'));
         }
       } else if (target.matches('[data-field-required]')) {
-        const idx = Number(target.dataset.fieldRequired);
-        if (tpl.fields[idx]) tpl.fields[idx].required = target.checked;
+        const ref = fieldByPath(tpl, target.dataset.fieldRequired);
+        if (ref) ref.field.required = target.checked;
       } else if (target.matches('[data-field-multi]')) {
-        const idx = Number(target.dataset.fieldMulti);
-        if (tpl.fields[idx]) tpl.fields[idx].multi = target.checked;
+        const ref = fieldByPath(tpl, target.dataset.fieldMulti);
+        if (ref) ref.field.multi = target.checked;
       } else if (target.matches('[data-upload-preview]')) {
         const card = target.closest('.field-card');
         const filesEl = card ? card.querySelector('[data-upload-files]') : null;
@@ -6730,32 +7018,86 @@
           filesEl.hidden = names.length === 0;
           filesEl.textContent = names.length ? '已选择：' + names.join('、') : '';
         }
+      } else if (target.matches('[data-cond-rule-field]')) {
+        const pair = String(target.dataset.condRuleField || '').split(':');
+        const ref = fieldByPath(tpl, pair[0]);
+        if (ref && isCondField(ref.field)) {
+          const rule = (ref.field.condition.rules || [])[Number(pair[1])];
+          if (rule) {
+            rule.field = target.value;
+            rule.values = [];
+            condValueOpen = null;
+            renderFormDesigner(tpl);
+          }
+        }
+      } else if (target.matches('[data-cond-rule-op]')) {
+        const pair = String(target.dataset.condRuleOp || '').split(':');
+        const ref = fieldByPath(tpl, pair[0]);
+        if (ref && isCondField(ref.field)) {
+          const rule = (ref.field.condition.rules || [])[Number(pair[1])];
+          if (rule) {
+            rule.op = target.value;
+            condValueOpen = null;
+            renderFormDesigner(tpl);
+          }
+        }
+      } else if (target.matches('[data-cond-value-option]')) {
+        const pair = String(target.dataset.condValueOption || '').split(':');
+        const ref = fieldByPath(tpl, pair[0]);
+        if (ref && isCondField(ref.field)) {
+          const ri = Number(pair[1]);
+          const rule = (ref.field.condition.rules || [])[ri];
+          if (rule) {
+            if (!Array.isArray(rule.values)) rule.values = [];
+            const at = rule.values.indexOf(target.value);
+            if (target.checked && at < 0) rule.values.push(target.value);
+            else if (!target.checked && at >= 0) rule.values.splice(at, 1);
+            condValueOpen = { path: pair[0], ri };
+            renderFormDesigner(tpl);
+          }
+        }
       }
     });
 
-    const addFieldOption = (tpl, idx, rawValue) => {
-      const field = tpl.fields[idx];
+    const addFieldOption = (tpl, path, rawValue) => {
+      const ref = fieldByPath(tpl, path);
+      const field = ref ? ref.field : null;
       const value = String(rawValue || '').trim();
       if (!field || !value) return false;
       if (!Array.isArray(field.options)) field.options = [];
       if (field.options.indexOf(value) >= 0) { showToast('选项「' + value + '」已存在'); return false; }
       field.options.push(value);
       renderFormDesigner(tpl);
-      const input = oaFieldList.querySelector('[data-field-option-input="' + idx + '"]');
+      const input = oaFieldList.querySelector('[data-field-option-input="' + path + '"]');
       if (input) input.focus();
       return true;
     };
-    const addAssetStatus = (tpl, idx, rawValue) => {
-      const field = tpl.fields[idx];
+    const addAssetStatus = (tpl, path, rawValue) => {
+      const ref = fieldByPath(tpl, path);
+      const field = ref ? ref.field : null;
       const value = String(rawValue || '').trim();
       if (!field || !value) return false;
       if (!Array.isArray(field.statuses)) field.statuses = [];
       if (field.statuses.indexOf(value) >= 0) { showToast('状态「' + value + '」已存在'); return false; }
       field.statuses.push(value);
       renderFormDesigner(tpl);
-      const input = oaFieldList.querySelector('[data-asset-status-input="' + idx + '"]');
+      const input = oaFieldList.querySelector('[data-asset-status-input="' + path + '"]');
       if (input) input.focus();
       if (typeof renderFlowDesigner === 'function') renderFlowDesigner(tpl);
+      return true;
+    };
+    const addCondValue = (tpl, path, ri, rawValue) => {
+      const ref = fieldByPath(tpl, path);
+      if (!ref || !isCondField(ref.field)) return false;
+      const rule = (ref.field.condition.rules || [])[ri];
+      const value = String(rawValue || '').trim();
+      if (!rule || !value) return false;
+      if (!Array.isArray(rule.values)) rule.values = [];
+      if (rule.values.indexOf(value) < 0) rule.values.push(value);
+      condValueOpen = { path, ri };
+      renderFormDesigner(tpl);
+      const input = oaFieldList.querySelector('[data-cond-value-input="' + path + ':' + ri + '"]');
+      if (input) input.focus();
       return true;
     };
     oaFieldList.addEventListener('keydown', (event) => {
@@ -6766,13 +7108,16 @@
       if (target.matches('[data-field-option-input]')) {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        const idx = Number(target.dataset.fieldOptionInput);
-        if (addFieldOption(tpl, idx, target.value)) showToast('已添加选项');
+        if (addFieldOption(tpl, target.dataset.fieldOptionInput, target.value)) showToast('已添加选项');
       } else if (target.matches('[data-asset-status-input]')) {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        const idx = Number(target.dataset.assetStatusInput);
-        if (addAssetStatus(tpl, idx, target.value)) showToast('已添加资产状态');
+        if (addAssetStatus(tpl, target.dataset.assetStatusInput, target.value)) showToast('已添加资产状态');
+      } else if (target.matches('[data-cond-value-input]')) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const pair = String(target.dataset.condValueInput || '').split(':');
+        if (addCondValue(tpl, pair[0], Number(pair[1]), target.value)) showToast('已添加比较值');
       }
     });
     oaFieldList.addEventListener('click', (event) => {
@@ -6780,20 +7125,99 @@
       if (!tpl) return;
       const moveBtn = event.target.closest('[data-field-move]');
       if (moveBtn) {
-        const i = Number(moveBtn.dataset.fieldIndex);
-        const to = moveBtn.dataset.fieldMove === 'up' ? i - 1 : i + 1;
-        if (to < 0 || to >= tpl.fields.length) return;
-        const moved = tpl.fields.splice(i, 1)[0];
-        tpl.fields.splice(to, 0, moved);
+        const ref = fieldByPath(tpl, moveBtn.dataset.fieldPath);
+        if (!ref) return;
+        const to = moveBtn.dataset.fieldMove === 'up' ? ref.index - 1 : ref.index + 1;
+        if (to < 0 || to >= ref.parent.length) return;
+        const moved = ref.parent.splice(ref.index, 1)[0];
+        ref.parent.splice(to, 0, moved);
+        condValueOpen = null;
         renderFormDesigner(tpl);
+        return;
+      }
+      const condLogicBtn = event.target.closest('[data-cond-logic]');
+      if (condLogicBtn) {
+        const ref = fieldByPath(tpl, condLogicBtn.dataset.condPath);
+        if (ref && isCondField(ref.field)) {
+          ref.field.condition.logic = condLogicBtn.dataset.condLogic === 'any' ? 'any' : 'all';
+          condValueOpen = null;
+          renderFormDesigner(tpl);
+        }
+        return;
+      }
+      const condAddRule = event.target.closest('[data-cond-add-rule]');
+      if (condAddRule) {
+        const path = condAddRule.dataset.condAddRule;
+        const ref = fieldByPath(tpl, path);
+        if (ref && isCondField(ref.field)) {
+          ref.field.condition.rules.push({ field: '', op: 'eq', values: [] });
+          condValueOpen = null;
+          renderFormDesigner(tpl);
+          const selects = oaFieldList.querySelectorAll('[data-cond-rule-field^="' + path + ':"]');
+          if (selects.length) selects[selects.length - 1].focus();
+        }
+        return;
+      }
+      const condRuleDel = event.target.closest('[data-cond-rule-del]');
+      if (condRuleDel) {
+        const pair = String(condRuleDel.dataset.condRuleDel || '').split(':');
+        const ref = fieldByPath(tpl, pair[0]);
+        if (ref && isCondField(ref.field)) {
+          ref.field.condition.rules.splice(Number(pair[1]), 1);
+          condValueOpen = null;
+          renderFormDesigner(tpl);
+        }
+        return;
+      }
+      const condAddField = event.target.closest('[data-cond-add-field]');
+      if (condAddField) {
+        const path = condAddField.dataset.condAddField;
+        const sel = oaFieldList.querySelector('[data-cond-new-type="' + path + '"]');
+        const added = addCondFieldToGroup(tpl, path, sel ? sel.value : '单行文本');
+        if (added) showToast('已添加条件内字段「' + added.name + '」');
+        return;
+      }
+      const condValueToggle = event.target.closest('[data-cond-value-toggle]');
+      if (condValueToggle) {
+        const pair = String(condValueToggle.dataset.condValueToggle || '').split(':');
+        const path = pair[0];
+        const ri = Number(pair[1]);
+        if (condValueOpen && condValueOpen.path === path && condValueOpen.ri === ri) condValueOpen = null;
+        else condValueOpen = { path, ri };
+        renderFormDesigner(tpl);
+        return;
+      }
+      const condValRemove = event.target.closest('[data-cond-value-remove]');
+      if (condValRemove) {
+        const parts = String(condValRemove.dataset.condValueRemove || '').split(':');
+        const path = parts[0];
+        const ri = Number(parts[1]);
+        const vi = Number(parts[2]);
+        const ref = fieldByPath(tpl, path);
+        if (ref && isCondField(ref.field)) {
+          const rule = (ref.field.condition.rules || [])[ri];
+          if (rule && Array.isArray(rule.values) && vi >= 0 && vi < rule.values.length) {
+            rule.values.splice(vi, 1);
+            condValueOpen = { path, ri };
+            renderFormDesigner(tpl);
+          }
+        }
+        return;
+      }
+      const condValAdd = event.target.closest('[data-cond-value-add]');
+      if (condValAdd) {
+        const pair = String(condValAdd.dataset.condValueAdd || '').split(':');
+        const menu = condValAdd.closest('[data-cond-value-menu]');
+        const input = menu ? menu.querySelector('[data-cond-value-input]') : null;
+        if (input && addCondValue(tpl, pair[0], Number(pair[1]), input.value)) showToast('已添加比较值');
         return;
       }
       const optDel = event.target.closest('[data-field-option-del]');
       if (optDel) {
         const pair = String(optDel.dataset.fieldOptionDel || '').split(':');
-        const idx = Number(pair[0]);
+        const ref = fieldByPath(tpl, pair[0]);
         const oi = Number(pair[1]);
-        const field = tpl.fields[idx];
+        const field = ref ? ref.field : null;
         if (field && Array.isArray(field.options) && oi >= 0 && oi < field.options.length) {
           field.options.splice(oi, 1);
           renderFormDesigner(tpl);
@@ -6802,17 +7226,17 @@
       }
       const optAdd = event.target.closest('[data-field-option-add]');
       if (optAdd) {
-        const idx = Number(optAdd.dataset.fieldOptionAdd);
-        const input = oaFieldList.querySelector('[data-field-option-input="' + idx + '"]');
-        if (input && addFieldOption(tpl, idx, input.value)) showToast('已添加选项');
+        const path = optAdd.dataset.fieldOptionAdd;
+        const input = oaFieldList.querySelector('[data-field-option-input="' + path + '"]');
+        if (input && addFieldOption(tpl, path, input.value)) showToast('已添加选项');
         return;
       }
       const stDel = event.target.closest('[data-asset-status-del]');
       if (stDel) {
         const pair = String(stDel.dataset.assetStatusDel || '').split(':');
-        const idx = Number(pair[0]);
+        const ref = fieldByPath(tpl, pair[0]);
         const si = Number(pair[1]);
-        const field = tpl.fields[idx];
+        const field = ref ? ref.field : null;
         if (field && Array.isArray(field.statuses) && si >= 0 && si < field.statuses.length) {
           if (field.statuses.length <= 1) { showToast('至少保留一个资产状态选项'); return; }
           field.statuses.splice(si, 1);
@@ -6823,19 +7247,120 @@
       }
       const stAdd = event.target.closest('[data-asset-status-add]');
       if (stAdd) {
-        const idx = Number(stAdd.dataset.assetStatusAdd);
-        const input = oaFieldList.querySelector('[data-asset-status-input="' + idx + '"]');
-        if (input && addAssetStatus(tpl, idx, input.value)) showToast('已添加资产状态');
+        const path = stAdd.dataset.assetStatusAdd;
+        const input = oaFieldList.querySelector('[data-asset-status-input="' + path + '"]');
+        if (input && addAssetStatus(tpl, path, input.value)) showToast('已添加资产状态');
         return;
       }
       const delBtn = event.target.closest('[data-field-del]');
       if (delBtn) {
-        if (tpl.fields.length <= 1) { showToast('至少保留一个表单字段'); return; }
-        const i = Number(delBtn.dataset.fieldDel);
-        tpl.fields.splice(i, 1);
+        const ref = fieldByPath(tpl, delBtn.dataset.fieldDel);
+        if (!ref) return;
+        if (ref.childIndex < 0 && tpl.fields.length <= 1) { showToast('至少保留一个表单字段'); return; }
+        ref.parent.splice(ref.index, 1);
+        condValueOpen = null;
         renderFormDesigner(tpl);
-        updateTabCounts(tpl);
+        if (ref.childIndex < 0) updateTabCounts(tpl);
       }
+    });
+
+    /* 表单字段拖动排序：同层级内上下移动（顶层字段之间 / 同一条件表单内子字段之间） */
+    let fieldDrag = null;
+    const clearFieldDropMarks = () => {
+      oaFieldList.querySelectorAll('.field-card.is-dragging, .field-card.is-drop-before, .field-card.is-drop-after').forEach((el) => {
+        el.classList.remove('is-dragging', 'is-drop-before', 'is-drop-after');
+      });
+    };
+    const sameFieldParent = (a, b) => {
+      const pa = fieldPathParts(a);
+      const pb = fieldPathParts(b);
+      if (pa.length !== pb.length) return false;
+      return pa.length === 1 || pa[0] === pb[0];
+    };
+    const resolveFieldDropCard = (target, draggingPath) => {
+      const card = target && target.closest ? target.closest('.field-card') : null;
+      if (!card) return null;
+      if (fieldPathParts(draggingPath).length > 1) return card.closest('.field-card.is-child');
+      return card.closest('.field-card:not(.is-child)') || card;
+    };
+    const applyFieldDrop = (tpl, fromPath, toPath, place) => {
+      const from = fieldByPath(tpl, fromPath);
+      const to = fieldByPath(tpl, toPath);
+      if (!from || !to || from.parent !== to.parent || from.field === to.field) return false;
+      const arr = from.parent;
+      const moved = arr.splice(from.index, 1)[0];
+      let ti = arr.indexOf(to.field);
+      if (ti < 0) ti = arr.length;
+      if (place === 'after') ti += 1;
+      arr.splice(ti, 0, moved);
+      return ti !== from.index;
+    };
+    oaFieldList.addEventListener('dragstart', (event) => {
+      const handle = event.target && event.target.closest ? event.target.closest('[data-field-drag]') : null;
+      if (!handle) return;
+      const tpl = activeTpl();
+      if (!tpl) return;
+      const path = handle.dataset.fieldDrag;
+      if (!fieldByPath(tpl, path)) return;
+      const card = handle.closest('.field-card');
+      fieldDrag = { tpl, path };
+      if (card) card.classList.add('is-dragging');
+      try {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', path);
+        if (card && event.dataTransfer.setDragImage) event.dataTransfer.setDragImage(card, 20, 20);
+      } catch (e) {}
+    });
+    oaFieldList.addEventListener('dragover', (event) => {
+      if (!fieldDrag) return;
+      const path = fieldDrag.path;
+      const card = resolveFieldDropCard(event.target, path);
+      const targetPath = card ? card.dataset.fieldPath : '';
+      if (!card || !oaFieldList.contains(card) || !targetPath || targetPath === path || !sameFieldParent(path, targetPath)) {
+        oaFieldList.querySelectorAll('.field-card.is-drop-before, .field-card.is-drop-after').forEach((el) => el.classList.remove('is-drop-before', 'is-drop-after'));
+        return;
+      }
+      event.preventDefault();
+      try { event.dataTransfer.dropEffect = 'move'; } catch (e) {}
+      const rect = card.getBoundingClientRect();
+      const place = (event.clientY - rect.top) < rect.height / 2 ? 'before' : 'after';
+      if (!card.classList.contains('is-drop-' + place) || oaFieldList.querySelectorAll('.is-drop-before, .is-drop-after').length !== 1) {
+        oaFieldList.querySelectorAll('.field-card.is-drop-before, .field-card.is-drop-after').forEach((el) => el.classList.remove('is-drop-before', 'is-drop-after'));
+        card.classList.add(place === 'before' ? 'is-drop-before' : 'is-drop-after');
+      }
+      const listRect = oaFieldList.getBoundingClientRect();
+      if (event.clientY - listRect.top < 36) oaFieldList.scrollTop -= 12;
+      else if (listRect.bottom - event.clientY < 36) oaFieldList.scrollTop += 12;
+    });
+    oaFieldList.addEventListener('dragleave', (event) => {
+      if (!fieldDrag) return;
+      const related = event.relatedTarget;
+      if (!related || !oaFieldList.contains(related)) {
+        oaFieldList.querySelectorAll('.field-card.is-drop-before, .field-card.is-drop-after').forEach((el) => el.classList.remove('is-drop-before', 'is-drop-after'));
+      }
+    });
+    oaFieldList.addEventListener('drop', (event) => {
+      if (!fieldDrag) return;
+      const tpl = activeTpl();
+      const path = fieldDrag.path;
+      const card = resolveFieldDropCard(event.target, path);
+      const targetPath = card ? card.dataset.fieldPath : '';
+      if (!tpl || !card || !targetPath || targetPath === path || !sameFieldParent(path, targetPath)) {
+        clearFieldDropMarks();
+        return;
+      }
+      event.preventDefault();
+      const place = card.classList.contains('is-drop-before') ? 'before' : 'after';
+      const moved = applyFieldDrop(tpl, path, targetPath, place);
+      fieldDrag = null;
+      condValueOpen = null;
+      clearFieldDropMarks();
+      renderFormDesigner(tpl);
+      if (moved) showToast('已调整字段顺序');
+    });
+    oaFieldList.addEventListener('dragend', () => {
+      fieldDrag = null;
+      clearFieldDropMarks();
     });
 
     /* Flow designer events（节点式可视化流程图） */

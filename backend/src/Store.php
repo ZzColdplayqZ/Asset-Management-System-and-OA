@@ -419,22 +419,18 @@ class Store
                 foreach ($tplRows as $tr) {
                     $defs = ams_jdecode($tr['fields_json'], array());
                     $fieldDefs = array();
-                    if (is_array($defs)) {
-                        foreach ($defs as $df) {
-                            if (!is_array($df)) {
-                                continue;
-                            }
-                            $fname = isset($df['name']) ? trim((string) $df['name']) : '';
-                            if ($fname === '') {
-                                continue;
-                            }
-                            $fieldDefs[] = array(
-                                'name' => $fname,
-                                'type' => isset($df['type']) ? (string) $df['type'] : '单行文本',
-                                'required' => !empty($df['required']),
-                                'options' => isset($df['options']) && is_array($df['options']) ? array_values($df['options']) : array(),
-                            );
+                    foreach (self::flattenFormFields($defs) as $df) {
+                        $fname = isset($df['name']) ? trim((string) $df['name']) : '';
+                        if ($fname === '') {
+                            continue;
                         }
+                        $fieldDefs[] = array(
+                            'name' => $fname,
+                            'type' => isset($df['type']) ? (string) $df['type'] : '单行文本',
+                            'required' => !empty($df['required']),
+                            'options' => isset($df['options']) && is_array($df['options']) ? array_values($df['options']) : array(),
+                            'conditional' => !empty($df['conditional']),
+                        );
                     }
                     $tplFormFields[$tr['id']] = $fieldDefs;
                 }
@@ -471,7 +467,15 @@ class Store
                 $fd = ams_jdecode($r['form_data_json'], array());
                 $ap['fields'] = (is_array($fd) && isset($fd['fields']) && is_array($fd['fields'])) ? $fd['fields'] : array();
                 $tplIdOfReq = isset($r['template_id']) ? (string) $r['template_id'] : '';
-                $ap['formFields'] = ($tplIdOfReq !== '' && isset($tplFormFields[$tplIdOfReq])) ? $tplFormFields[$tplIdOfReq] : array();
+                $reqFieldDefs = ($tplIdOfReq !== '' && isset($tplFormFields[$tplIdOfReq])) ? $tplFormFields[$tplIdOfReq] : array();
+                if (count($reqFieldDefs) > 0) {
+                    $submittedFields = $ap['fields'];
+                    /* 未触发的条件表单子字段没有提交值，不在审批卡片中显示 */
+                    $reqFieldDefs = array_values(array_filter($reqFieldDefs, function ($df) use ($submittedFields) {
+                        return empty($df['conditional']) || array_key_exists($df['name'], $submittedFields);
+                    }));
+                }
+                $ap['formFields'] = $reqFieldDefs;
                 $ap['templateName'] = isset($r['template_name']) ? (string) $r['template_name'] : '';
                 $ticketRaw = ams_jdecode($r['ticket_json'], array());
                 $reqAttachments = (is_array($ticketRaw) && isset($ticketRaw['attachments']) && is_array($ticketRaw['attachments'])) ? $ticketRaw['attachments'] : array();
@@ -1802,6 +1806,33 @@ class Store
         return $out;
     }
 
+    /** 拍平模板表单字段：条件表单只返回其内部子字段（并标记 conditional），普通字段原样返回。 */
+    private static function flattenFormFields($fields)
+    {
+        $out = array();
+        if (!is_array($fields)) {
+            return $out;
+        }
+        foreach ($fields as $f) {
+            if (!is_array($f)) {
+                continue;
+            }
+            $type = isset($f['type']) ? trim((string) $f['type']) : '';
+            if ($type === '条件表单') {
+                foreach (self::flattenFormFields(isset($f['fields']) ? $f['fields'] : array()) as $child) {
+                    $child['conditional'] = true;
+                    $out[] = $child;
+                }
+                continue;
+            }
+            $name = isset($f['name']) ? trim((string) $f['name']) : '';
+            if ($name !== '') {
+                $out[] = $f;
+            }
+        }
+        return $out;
+    }
+
     /** 条件分支求值：支持多选判断字段；多字段时任一字段满足（logic=all 时为全部字段满足）。 */
     public function evalFlowCondition($branch, $ctx)
     {
@@ -3037,7 +3068,8 @@ class Store
             }
         }
         // 资产选择字段：解析多选资产编号 + 资产操作节点的状态选项（在表单设计「资产选择」字段中配置）
-        $tplFields = $tplRow ? ams_jdecode($tplRow['fields_json'], array()) : array();
+        // 条件表单只取内部子字段参与配置解析（未触发时员工端不提交对应字段值）
+        $tplFields = $tplRow ? self::flattenFormFields(ams_jdecode($tplRow['fields_json'], array())) : array();
         $assetIds = array();
         $assetStatusOptions = array();
         if (is_array($tplFields)) {
