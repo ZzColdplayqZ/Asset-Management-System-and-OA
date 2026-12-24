@@ -3510,7 +3510,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.38</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.39</span>
       </div>
     </div>
   </header>
@@ -4568,7 +4568,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="api.js"></script>
+  <script src="api.js?v=1.39"></script>
   <script>
   (() => {
     'use strict';
@@ -9362,6 +9362,8 @@
       return out;
     }
     let DATA_FORMS = normalizeDataFormList((__AMS_S && Array.isArray(__AMS_S.dataForms)) ? __AMS_S.dataForms : []);
+    let dfLastServerJson = JSON.stringify(DATA_FORMS); // 最近一次已知的服务端数据快照，仅在服务端数据真正变化时才允许轮询覆盖本地
+    let dfDirty = false; // 本地数据表单是否有尚未保存成功的改动（未保存完成前不允许轮询覆盖）
     const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null };
     let dfGuardUntil = 0;
     function dataFormsList() { return Array.isArray(DATA_FORMS) ? DATA_FORMS : []; }
@@ -9373,9 +9375,17 @@
       return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
     };
     const commitDataFormsChange = () => {
+      dfDirty = true;
       dfGuardUntil = Date.now() + 1800;
       syncOrgConfigNow();
     };
+    window.addEventListener('ams-domain-saved', (event) => {
+      const detail = event && event.detail;
+      if (!detail || detail.domain !== 'dataForms') return;
+      const savedJson = typeof detail.json === 'string' ? detail.json : JSON.stringify(DATA_FORMS);
+      dfLastServerJson = savedJson;
+      if (JSON.stringify(DATA_FORMS) === savedJson) dfDirty = false;
+    });
     const dfNormalize = () => {
       DATA_FORMS = normalizeDataFormList(DATA_FORMS);
       if (!dataFormById(DF_VIEW.activeId)) {
@@ -11224,14 +11234,20 @@
           approvalSigMap = nextMap;
         }
       }
-      if (Array.isArray(data.dataForms) && Date.now() >= dfGuardUntil) {
+      if (Array.isArray(data.dataForms) && !dfDirty && Date.now() >= dfGuardUntil) {
         try {
           const nextForms = normalizeDataFormList(data.dataForms);
-          if (JSON.stringify(DATA_FORMS) !== JSON.stringify(nextForms)) {
-            DATA_FORMS = nextForms;
-            if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
-            renderDataFormsPanel();
-            refreshDataFormBindingUi();
+          const incomingJson = JSON.stringify(nextForms);
+          // 只有服务端数据相对上次已知快照确实发生了变化（其他页面/端修改或刚保存成功）才采用；
+          // 若服务端仍是旧数据（本地保存尚未成功或旧缓存脚本未发送 data_forms.save），不能覆盖本地新建/编辑的数据表单。
+          if (incomingJson !== dfLastServerJson) {
+            dfLastServerJson = incomingJson;
+            if (JSON.stringify(DATA_FORMS) !== incomingJson) {
+              DATA_FORMS = nextForms;
+              if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+              renderDataFormsPanel();
+              refreshDataFormBindingUi();
+            }
           }
         } catch (e) {}
       }

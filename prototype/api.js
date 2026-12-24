@@ -93,6 +93,10 @@
       chain = chain.then(function () {
         return post(action, body).then(function () {
           retryCount = 0;
+          try {
+            var savedJson = JSON.stringify(batch[domain]);
+            window.dispatchEvent(new CustomEvent('ams-domain-saved', { detail: { domain: domain, json: savedJson } }));
+          } catch (e) {}
         }).catch(function (err) {
           failed = true;
           pending[domain] = batch[domain];
