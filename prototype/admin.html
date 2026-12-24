@@ -302,14 +302,14 @@
     .side-nav {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 4px;
+      row-gap: 4px;
       min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
-    .side-nav::-webkit-scrollbar { display: none; }
-    .side-nav li { flex: 0 1 auto; min-width: 0; }
+    .side-nav li { flex: 0 0 auto; }
     .side-btn {
+      flex: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -2092,6 +2092,15 @@
     .tpl-dataform-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .tpl-dataform-row select { height: 34px; min-width: 190px; max-width: 100%; font-size: 12.5px; }
     .tpl-dataform-row .field-opt-note { margin-left: 0; }
+    .tpl-dataform-fill { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .tpl-dataform-fill[hidden] { display: none; }
+    .tpl-fill-label { font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+    .tpl-fill-opt { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); font-size: 12.5px; color: var(--ink); cursor: pointer; white-space: nowrap; transition: border-color .15s ease, background-color .15s ease; }
+    .tpl-fill-opt:hover { border-color: var(--rule-solid); background: var(--surface-2); }
+    .tpl-fill-opt input { width: 14px; height: 14px; accent-color: var(--fr-primary); margin: 0; cursor: pointer; }
+    .tpl-fill-opt em { font-style: normal; font-size: 11px; color: var(--soft); }
+    .tpl-fill-opt em.is-unmatched { color: var(--accent); }
+    .tpl-fill-opt:has(input:checked) { border-color: var(--fr-primary); background: var(--fr-primary-tint); }
     .rec-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
     .rec-search { width: min(240px, 46vw); height: 34px; font-size: 12.5px; }
     .sheet .th-label { padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
@@ -3400,7 +3409,7 @@
       .panel-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
       .console-label, .crumb { display: none; }
     }
-    @media (max-width: 1280px) {
+    @media (max-width: 1420px) {
       .header-inner { row-gap: 0; padding-top: 10px; padding-bottom: 8px; }
       .console-nav { order: 10; flex: 1 1 100%; margin-left: 0; padding-top: 8px; border-top: 1px solid var(--rule); }
       .header-actions { padding-bottom: 0; }
@@ -3510,7 +3519,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.39</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.40</span>
       </div>
     </div>
   </header>
@@ -3683,7 +3692,13 @@
                       <span class="fr-label">目标数据表单</span>
                       <div class="tpl-dataform-row">
                         <select class="select" id="oa-tpl-dataform" aria-label="选择审批通过后写入的数据表单"></select>
-                        <span class="field-opt-note">审批通过后，表单中已配置映射的字段数据会自动写入所选数据表单；可在「数据表单」中新建和管理表单</span>
+                        <div class="tpl-dataform-fill" id="oa-tpl-dataform-fill" role="group" aria-label="申请人基础信息自动填入" hidden>
+                          <span class="tpl-fill-label">自动填入申请人信息</span>
+                          <label class="tpl-fill-opt"><input type="checkbox" data-df-fill="name" aria-label="自动填入姓名"><span>姓名</span><em data-df-fill-hint="name"></em></label>
+                          <label class="tpl-fill-opt"><input type="checkbox" data-df-fill="dept" aria-label="自动填入组织"><span>组织</span><em data-df-fill-hint="dept"></em></label>
+                          <label class="tpl-fill-opt"><input type="checkbox" data-df-fill="requestId" aria-label="自动填入审批单号"><span>审批单号</span><em data-df-fill-hint="requestId"></em></label>
+                        </div>
+                        <span class="field-opt-note">审批通过后，表单中已配置映射的字段数据会自动写入所选数据表单；勾选右侧选项可按表头名称自动填入申请人基础信息（字段手动映射的表头优先）</span>
                       </div>
                     </div>
                   </div>
@@ -6091,6 +6106,21 @@
       const arr = normalizeInitiatorsList(list);
       return arr.length ? arr.map(initiatorItemLabel).join('、') : '所有人';
     };
+    const normalizeDataFormFill = (raw) => {
+      const r = (raw && typeof raw === 'object') ? raw : {};
+      return { name: !!r.name, dept: !!r.dept, requestId: !!r.requestId };
+    };
+    const DF_FILL_OPTIONS = [
+      { key: 'name', label: '姓名', keywords: ['姓名', '申请人'] },
+      { key: 'dept', label: '组织', keywords: ['组织', '部门'] },
+      { key: 'requestId', label: '审批单号', keywords: ['审批单号', '单号', '审批编号'] }
+    ];
+    const dfFillMatchColumn = (form, key) => {
+      if (!form || !Array.isArray(form.columns)) return null;
+      const opt = DF_FILL_OPTIONS.find((o) => o.key === key);
+      if (!opt) return null;
+      return form.columns.find((c) => opt.keywords.some((kw) => String(c.name || '').indexOf(kw) >= 0)) || null;
+    };
 
     let OA_TEMPLATES = (__AMS_S && Array.isArray(__AMS_S.templates)) ? __AMS_S.templates : [
       {
@@ -6169,6 +6199,7 @@
       tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
       tpl.initiators = normalizeInitiatorsList(tpl.initiators);
       tpl.dataFormId = typeof tpl.dataFormId === 'string' ? tpl.dataFormId.trim() : '';
+      tpl.dataFormFill = normalizeDataFormFill(tpl.dataFormFill);
       normalizeFormFields(tpl.fields);
     });
 
@@ -6185,6 +6216,7 @@
     const oaTplScopeChips = document.getElementById('oa-tpl-scope-chips');
     const oaTplScopeBtn = document.getElementById('oa-tpl-scope-btn');
     const oaTplDataFormSelect = document.getElementById('oa-tpl-dataform');
+    const oaTplDataFormFill = document.getElementById('oa-tpl-dataform-fill');
     const tplDeleteDialog = document.getElementById('tpl-delete-dialog');
     const tplDeleteName = document.getElementById('tpl-delete-name');
     const tplDeleteConfirm = document.getElementById('tpl-delete-confirm');
@@ -7649,11 +7681,37 @@
     let tplScopeCtx = null;
     const scopeChipHtml = (it, idx, attr) => '<span class="tpl-scope-chip"><span class="scope-kind">' + (SCOPE_KIND_LABELS[it.kind] || it.kind) + '</span>' + escapeHtml(it.value) +
       '<button type="button" class="scope-chip-remove" ' + attr + '="' + idx + '" aria-label="移除 ' + escapeHtml(it.value) + '">✕</button></span>';
+    const renderTplDataFormFill = (tpl) => {
+      if (!oaTplDataFormFill) return;
+      const target = (tpl && tpl.dataFormId) ? dataFormById(tpl.dataFormId) : null;
+      if (!target) {
+        oaTplDataFormFill.hidden = true;
+        return;
+      }
+      oaTplDataFormFill.hidden = false;
+      const fill = normalizeDataFormFill(tpl.dataFormFill);
+      DF_FILL_OPTIONS.forEach((opt) => {
+        const box = oaTplDataFormFill.querySelector('[data-df-fill="' + opt.key + '"]');
+        if (box) box.checked = !!fill[opt.key];
+        const hint = oaTplDataFormFill.querySelector('[data-df-fill-hint="' + opt.key + '"]');
+        if (hint) {
+          const col = dfFillMatchColumn(target, opt.key);
+          hint.textContent = col ? ('→ ' + col.name) : '无匹配表头';
+          hint.classList.toggle('is-unmatched', !col);
+        }
+        const label = box ? box.closest('.tpl-fill-opt') : null;
+        if (label) {
+          const col = dfFillMatchColumn(target, opt.key);
+          label.title = col ? ('写入表头「' + col.name + '」') : '当前数据表单没有名称包含「' + opt.keywords.join(' / ') + '」的表头，勾选后不会写入';
+        }
+      });
+    };
     const renderTplDataFormSelect = (tpl) => {
       if (!oaTplDataFormSelect) return;
       if (!tpl) {
         oaTplDataFormSelect.innerHTML = '<option value="">不写入数据表单</option>';
         oaTplDataFormSelect.disabled = true;
+        renderTplDataFormFill(null);
         return;
       }
       const forms = dataFormsList();
@@ -7667,6 +7725,7 @@
       }
       oaTplDataFormSelect.innerHTML = opts.join('');
       oaTplDataFormSelect.disabled = false;
+      renderTplDataFormFill(tpl);
     };
     const renderTplScopeDetail = (tpl) => {
       if (!oaTplScopeChips) return;
@@ -9160,16 +9219,39 @@
         const target = dataFormById(nextId);
         const validKeys = target ? target.columns.map((c) => c.key) : [];
         tpl.dataFormId = target ? target.id : '';
+        if (!target) tpl.dataFormFill = normalizeDataFormFill({});
+        else tpl.dataFormFill = normalizeDataFormFill(tpl.dataFormFill);
         flattenLeafFields(tpl.fields).forEach((f) => {
           if (!f) return;
           if (!Array.isArray(f.dataFormColumns)) f.dataFormColumns = [];
           if (target) f.dataFormColumns = f.dataFormColumns.filter((k) => validKeys.indexOf(k) >= 0);
           else { f.dataFormSync = false; f.dataFormColumns = []; }
         });
+        renderTplDataFormSelect(tpl);
         renderFormDesigner(tpl);
         renderIncompleteBadge(tpl);
         syncOrgConfigNow();
         showToast(target ? ('审批通过后，表单数据将写入数据表单「' + target.name + '」') : '已关闭审批通过后写入数据表单');
+      });
+    }
+    if (oaTplDataFormFill) {
+      oaTplDataFormFill.addEventListener('change', (event) => {
+        const box = event.target && event.target.closest ? event.target.closest('[data-df-fill]') : null;
+        if (!box) return;
+        const tpl = activeTpl();
+        if (!tpl) return;
+        const key = box.dataset.dfFill;
+        tpl.dataFormFill = normalizeDataFormFill(tpl.dataFormFill);
+        if (['name', 'dept', 'requestId'].indexOf(key) >= 0) tpl.dataFormFill[key] = !!box.checked;
+        const opt = DF_FILL_OPTIONS.find((o) => o.key === key);
+        const target = dataFormById(tpl.dataFormId);
+        const matched = target ? dfFillMatchColumn(target, key) : null;
+        if (box.checked && target && !matched) {
+          showToast('当前数据表单没有匹配的表头，勾选「' + (opt ? opt.label : key) + '」后不会写入；请先在数据表单中添加名称包含对应关键字的表头');
+        } else if (box.checked && matched) {
+          showToast('已开启自动填入' + (opt ? opt.label : key) + ' → 表头「' + matched.name + '」');
+        }
+        syncOrgConfigNow();
       });
     }
     /* 模板改名：输入时校验（非空、不重名）通过即实时更新列表并同步后端；失焦时非法输入回退 */
@@ -9721,6 +9803,7 @@
       OA_TEMPLATES.forEach((tpl) => {
         if (tpl && tpl.dataFormId === form.id) {
           tpl.dataFormId = '';
+          tpl.dataFormFill = normalizeDataFormFill({});
           flattenLeafFields(tpl.fields).forEach((f) => { if (f) { f.dataFormSync = false; f.dataFormColumns = []; } });
         }
       });

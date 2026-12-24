@@ -65,6 +65,7 @@ CREATE TABLE `oa_templates` (
   `flow_json` LONGTEXT NOT NULL,
   `initiators_json` LONGTEXT NULL COMMENT '可发起范围（人员/部门/角色，空=所有人）',
   `data_form_id` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '审批通过后写入的数据表单 ID',
+  `data_form_fill_json` VARCHAR(255) NOT NULL DEFAULT '' COMMENT '数据表单自动填入申请人基础信息开关 JSON（name/dept/requestId）',
   `updated_date` DATE NOT NULL,
   `sort_order` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

@@ -89,6 +89,14 @@ class Store
             // 忽略
         }
         try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM oa_templates LIKE 'data_form_fill_json'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE oa_templates ADD COLUMN data_form_fill_json VARCHAR(255) NOT NULL DEFAULT '' COMMENT '数据表单自动填入申请人基础信息公开 JSON（name/dept/requestId）' AFTER data_form_id");
+            }
+        } catch (Exception $e) {
+            // 忽略
+        }
+        try {
             $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'portal_account'")->fetch();
             if (!$col) {
                 $this->pdo->exec("ALTER TABLE members ADD COLUMN portal_account VARCHAR(128) NULL COMMENT 'Portal 认证账号' AFTER status, ADD KEY idx_members_portal (portal_account)");
@@ -285,6 +293,7 @@ class Store
                 'flow' => ams_jdecode($r['flow_json'], array()),
                 'initiators' => self::normalizeInitiators($rawInitiators),
                 'dataFormId' => isset($r['data_form_id']) ? (string) $r['data_form_id'] : '',
+                'dataFormFill' => self::normalizeDataFormFill(ams_jdecode(isset($r['data_form_fill_json']) ? $r['data_form_fill_json'] : '', array())),
             );
         }
         return $out;
@@ -372,6 +381,18 @@ class Store
         $clean = self::normalizeDataForms($forms);
         $this->setSetting('data_forms', $clean);
         return array('saved' => count($clean));
+    }
+
+    /** 数据表单自动填入申请人基础信息开关：姓名 / 组织 / 审批单号。 */
+    public static function normalizeDataFormFill($raw)
+    {
+        $out = array('name' => false, 'dept' => false, 'requestId' => false);
+        if (is_array($raw)) {
+            $out['name'] = !empty($raw['name']);
+            $out['dept'] = !empty($raw['dept']);
+            $out['requestId'] = !empty($raw['requestId']);
+        }
+        return $out;
     }
 
     /** 可发起范围规范化：人员/部门/角色列表；空数组表示所有人可见可发起。兼容 {persons,depts,roles} 对象格式。 */
@@ -1068,7 +1089,7 @@ class Store
         }
         $pdo->beginTransaction();
         try {
-            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, initiators_json, data_form_id, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), initiators_json = VALUES(initiators_json), data_form_id = VALUES(data_form_id), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), initiators_json = VALUES(initiators_json), data_form_id = VALUES(data_form_id), data_form_fill_json = VALUES(data_form_fill_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
             $verStmt = $pdo->prepare('INSERT INTO oa_template_versions (template_id, version, name, description, status, fields_json, flow_json, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), status = VALUES(status), published_at = NOW()');
             $keep = array();
             foreach ($templates as $i => $t) {
@@ -1092,10 +1113,12 @@ class Store
                 $flow = isset($t['flow']) && is_array($t['flow']) ? $t['flow'] : array();
                 $initiators = self::normalizeInitiators(isset($t['initiators']) ? $t['initiators'] : array());
                 $dataFormId = isset($t['dataFormId']) ? trim((string) $t['dataFormId']) : '';
+                $dataFormFill = self::normalizeDataFormFill(isset($t['dataFormFill']) ? $t['dataFormFill'] : array());
+                $dataFormFillJson = ams_jencode($dataFormFill);
                 $fieldsJson = ams_jencode($fields);
                 $flowJson = ams_jencode($flow);
                 $initiatorsJson = ams_jencode($initiators);
-                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $initiatorsJson, $dataFormId, $updated, (int) $i));
+                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $initiatorsJson, $dataFormId, $dataFormFillJson, $updated, (int) $i));
                 $keep[$id] = true;
                 $old = isset($existing[$id]) ? $existing[$id] : null;
                 $changed = !$old
@@ -1105,6 +1128,7 @@ class Store
                     || $old['flow_json'] !== $flowJson
                     || (isset($old['initiators_json']) ? (string) $old['initiators_json'] : '') !== $initiatorsJson
                     || (isset($old['data_form_id']) ? (string) $old['data_form_id'] : '') !== $dataFormId
+                    || (isset($old['data_form_fill_json']) ? (string) $old['data_form_fill_json'] : '') !== $dataFormFillJson
                     || $old['name'] !== $name
                     || $old['description'] !== $desc
                     || (isset($old['category']) ? (string) $old['category'] : '') !== $category;
@@ -2828,7 +2852,9 @@ class Store
     {
         $formId = isset($meta['formId']) ? trim((string) $meta['formId']) : '';
         $mapping = isset($meta['mapping']) && is_array($meta['mapping']) ? $meta['mapping'] : array();
-        if ($formId === '' || count($mapping) === 0) {
+        $autoFill = self::normalizeDataFormFill(isset($meta['autoFill']) ? $meta['autoFill'] : array());
+        $hasAutoFill = !empty($autoFill['name']) || !empty($autoFill['dept']) || !empty($autoFill['requestId']);
+        if ($formId === '' || (count($mapping) === 0 && !$hasAutoFill)) {
             return null;
         }
         $forms = $this->fetchDataForms();
@@ -2859,6 +2885,42 @@ class Store
                 $ck = (string) $ck;
                 if (isset($validCols[$ck])) {
                     $cells[$ck] = $val;
+                }
+            }
+        }
+        // 申请人基础信息自动填入：按表头名称匹配（姓名 / 组织 / 审批单号），字段手动映射的单元格优先
+        if ($hasAutoFill) {
+            $fillValues = array(
+                'name' => isset($formData['applicantName']) ? trim((string) $formData['applicantName']) : '',
+                'dept' => isset($formData['applicantDept']) ? trim((string) $formData['applicantDept']) : '',
+                'requestId' => trim((string) $requestId),
+            );
+            $fillKeywords = array(
+                'name' => array('姓名', '申请人'),
+                'dept' => array('组织', '部门'),
+                'requestId' => array('审批单号', '单号', '审批编号'),
+            );
+            foreach ($fillKeywords as $fillKey => $keywords) {
+                if (empty($autoFill[$fillKey]) || $fillValues[$fillKey] === '') {
+                    continue;
+                }
+                foreach ($form['columns'] as $col) {
+                    $ck = isset($col['key']) ? (string) $col['key'] : '';
+                    if ($ck === '' || isset($cells[$ck])) {
+                        continue;
+                    }
+                    $cname = isset($col['name']) ? (string) $col['name'] : '';
+                    $matched = false;
+                    foreach ($keywords as $kw) {
+                        $pos = function_exists('mb_strpos') ? mb_strpos($cname, $kw, 0, 'UTF-8') : strpos($cname, $kw);
+                        if ($pos !== false) {
+                            $matched = true;
+                            break;
+                        }
+                    }
+                    if ($matched) {
+                        $cells[$ck] = $fillValues[$fillKey];
+                    }
                 }
             }
         }
@@ -3134,7 +3196,7 @@ class Store
         $tplRow = null;
         $requestedTplId = isset($input['templateId']) ? trim((string) $input['templateId']) : '';
         if ($requestedTplId !== '') {
-            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id FROM oa_templates WHERE id = ? LIMIT 1');
+            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE id = ? LIMIT 1');
             $byId->execute(array($requestedTplId));
             $tpl = $byId->fetch();
             if ($tpl) {
@@ -3144,7 +3206,7 @@ class Store
             }
         }
         if ($tplRow === null) {
-            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
+            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
             foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
                 $tplStmt->execute(array($candidate));
                 $tpl = $tplStmt->fetch();
@@ -3259,10 +3321,10 @@ class Store
         }
         $ctx['assetIds'] = $assetIds;
         $ctx['assetStatuses'] = $assetStatusOptions;
-        // 数据表单元数据：审批最终通过后把字段配置映射的申请人数据写入模板指定的数据表单
+        // 数据表单元数据：审批最终通过后把字段配置映射的申请人数据写入模板指定的数据表单，并按开关自动填入申请人基础信息
         $dataFormMeta = null;
         $tplDataFormId = ($tplRow && isset($tplRow['data_form_id'])) ? trim((string) $tplRow['data_form_id']) : '';
-        if ($tplDataFormId !== '' && is_array($tplFields)) {
+        if ($tplDataFormId !== '') {
             $allDataForms = $this->fetchDataForms();
             $targetDataForm = null;
             foreach ($allDataForms as $df) {
@@ -3277,28 +3339,34 @@ class Store
                     $validDataCols[] = $col['key'];
                 }
                 $dfMapping = array();
-                foreach ($tplFields as $tf) {
-                    if (!is_array($tf) || empty($tf['dataFormSync'])) {
-                        continue;
-                    }
-                    $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
-                    if ($tfName === '') {
-                        continue;
-                    }
-                    $cfCols = isset($tf['dataFormColumns']) && is_array($tf['dataFormColumns']) ? $tf['dataFormColumns'] : array();
-                    $pickCols = array();
-                    foreach ($cfCols as $ck) {
-                        $ck = trim((string) $ck);
-                        if ($ck !== '' && in_array($ck, $validDataCols, true) && !in_array($ck, $pickCols, true)) {
-                            $pickCols[] = $ck;
+                if (is_array($tplFields)) {
+                    foreach ($tplFields as $tf) {
+                        if (!is_array($tf) || empty($tf['dataFormSync'])) {
+                            continue;
+                        }
+                        $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
+                        if ($tfName === '') {
+                            continue;
+                        }
+                        $cfCols = isset($tf['dataFormColumns']) && is_array($tf['dataFormColumns']) ? $tf['dataFormColumns'] : array();
+                        $pickCols = array();
+                        foreach ($cfCols as $ck) {
+                            $ck = trim((string) $ck);
+                            if ($ck !== '' && in_array($ck, $validDataCols, true) && !in_array($ck, $pickCols, true)) {
+                                $pickCols[] = $ck;
+                            }
+                        }
+                        if (count($pickCols) > 0) {
+                            $dfMapping[$tfName] = $pickCols;
                         }
                     }
-                    if (count($pickCols) > 0) {
-                        $dfMapping[$tfName] = $pickCols;
-                    }
                 }
-                if (count($dfMapping) > 0) {
-                    $dataFormMeta = array('formId' => $tplDataFormId, 'mapping' => $dfMapping);
+                $tplDataFormFill = ($tplRow && isset($tplRow['data_form_fill_json']))
+                    ? self::normalizeDataFormFill(ams_jdecode($tplRow['data_form_fill_json'], array()))
+                    : array('name' => false, 'dept' => false, 'requestId' => false);
+                $hasAutoFill = !empty($tplDataFormFill['name']) || !empty($tplDataFormFill['dept']) || !empty($tplDataFormFill['requestId']);
+                if (count($dfMapping) > 0 || $hasAutoFill) {
+                    $dataFormMeta = array('formId' => $tplDataFormId, 'mapping' => $dfMapping, 'autoFill' => $tplDataFormFill);
                 }
             }
         }
