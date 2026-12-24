@@ -3212,7 +3212,7 @@
       --fv-orange: light-dark(#ff8a00, #ff9d2e);
       --fv-orange-deep: light-dark(#f07800, #ff8a1f);
       --fv-slate: light-dark(#8fa3c8, #7e92b8);
-      --fv-line: light-dark(#c9ced8, rgba(245, 245, 245, 0.22));
+      --fv-line: light-dark(#aab5c6, rgba(245, 245, 245, 0.38));
     }
     .fr-flow-wrap { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 18px 16px; overflow: hidden; background: var(--fr-canvas-bg); }
     .fr-flow-wrap .flow-layout { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
@@ -3229,8 +3229,10 @@
     .fv-zoom-inner { width: 100%; min-width: 560px; min-height: 100%; display: flex; justify-content: center; padding: 26px 20px 96px; box-sizing: border-box; }
     .fv-chain { width: 100%; max-width: 860px; display: flex; flex-direction: column; align-items: center; }
     .fv-slot { position: relative; height: 40px; width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; box-sizing: border-box; flex: none; }
-    .fv-slot::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 6px; width: 1.5px; background: var(--fv-line); transform: translateX(-50%); }
-    .fv-slot::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; border-right: 1.5px solid var(--fv-line); border-bottom: 1.5px solid var(--fv-line); transform: translateX(-50%) rotate(45deg); }
+    .fv-slot::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 6px; width: 1.8px; background: var(--fv-line); transform: translateX(-50%); }
+    .fv-slot::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; border-right: 1.8px solid var(--fv-line); border-bottom: 1.8px solid var(--fv-line); transform: translateX(-50%) rotate(45deg); }
+    .fv-branch-chain .fv-slot:last-child { flex: 1 1 auto; height: auto; min-height: 34px; }
+    .fv-branch-chain .fv-slot:last-child::before { bottom: 0; }
     .fv-branch-chain .fv-slot:last-child::after { display: none; }
     .fv-card-terminal.is-start { cursor: pointer; transition: box-shadow .15s ease, border-color .15s ease, transform .12s ease; }
     .fv-card-terminal.is-start:hover { box-shadow: 0 6px 18px rgba(31, 35, 41, 0.14); transform: translateY(-1px); }
@@ -3285,12 +3287,18 @@
     .fv-card .fv-tools { position: absolute; top: -11px; right: 8px; z-index: 3; display: none; gap: 2px; padding: 2px; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper); box-shadow: 0 4px 12px rgba(20, 23, 32, 0.14); }
     .fv-card:hover .fv-tools, .fv-card.is-selected .fv-tools { display: inline-flex; }
     .fv-card .fv-tools .mini-icon-btn { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; }
-    .fv-cond-block { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 2px; cursor: pointer; }
+    .fv-cond-block { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 0; cursor: pointer; }
     .fv-cond-block.is-selected { border-radius: 14px; outline: 2px solid var(--fr-primary); outline-offset: 6px; }
-    .fv-add-cond-branch { display: inline-flex; align-items: center; justify-content: center; padding: 5px 14px; border: 1px dashed var(--fr-primary); border-radius: 999px; background: var(--surface); color: var(--fr-primary); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 23, 32, 0.06); transition: background-color .15s ease, color .15s ease, box-shadow .15s ease; }
-    .fv-add-cond-branch:hover { background: var(--fr-primary); color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--fr-primary) 26%, transparent); }
-    .fv-branches { display: flex; justify-content: center; align-items: flex-start; gap: 14px; width: 100%; }
-    .fv-branch-col { flex: 1 1 0; min-width: 150px; max-width: 230px; display: flex; flex-direction: column; align-items: center; }
+    .fv-add-cond-branch { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; padding: 5px 14px; border: 1px dashed var(--fr-primary); border-radius: 999px; background: var(--surface); color: var(--fr-primary); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 2px 8px rgba(20, 23, 32, 0.06); transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, border-color .15s ease; }
+    .fv-add-cond-branch:hover { background: var(--fr-primary); border-style: solid; color: #fff; box-shadow: 0 4px 12px color-mix(in srgb, var(--fr-primary) 26%, transparent); }
+    /* 条件分支：顶部横向总线 → 各分支向下箭头 → 分支内容 → 底部汇合总线 → 居中竖线连接下一节点 */
+    .fv-branches { position: relative; display: flex; justify-content: center; align-items: stretch; gap: 0; width: 100%; }
+    .fv-branches::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.8px; background: var(--fv-line); z-index: 0; }
+    .fv-branch-col { position: relative; flex: 1 1 0; min-width: 150px; max-width: 230px; display: flex; flex-direction: column; align-items: center; padding: 0 7px; box-sizing: border-box; }
+    .fv-branch-col::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.8px; background: var(--fv-line); }
+    .fv-branch-entry { position: relative; width: 100%; padding-top: 22px; box-sizing: border-box; flex: none; }
+    .fv-branch-entry::before { content: ''; position: absolute; left: 50%; top: 0; width: 1.8px; height: 21px; background: var(--fv-line); transform: translateX(-50%); }
+    .fv-branch-entry::after { content: ''; position: absolute; left: 50%; top: 13px; width: 8px; height: 8px; border-right: 1.8px solid var(--fv-line); border-bottom: 1.8px solid var(--fv-line); transform: translateX(-50%) rotate(45deg); }
     .fv-branch-head-card { width: 100%; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); box-shadow: 0 2px 8px rgba(31, 35, 41, 0.06); cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
     .fv-branch-head-card:hover { border-color: var(--fr-primary); }
     .fv-branch-head-card.is-selected { border-color: var(--fr-primary); box-shadow: 0 0 0 3px var(--fr-primary-tint); }
@@ -3298,9 +3306,11 @@
     .fv-branch-head-title { font-size: 12.5px; font-weight: 600; color: var(--fv-orange); line-height: 1.4; margin-bottom: 4px; }
     .fv-branch-head-card.is-default .fv-branch-head-title { color: var(--muted); }
     .fv-branch-head-sub { font-size: 11.5px; color: var(--soft); line-height: 1.5; overflow-wrap: anywhere; }
-    .fv-branch-chain { width: 100%; display: flex; flex-direction: column; align-items: center; }
+    .fv-branch-chain { width: 100%; flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; }
     .fv-branch-chain .fv-card { width: 100%; }
     .fv-branch-chain .fv-slot { height: 34px; }
+    .fv-cond-foot { position: relative; width: 100%; height: 34px; display: flex; align-items: center; justify-content: flex-end; flex: none; }
+    .fv-cond-foot::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1.8px; background: var(--fv-line); transform: translateX(-50%); }
     /* 缩放条（左下角浮动） */
     .fv-zoom-bar { position: absolute; left: 30px; bottom: 28px; z-index: 20; display: inline-flex; align-items: center; gap: 2px; height: 40px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px rgba(20, 23, 32, 0.14); }
     .fv-zoom-btn, .fv-zoom-pct { height: 32px; min-width: 32px; padding: 0 7px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color .15s ease, color .15s ease; }
@@ -3519,7 +3529,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.40</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.41</span>
       </div>
     </div>
   </header>
@@ -3920,6 +3930,11 @@
                 <button class="btn btn-sm" type="button" id="df-add-row">新增行</button>
                 <button class="btn btn-sm btn-danger" type="button" id="df-delete-form">删除表单</button>
               </div>
+            </div>
+            <div class="filter-bar" id="df-filter-bar" hidden>
+              <span class="filter-bar-label">已筛选</span>
+              <div class="filter-chips" id="df-filter-chips"></div>
+              <button class="btn btn-sm" type="button" id="df-clear-filters">清除全部筛选</button>
             </div>
             <div class="sheet-scroll" id="df-sheet-scroll" role="region" aria-label="数据表单表格（可横向滚动）" tabindex="0">
               <table class="sheet" id="df-sheet">
@@ -4403,6 +4418,27 @@
       <span class="spacer"></span>
       <button class="btn btn-sm" id="record-filter-cancel" type="button">取消</button>
       <button class="btn btn-sm btn-primary" id="record-filter-apply" type="button">确定</button>
+    </div>
+  </div>
+
+  <!-- 数据表单列筛选面板 -->
+  <div class="adm-filter-panel" id="df-filter-panel" role="dialog" aria-modal="false" aria-labelledby="df-filter-panel-title" hidden>
+    <div class="adm-filter-head">
+      <span class="adm-filter-title" id="df-filter-panel-title">筛选</span>
+      <button class="adm-filter-close" id="df-filter-close" type="button" aria-label="关闭筛选">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <label class="visually-hidden" for="df-filter-search">搜索当前筛选列的值</label>
+    <input class="adm-filter-search" id="df-filter-search" type="search" placeholder="搜索列值…" autocomplete="off">
+    <label class="adm-filter-all"><input type="checkbox" id="df-filter-all"> 全选</label>
+    <ul class="adm-filter-values" id="df-filter-values"></ul>
+    <p class="adm-filter-empty" id="df-filter-empty" hidden>没有匹配的值</p>
+    <div class="adm-filter-foot">
+      <button class="link-btn" id="df-filter-clear" type="button">清除此列筛选</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" id="df-filter-cancel" type="button">取消</button>
+      <button class="btn btn-sm btn-primary" id="df-filter-apply" type="button">确定</button>
     </div>
   </div>
 
@@ -7157,16 +7193,20 @@
           const sum = branchSummary(br);
           const subText = br.isDefault ? '如存在未满足其他分支条件的情况，则进入此分支' : ((sum && sum !== '未配置条件') ? sum : '所有表单可进入该分支');
           return '<div class="fv-branch-col">' +
-            '<div class="fv-branch-head-card' + (br.isDefault ? ' is-default' : '') + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' +
-              '<div class="fv-branch-head-title">' + escapeHtml(title) + '</div>' +
-              '<div class="fv-branch-head-sub">' + escapeHtml(subText) + '</div>' +
+            '<div class="fv-branch-entry">' +
+              '<div class="fv-branch-head-card' + (br.isDefault ? ' is-default' : '') + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' +
+                '<div class="fv-branch-head-title">' + escapeHtml(title) + '</div>' +
+                '<div class="fv-branch-head-sub">' + escapeHtml(subText) + '</div>' +
+              '</div>' +
             '</div>' +
             '<div class="fv-branch-chain">' + childHtml + '</div>' +
           '</div>';
         }).join('');
         return '<div class="fv-cond-block' + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' +
-          '<button class="fv-add-cond-branch" type="button" data-fv-add-cond-branch="' + path + ':' + i + '">+ 添加并行分支</button>' +
           '<div class="fv-branches">' + cols + '</div>' +
+          '<div class="fv-cond-foot">' +
+            '<button class="fv-add-cond-branch" type="button" data-fv-add-cond-branch="' + path + ':' + i + '">+ 添加并行分支</button>' +
+          '</div>' +
         '</div>';
       }
       const meta = NODE_META[node.type] || NODE_META.approval;
@@ -9446,7 +9486,7 @@
     let DATA_FORMS = normalizeDataFormList((__AMS_S && Array.isArray(__AMS_S.dataForms)) ? __AMS_S.dataForms : []);
     let dfLastServerJson = JSON.stringify(DATA_FORMS); // 最近一次已知的服务端数据快照，仅在服务端数据真正变化时才允许轮询覆盖本地
     let dfDirty = false; // 本地数据表单是否有尚未保存成功的改动（未保存完成前不允许轮询覆盖）
-    const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null };
+    const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null, filters: new Map() };
     let dfGuardUntil = 0;
     function dataFormsList() { return Array.isArray(DATA_FORMS) ? DATA_FORMS : []; }
     function dataFormById(id) { return dataFormsList().find((f) => f && f.id === id) || null; }
@@ -9477,16 +9517,26 @@
         DF_VIEW.query = '';
         DF_VIEW.selected.clear();
         DF_VIEW.editing = null;
+        DF_VIEW.filters.clear();
+        closeDfFilterPanel(false);
         const searchEl = document.getElementById('df-search');
         if (searchEl) searchEl.value = '';
       }
       const cur = activeDataForm();
       if (cur && DF_VIEW.sortKey && !cur.columns.some((c) => c.key === DF_VIEW.sortKey)) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
       if (cur) {
+        const colKeys = new Set(cur.columns.map((c) => c.key));
+        Array.from(DF_VIEW.filters.keys()).forEach((k) => {
+          if (!colKeys.has(k)) {
+            DF_VIEW.filters.delete(k);
+            if (dfFilterCtx && dfFilterCtx.colKey === k) closeDfFilterPanel(false);
+          }
+        });
         const rowIds = new Set(cur.rows.map((r) => r.id));
         Array.from(DF_VIEW.selected).forEach((rid) => { if (!rowIds.has(rid)) DF_VIEW.selected.delete(rid); });
       } else {
         DF_VIEW.selected.clear();
+        DF_VIEW.filters.clear();
       }
       return cur;
     };
@@ -9510,14 +9560,20 @@
       return name;
     };
     const dfNewRowId = () => 'row-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const dfRowCellValue = (row, key) => (row && row[key] !== undefined && row[key] !== null) ? String(row[key]) : '';
     const dfVisibleRows = (form) => {
       const q = String(DF_VIEW.query || '').trim().toLowerCase();
       let list = form.rows.slice();
-      if (q) list = list.filter((r) => form.columns.some((c) => String(r[c.key] || '').toLowerCase().indexOf(q) >= 0));
+      if (q) list = list.filter((r) => form.columns.some((c) => dfRowCellValue(r, c.key).toLowerCase().indexOf(q) >= 0));
+      if (DF_VIEW.filters && DF_VIEW.filters.size) {
+        DF_VIEW.filters.forEach((set, colKey) => {
+          if (set && set.size > 0) list = list.filter((r) => set.has(dfRowCellValue(r, colKey)));
+        });
+      }
       if (DF_VIEW.sortKey && DF_VIEW.sortDir) {
         const k = DF_VIEW.sortKey;
         const mul = DF_VIEW.sortDir === 'desc' ? -1 : 1;
-        list.sort((a, b) => String(a[k] || '').localeCompare(String(b[k] || ''), 'zh-CN', { numeric: true }) * mul);
+        list.sort((a, b) => dfRowCellValue(a, k).localeCompare(dfRowCellValue(b, k), 'zh-CN', { numeric: true }) * mul);
       }
       return list;
     };
@@ -9539,6 +9595,20 @@
     const dfSheetInfo = document.getElementById('df-sheet-info');
     const dfCaption = document.getElementById('df-sheet-caption');
     const sideMetaDataForms = document.getElementById('side-meta-dataforms');
+    const dfFilterBar = document.getElementById('df-filter-bar');
+    const dfFilterChips = document.getElementById('df-filter-chips');
+    const dfClearFiltersBtn = document.getElementById('df-clear-filters');
+    const dfFilterPanel = document.getElementById('df-filter-panel');
+    const dfFilterPanelTitle = document.getElementById('df-filter-panel-title');
+    const dfFilterSearch = document.getElementById('df-filter-search');
+    const dfFilterAll = document.getElementById('df-filter-all');
+    const dfFilterValues = document.getElementById('df-filter-values');
+    const dfFilterEmpty = document.getElementById('df-filter-empty');
+    const dfFilterClear = document.getElementById('df-filter-clear');
+    const dfFilterApply = document.getElementById('df-filter-apply');
+    const dfFilterCancel = document.getElementById('df-filter-cancel');
+    const dfFilterClose = document.getElementById('df-filter-close');
+    let dfFilterCtx = null;
 
     const renderDataFormTabs = () => {
       if (!dfTabsEl) return;
@@ -9571,6 +9641,9 @@
               '<button class="df-th-btn" type="button" data-df-col-rename="' + escapeHtml(c.key) + '" title="重命名列" aria-label="重命名列 ' + escapeHtml(c.name) + '">✎</button>' +
               '<button class="df-th-btn" type="button" data-df-col-del="' + escapeHtml(c.key) + '" title="删除列" aria-label="删除列 ' + escapeHtml(c.name) + '">✕</button>' +
             '</span>' +
+            '<button class="th-filter' + (DF_VIEW.filters.has(c.key) ? ' is-active' : '') + '" type="button" data-df-filter="' + escapeHtml(c.key) + '" title="筛选 / 查找列值" aria-label="筛选：' + escapeHtml(c.name) + '" aria-haspopup="dialog" aria-expanded="false">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>' +
+            '</button>' +
           '</div>' +
         '</th>';
       });
@@ -9606,6 +9679,133 @@
         selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visible.length;
       }
     };
+    const renderDfFilterBar = (form) => {
+      if (!dfFilterBar || !dfFilterChips) return;
+      if (!form || !DF_VIEW.filters || !DF_VIEW.filters.size) {
+        dfFilterBar.hidden = true;
+        dfFilterChips.innerHTML = '';
+        return;
+      }
+      const chips = [];
+      DF_VIEW.filters.forEach((set, colKey) => {
+        if (!set || !set.size) return;
+        const col = form.columns.find((c) => c.key === colKey);
+        const colName = col ? col.name : colKey;
+        const text = Array.from(set).map((v) => (v === '' ? '（空白）' : v)).join('、');
+        chips.push('<span class="filter-chip" title="' + escapeHtml(colName + '：' + text) + '"><strong>' + escapeHtml(colName) + '</strong>' +
+          '<span class="chip-val">' + escapeHtml(text) + '</span>' +
+          '<button class="filter-chip-x" type="button" data-df-filter-remove="' + escapeHtml(colKey) + '" aria-label="移除 ' + escapeHtml(colName) + ' 的筛选">✕</button></span>');
+      });
+      if (!chips.length) {
+        dfFilterBar.hidden = true;
+        dfFilterChips.innerHTML = '';
+        return;
+      }
+      dfFilterChips.innerHTML = chips.join('');
+      dfFilterBar.hidden = false;
+    };
+    const dfDistinctColumnValues = (form, colKey) => {
+      const counts = new Map();
+      form.rows.forEach((r) => {
+        const v = dfRowCellValue(r, colKey);
+        counts.set(v, (counts.get(v) || 0) + 1);
+      });
+      return Array.from(counts.entries())
+        .map(([value, count]) => ({ value: value, count: count }))
+        .sort((a, b) => {
+          if (a.value === '' && b.value !== '') return 1;
+          if (a.value !== '' && b.value === '') return -1;
+          return a.value.localeCompare(b.value, 'zh-CN', { numeric: true });
+        });
+    };
+    const dfFilterVisibleEntries = () => {
+      if (!dfFilterCtx) return [];
+      const q = dfFilterSearch ? dfFilterSearch.value.trim().toLowerCase() : '';
+      if (!q) return dfFilterCtx.entries;
+      return dfFilterCtx.entries.filter((entry) => {
+        const label = entry.value === '' ? '（空白）' : entry.value;
+        return label.toLowerCase().indexOf(q) >= 0;
+      });
+    };
+    const syncDfFilterAll = () => {
+      if (!dfFilterCtx || !dfFilterAll || !dfFilterApply) return;
+      const visible = dfFilterVisibleEntries();
+      const checked = visible.filter((entry) => dfFilterCtx.pending.has(entry.value)).length;
+      dfFilterAll.checked = visible.length > 0 && checked === visible.length;
+      dfFilterAll.indeterminate = checked > 0 && checked < visible.length;
+      dfFilterApply.disabled = dfFilterCtx.pending.size === 0;
+      if (dfFilterClear) dfFilterClear.disabled = !DF_VIEW.filters.has(dfFilterCtx.colKey);
+    };
+    const renderDfFilterValues = () => {
+      if (!dfFilterCtx || !dfFilterValues) return;
+      const visible = dfFilterVisibleEntries();
+      if (dfFilterEmpty) dfFilterEmpty.hidden = visible.length !== 0;
+      dfFilterValues.innerHTML = visible.map((entry) => {
+        const checked = dfFilterCtx.pending.has(entry.value) ? ' checked' : '';
+        const label = entry.value === '' ? '（空白）' : entry.value;
+        return '<li><label class="adm-filter-value">' +
+          '<input type="checkbox" value="' + escapeHtml(entry.value) + '"' + checked + '>' +
+          '<span class="value-text">' + escapeHtml(label) + '</span>' +
+          '<span class="value-count">' + entry.count + '</span>' +
+        '</label></li>';
+      }).join('');
+      syncDfFilterAll();
+    };
+    const positionDfFilterPanel = () => {
+      if (!dfFilterCtx || !dfFilterPanel) return;
+      const rect = dfFilterCtx.button.getBoundingClientRect();
+      const panelWidth = dfFilterPanel.offsetWidth;
+      const panelHeight = dfFilterPanel.offsetHeight;
+      const margin = 10;
+      let left = rect.left;
+      if (left + panelWidth > window.innerWidth - margin) left = window.innerWidth - panelWidth - margin;
+      if (left < margin) left = margin;
+      let top = rect.bottom + 6;
+      if (top + panelHeight > window.innerHeight - margin) top = rect.top - panelHeight - 6;
+      if (top < margin) top = margin;
+      dfFilterPanel.style.left = Math.round(left) + 'px';
+      dfFilterPanel.style.top = Math.round(top) + 'px';
+    };
+    function closeDfFilterPanel(restoreFocus) {
+      const btn = dfFilterCtx ? dfFilterCtx.button : null;
+      if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.classList.remove('is-open');
+      }
+      if (dfFilterPanel) {
+        dfFilterPanel.hidden = true;
+        dfFilterPanel.style.visibility = '';
+      }
+      dfFilterCtx = null;
+      if (restoreFocus && btn && document.contains(btn)) btn.focus({ preventScroll: true });
+    }
+    function openDfFilterPanel(button, colKey) {
+      const form = activeDataForm();
+      if (!form || !dfFilterPanel) return;
+      if (dfFilterCtx && dfFilterCtx.button === button) {
+        closeDfFilterPanel(true);
+        return;
+      }
+      if (dfFilterCtx) closeDfFilterPanel(false);
+      if (!form.columns.some((c) => c.key === colKey)) return;
+      const entries = dfDistinctColumnValues(form, colKey);
+      const col = form.columns.find((c) => c.key === colKey);
+      const active = DF_VIEW.filters.get(colKey) || null;
+      const pending = active
+        ? new Set(Array.from(active).filter((value) => entries.some((e) => e.value === value)))
+        : new Set(entries.map((e) => e.value));
+      dfFilterCtx = { formId: form.id, colKey: colKey, button: button, entries: entries, pending: pending, hasActive: !!active };
+      if (dfFilterPanelTitle) dfFilterPanelTitle.textContent = '筛选 · ' + (col ? col.name : colKey);
+      if (dfFilterSearch) dfFilterSearch.value = '';
+      button.setAttribute('aria-expanded', 'true');
+      button.classList.add('is-open');
+      dfFilterPanel.hidden = false;
+      dfFilterPanel.style.visibility = 'hidden';
+      renderDfFilterValues();
+      positionDfFilterPanel();
+      dfFilterPanel.style.visibility = 'visible';
+      if (dfFilterSearch) dfFilterSearch.focus({ preventScroll: true });
+    }
     const renderDataFormsPanel = () => {
       if (DF_VIEW.editing) {
         const liveTd = dfSheetBody ? dfSheetBody.querySelector('td[data-df-row="' + DF_VIEW.editing.rowId + '"][data-df-cell="' + DF_VIEW.editing.colKey + '"]') : null;
@@ -9613,6 +9813,7 @@
         else DF_VIEW.editing = null;
       }
       const form = dfNormalize();
+      if (dfFilterCtx && (!form || dfFilterCtx.formId !== form.id || !form.columns.some((c) => c.key === dfFilterCtx.colKey))) closeDfFilterPanel(false);
       renderDataFormTabs();
       if (!dfSheet) return;
       const canEdit = !!form;
@@ -9624,26 +9825,32 @@
         if (dfSheetInfo) dfSheetInfo.textContent = '共 0 条 · 显示 0 列';
         if (dfNameBox) dfNameBox.textContent = '—';
         if (dfCaption) dfCaption.textContent = '暂无数据表单';
+        renderDfFilterBar(null);
+        if (dfClearFiltersBtn) dfClearFiltersBtn.disabled = true;
         updateDataFormSelectionUi();
         return;
       }
       const rows = dfVisibleRows(form);
+      const queryText = String(DF_VIEW.query || '').trim();
+      const filtersActive = DF_VIEW.filters.size > 0;
+      const hasActiveFilter = !!queryText || filtersActive;
       dfColgroup.innerHTML = '';
       dfSheetHead.innerHTML = dfHeaderHtml(form);
+      renderDfFilterBar(form);
+      if (dfClearFiltersBtn) dfClearFiltersBtn.disabled = !hasActiveFilter;
       const colCount = form.columns.length + 2;
-      const queryText = String(DF_VIEW.query || '').trim();
       if (!form.columns.length) {
         dfSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + Math.max(colCount, 2) + '"><strong>该表单暂无表头列</strong>点击表头右侧「＋」或工具栏「添加列」新增表头列。</td></tr>';
       } else {
         dfSheetBody.innerHTML = rows.length
           ? rows.map((row, i) => dfRowHtml(form, row, i)).join('') +
             '<tr class="add-row-row"><td class="add-row-cell" colspan="' + colCount + '"><button class="add-row-btn" type="button" id="df-add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>'
-          : '<tr class="sheet-empty-row"><td colspan="' + colCount + '"><strong>' + (queryText ? '没有匹配的记录' : '暂无数据') + '</strong>' + (queryText ? '请调整搜索关键词' : '点击下方「＋ 新增行」添加一行，审批通过后也会按字段映射自动写入') + '</td></tr>' +
+          : '<tr class="sheet-empty-row"><td colspan="' + colCount + '"><strong>' + (hasActiveFilter ? '没有匹配的记录' : '暂无数据') + '</strong>' + (hasActiveFilter ? '请调整搜索关键词或表头筛选条件，或点击「清除全部筛选」' : '点击下方「＋ 新增行」添加一行，审批通过后也会按字段映射自动写入') + '</td></tr>' +
             '<tr class="add-row-row"><td class="add-row-cell" colspan="' + colCount + '"><button class="add-row-btn" type="button" id="df-add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
       }
       if (dfSheetInfo) {
         const total = form.rows.length;
-        dfSheetInfo.textContent = (queryText ? ('筛选 ' + rows.length + ' / 共 ' + total + ' 条') : ('共 ' + total + ' 条')) + ' · 显示 ' + form.columns.length + ' 列';
+        dfSheetInfo.textContent = (hasActiveFilter ? ('筛选 ' + rows.length + ' / 共 ' + total + ' 条') : ('共 ' + total + ' 条')) + ' · 显示 ' + form.columns.length + ' 列';
       }
       if (dfNameBox && !DF_VIEW.editing) dfNameBox.textContent = form.columns.length ? (dfColLetter(0) + '1') : '—';
       if (dfCaption) dfCaption.textContent = '数据表单「' + form.name + '」，共 ' + form.rows.length + ' 行 ' + form.columns.length + ' 列；点击单元格可直接编辑';
@@ -9750,6 +9957,8 @@
       DF_VIEW.sortDir = '';
       DF_VIEW.selected.clear();
       DF_VIEW.editing = null;
+      DF_VIEW.filters.clear();
+      closeDfFilterPanel(false);
       if (dfSearchEl) dfSearchEl.value = '';
       renderDataFormsPanel();
       refreshDataFormBindingUi();
@@ -9799,6 +10008,8 @@
       DF_VIEW.sortKey = '';
       DF_VIEW.sortDir = '';
       DF_VIEW.editing = null;
+      DF_VIEW.filters.clear();
+      closeDfFilterPanel(false);
       if (dfSearchEl) dfSearchEl.value = '';
       OA_TEMPLATES.forEach((tpl) => {
         if (tpl && tpl.dataFormId === form.id) {
@@ -9835,6 +10046,8 @@
       form.rows.forEach((r) => { delete r[colKey]; });
       form.updatedAt = dfNowText();
       if (DF_VIEW.sortKey === colKey) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+      DF_VIEW.filters.delete(colKey);
+      if (dfFilterCtx && dfFilterCtx.colKey === colKey) closeDfFilterPanel(false);
       if (DF_VIEW.editing && DF_VIEW.editing.colKey === colKey) DF_VIEW.editing = null;
       renderDataFormsPanel();
       refreshDataFormBindingUi(form.id);
@@ -9896,6 +10109,7 @@
         if (dfSearchEl) dfSearchEl.value = '';
       }
       if (DF_VIEW.sortKey) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+      if (DF_VIEW.filters.size) { DF_VIEW.filters.clear(); closeDfFilterPanel(false); }
       renderDataFormsPanel();
       commitDataFormsChange();
       const tr = dfSheetBody ? dfSheetBody.querySelector('tr[data-df-row-tr="' + row.id + '"]') : null;
@@ -9945,6 +10159,8 @@
         DF_VIEW.sortDir = '';
         DF_VIEW.selected.clear();
         DF_VIEW.editing = null;
+        DF_VIEW.filters.clear();
+        closeDfFilterPanel(false);
         if (dfSearchEl) dfSearchEl.value = '';
         renderDataFormsPanel();
         if (dfSheetScroll) dfSheetScroll.scrollTop = 0;
@@ -9970,6 +10186,13 @@
       dfSheet.addEventListener('click', (event) => {
         const t = event.target;
         if (!t || !t.closest) return;
+        const filterBtn = t.closest('[data-df-filter]');
+        if (filterBtn) {
+          event.preventDefault();
+          event.stopPropagation();
+          openDfFilterPanel(filterBtn, filterBtn.dataset.dfFilter);
+          return;
+        }
         const sortBtn = t.closest('[data-df-sort]');
         if (sortBtn) {
           const key = sortBtn.dataset.dfSort;
@@ -10036,6 +10259,94 @@
         const td = t.closest('td[data-df-cell]');
         if (!td || !DF_VIEW.editing) return;
         if (td.dataset.dfRow === DF_VIEW.editing.rowId && td.dataset.dfCell === DF_VIEW.editing.colKey) finishDfEdit(td, false);
+      });
+    }
+    if (dfFilterSearch) {
+      dfFilterSearch.addEventListener('input', () => {
+        if (!dfFilterCtx) return;
+        if (!dfFilterCtx.hasActive) dfFilterCtx.pending = new Set(dfFilterVisibleEntries().map((entry) => entry.value));
+        renderDfFilterValues();
+      });
+    }
+    if (dfFilterValues) {
+      dfFilterValues.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!dfFilterCtx || !input || input.type !== 'checkbox') return;
+        if (input.checked) dfFilterCtx.pending.add(input.value);
+        else dfFilterCtx.pending.delete(input.value);
+        syncDfFilterAll();
+      });
+    }
+    if (dfFilterAll) {
+      dfFilterAll.addEventListener('change', () => {
+        if (!dfFilterCtx) return;
+        const visible = dfFilterVisibleEntries();
+        const allChecked = visible.length > 0 && visible.every((entry) => dfFilterCtx.pending.has(entry.value));
+        visible.forEach((entry) => {
+          if (allChecked) dfFilterCtx.pending.delete(entry.value);
+          else dfFilterCtx.pending.add(entry.value);
+        });
+        renderDfFilterValues();
+      });
+    }
+    if (dfFilterApply) {
+      dfFilterApply.addEventListener('click', () => {
+        if (!dfFilterCtx || dfFilterCtx.pending.size === 0) return;
+        const { colKey, entries, pending } = dfFilterCtx;
+        if (pending.size >= entries.length) DF_VIEW.filters.delete(colKey);
+        else DF_VIEW.filters.set(colKey, new Set(pending));
+        closeDfFilterPanel(false);
+        renderDataFormsPanel();
+        const newBtn = dfSheetHead ? dfSheetHead.querySelector('[data-df-filter="' + colKey + '"]') : null;
+        if (newBtn) newBtn.focus({ preventScroll: true });
+      });
+    }
+    if (dfFilterClear) {
+      dfFilterClear.addEventListener('click', () => {
+        if (!dfFilterCtx) return;
+        const colKey = dfFilterCtx.colKey;
+        DF_VIEW.filters.delete(colKey);
+        closeDfFilterPanel(false);
+        renderDataFormsPanel();
+        const newBtn = dfSheetHead ? dfSheetHead.querySelector('[data-df-filter="' + colKey + '"]') : null;
+        if (newBtn) newBtn.focus({ preventScroll: true });
+      });
+    }
+    if (dfFilterCancel) dfFilterCancel.addEventListener('click', () => closeDfFilterPanel(true));
+    if (dfFilterClose) dfFilterClose.addEventListener('click', () => closeDfFilterPanel(true));
+    document.addEventListener('pointerdown', (event) => {
+      if (!dfFilterCtx) return;
+      if ((dfFilterPanel && dfFilterPanel.contains(event.target)) || dfFilterCtx.button.contains(event.target)) return;
+      closeDfFilterPanel(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && dfFilterCtx) {
+        event.preventDefault();
+        closeDfFilterPanel(true);
+      }
+    });
+    window.addEventListener('resize', () => { if (dfFilterCtx) closeDfFilterPanel(false); });
+    document.addEventListener('scroll', (event) => {
+      if (dfFilterCtx && dfFilterPanel && !dfFilterPanel.contains(event.target)) closeDfFilterPanel(false);
+    }, true);
+    if (dfFilterBar) {
+      dfFilterBar.addEventListener('click', (event) => {
+        const btn = event.target && event.target.closest ? event.target.closest('[data-df-filter-remove]') : null;
+        if (!btn) return;
+        const colKey = btn.dataset.dfFilterRemove;
+        DF_VIEW.filters.delete(colKey);
+        if (dfFilterCtx && dfFilterCtx.colKey === colKey) closeDfFilterPanel(false);
+        renderDataFormsPanel();
+      });
+    }
+    if (dfClearFiltersBtn) {
+      dfClearFiltersBtn.addEventListener('click', () => {
+        if (!DF_VIEW.filters.size && !String(DF_VIEW.query || '').trim()) return;
+        DF_VIEW.filters.clear();
+        DF_VIEW.query = '';
+        if (dfSearchEl) dfSearchEl.value = '';
+        closeDfFilterPanel(false);
+        renderDataFormsPanel();
       });
     }
 
