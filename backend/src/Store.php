@@ -81,6 +81,14 @@ class Store
             // 忽略
         }
         try {
+            $col = $this->pdo->query("SHOW COLUMNS FROM oa_templates LIKE 'data_form_id'")->fetch();
+            if (!$col) {
+                $this->pdo->exec("ALTER TABLE oa_templates ADD COLUMN data_form_id VARCHAR(64) NOT NULL DEFAULT '' COMMENT '审批通过后写入的数据表单 ID' AFTER initiators_json");
+            }
+        } catch (Exception $e) {
+            // 忽略
+        }
+        try {
             $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'portal_account'")->fetch();
             if (!$col) {
                 $this->pdo->exec("ALTER TABLE members ADD COLUMN portal_account VARCHAR(128) NULL COMMENT 'Portal 认证账号' AFTER status, ADD KEY idx_members_portal (portal_account)");
@@ -227,6 +235,7 @@ class Store
             'assets' => $this->fetchAssets(),
             'permissions' => $this->fetchPermissionRecords(),
             'assetLoans' => $this->fetchAssetLoanRecords(),
+            'dataForms' => $this->fetchDataForms(),
             'config' => $this->fetchConfig(),
             'session' => $session,
             'authRequired' => (bool) $authRequired,
@@ -275,9 +284,94 @@ class Store
                 'fields' => ams_jdecode($r['fields_json'], array()),
                 'flow' => ams_jdecode($r['flow_json'], array()),
                 'initiators' => self::normalizeInitiators($rawInitiators),
+                'dataFormId' => isset($r['data_form_id']) ? (string) $r['data_form_id'] : '',
             );
         }
         return $out;
+    }
+
+    /** 数据表单列表：存储在 app_settings.data_forms，包含多个可自定义表头的数据表格。 */
+    public function fetchDataForms()
+    {
+        return self::normalizeDataForms($this->getSetting('data_forms'));
+    }
+
+    public static function normalizeDataForms($raw)
+    {
+        $out = array();
+        if (!is_array($raw)) {
+            return $out;
+        }
+        $seenForms = array();
+        foreach ($raw as $form) {
+            if (!is_array($form)) {
+                continue;
+            }
+            $id = isset($form['id']) ? trim((string) $form['id']) : '';
+            if ($id === '' || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $id) || isset($seenForms[$id])) {
+                continue;
+            }
+            $seenForms[$id] = true;
+            $name = isset($form['name']) ? trim((string) $form['name']) : '';
+            if ($name === '') {
+                $name = '未命名表单';
+            }
+            $cols = array();
+            $seenCol = array();
+            if (isset($form['columns']) && is_array($form['columns'])) {
+                foreach ($form['columns'] as $c) {
+                    if (!is_array($c)) {
+                        continue;
+                    }
+                    $ck = isset($c['key']) ? trim((string) $c['key']) : '';
+                    if ($ck === '' || !preg_match('/^[A-Za-z0-9_\-]{1,32}$/', $ck) || isset($seenCol[$ck])) {
+                        continue;
+                    }
+                    $seenCol[$ck] = true;
+                    $cn = isset($c['name']) ? trim((string) $c['name']) : '';
+                    if ($cn === '') {
+                        $cn = '列 ' . (count($cols) + 1);
+                    }
+                    $cols[] = array('key' => $ck, 'name' => $cn, 'type' => 'text');
+                }
+            }
+            $rows = array();
+            if (isset($form['rows']) && is_array($form['rows'])) {
+                foreach ($form['rows'] as $r) {
+                    if (!is_array($r)) {
+                        continue;
+                    }
+                    $rid = isset($r['id']) ? trim((string) $r['id']) : '';
+                    if ($rid === '' || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $rid)) {
+                        $rid = 'row-' . count($rows) . '-' . substr(md5(serialize($r)), 0, 6);
+                    }
+                    $rowOut = array('id' => $rid);
+                    foreach ($cols as $c) {
+                        $v = isset($r[$c['key']]) && is_scalar($r[$c['key']]) ? (string) $r[$c['key']] : '';
+                        $rowOut[$c['key']] = $v;
+                    }
+                    $rows[] = $rowOut;
+                }
+            }
+            $out[] = array(
+                'id' => $id,
+                'name' => $name,
+                'columns' => $cols,
+                'rows' => $rows,
+                'updatedAt' => isset($form['updatedAt']) ? (string) $form['updatedAt'] : '',
+            );
+        }
+        return $out;
+    }
+
+    public function saveDataForms($forms)
+    {
+        if (!is_array($forms)) {
+            throw new ApiError('dataForms 必须是数组');
+        }
+        $clean = self::normalizeDataForms($forms);
+        $this->setSetting('data_forms', $clean);
+        return array('saved' => count($clean));
     }
 
     /** 可发起范围规范化：人员/部门/角色列表；空数组表示所有人可见可发起。兼容 {persons,depts,roles} 对象格式。 */
@@ -974,7 +1068,7 @@ class Store
         }
         $pdo->beginTransaction();
         try {
-            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, initiators_json, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), initiators_json = VALUES(initiators_json), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO oa_templates (id, name, description, category, version, status, fields_json, flow_json, initiators_json, data_form_id, updated_date, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), category = VALUES(category), version = VALUES(version), status = VALUES(status), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), initiators_json = VALUES(initiators_json), data_form_id = VALUES(data_form_id), updated_date = VALUES(updated_date), sort_order = VALUES(sort_order)');
             $verStmt = $pdo->prepare('INSERT INTO oa_template_versions (template_id, version, name, description, status, fields_json, flow_json, published_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE name = VALUES(name), description = VALUES(description), fields_json = VALUES(fields_json), flow_json = VALUES(flow_json), status = VALUES(status), published_at = NOW()');
             $keep = array();
             foreach ($templates as $i => $t) {
@@ -997,10 +1091,11 @@ class Store
                 $fields = isset($t['fields']) && is_array($t['fields']) ? $t['fields'] : array();
                 $flow = isset($t['flow']) && is_array($t['flow']) ? $t['flow'] : array();
                 $initiators = self::normalizeInitiators(isset($t['initiators']) ? $t['initiators'] : array());
+                $dataFormId = isset($t['dataFormId']) ? trim((string) $t['dataFormId']) : '';
                 $fieldsJson = ams_jencode($fields);
                 $flowJson = ams_jencode($flow);
                 $initiatorsJson = ams_jencode($initiators);
-                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $initiatorsJson, $updated, (int) $i));
+                $upsert->execute(array($id, $name, $desc, $category, $version, $status, $fieldsJson, $flowJson, $initiatorsJson, $dataFormId, $updated, (int) $i));
                 $keep[$id] = true;
                 $old = isset($existing[$id]) ? $existing[$id] : null;
                 $changed = !$old
@@ -1009,6 +1104,7 @@ class Store
                     || $old['fields_json'] !== $fieldsJson
                     || $old['flow_json'] !== $flowJson
                     || (isset($old['initiators_json']) ? (string) $old['initiators_json'] : '') !== $initiatorsJson
+                    || (isset($old['data_form_id']) ? (string) $old['data_form_id'] : '') !== $dataFormId
                     || $old['name'] !== $name
                     || $old['description'] !== $desc
                     || (isset($old['category']) ? (string) $old['category'] : '') !== $category;
@@ -2624,6 +2720,8 @@ class Store
         }
         $createdPermission = null;
         $createdAssetLoan = null;
+        $createdDataFormRow = null;
+        $dataFormMeta = (isset($formData['_data_form']) && is_array($formData['_data_form'])) ? $formData['_data_form'] : null;
         $pdo->beginTransaction();
         try {
             $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, form_data_json = ?, ticket_json = ? WHERE id = ?')
@@ -2703,6 +2801,9 @@ class Store
                     );
                 }
             }
+            if ($permissionJustCompleted && $status === 'processed' && $result === '已同意' && is_array($dataFormMeta)) {
+                $createdDataFormRow = $this->appendDataFormRowFromRequest($dataFormMeta, $formData, $id);
+            }
             $pdo->commit();
         } catch (Exception $e) {
             $pdo->rollBack();
@@ -2716,7 +2817,61 @@ class Store
         if ($createdAssetLoan !== null) {
             $decideResult['assetLoanRecord'] = $createdAssetLoan;
         }
+        if ($createdDataFormRow !== null) {
+            $decideResult['dataFormRow'] = $createdDataFormRow;
+        }
         return $decideResult;
+    }
+
+    /** 审批最终通过后：按模板字段映射把申请人填写的数据追加为数据表单的一行。 */
+    private function appendDataFormRowFromRequest($meta, $formData, $requestId)
+    {
+        $formId = isset($meta['formId']) ? trim((string) $meta['formId']) : '';
+        $mapping = isset($meta['mapping']) && is_array($meta['mapping']) ? $meta['mapping'] : array();
+        if ($formId === '' || count($mapping) === 0) {
+            return null;
+        }
+        $forms = $this->fetchDataForms();
+        $idx = -1;
+        foreach ($forms as $i => $df) {
+            if (isset($df['id']) && $df['id'] === $formId) {
+                $idx = $i;
+                break;
+            }
+        }
+        if ($idx < 0) {
+            return null;
+        }
+        $form = $forms[$idx];
+        $validCols = array();
+        foreach ($form['columns'] as $col) {
+            $validCols[$col['key']] = true;
+        }
+        $fields = isset($formData['fields']) && is_array($formData['fields']) ? $formData['fields'] : array();
+        $cells = array();
+        foreach ($mapping as $fieldName => $colKeys) {
+            $fname = (string) $fieldName;
+            $val = isset($fields[$fname]) && is_scalar($fields[$fname]) ? trim((string) $fields[$fname]) : '';
+            if ($val === '') {
+                continue;
+            }
+            foreach ((array) $colKeys as $ck) {
+                $ck = (string) $ck;
+                if (isset($validCols[$ck])) {
+                    $cells[$ck] = $val;
+                }
+            }
+        }
+        if (count($cells) === 0) {
+            return null;
+        }
+        $rowId = 'row-' . date('YmdHis') . '-' . substr(md5($requestId . '|' . microtime(true)), 0, 6);
+        $newRow = array_merge(array('id' => $rowId), $cells);
+        $form['rows'][] = $newRow;
+        $form['updatedAt'] = date('Y-m-d H:i');
+        $forms[$idx] = $form;
+        $this->setSetting('data_forms', $forms);
+        return array('formId' => $formId, 'rowId' => $rowId, 'row' => $newRow, 'requestId' => $requestId);
     }
 
     /* ==================== 抄送接收人：仅发表审批意见 / 标记已读 ==================== */
@@ -2979,7 +3134,7 @@ class Store
         $tplRow = null;
         $requestedTplId = isset($input['templateId']) ? trim((string) $input['templateId']) : '';
         if ($requestedTplId !== '') {
-            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json FROM oa_templates WHERE id = ? LIMIT 1');
+            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id FROM oa_templates WHERE id = ? LIMIT 1');
             $byId->execute(array($requestedTplId));
             $tpl = $byId->fetch();
             if ($tpl) {
@@ -2989,7 +3144,7 @@ class Store
             }
         }
         if ($tplRow === null) {
-            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
+            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
             foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
                 $tplStmt->execute(array($candidate));
                 $tpl = $tplStmt->fetch();
@@ -3104,6 +3259,49 @@ class Store
         }
         $ctx['assetIds'] = $assetIds;
         $ctx['assetStatuses'] = $assetStatusOptions;
+        // 数据表单元数据：审批最终通过后把字段配置映射的申请人数据写入模板指定的数据表单
+        $dataFormMeta = null;
+        $tplDataFormId = ($tplRow && isset($tplRow['data_form_id'])) ? trim((string) $tplRow['data_form_id']) : '';
+        if ($tplDataFormId !== '' && is_array($tplFields)) {
+            $allDataForms = $this->fetchDataForms();
+            $targetDataForm = null;
+            foreach ($allDataForms as $df) {
+                if (isset($df['id']) && $df['id'] === $tplDataFormId) {
+                    $targetDataForm = $df;
+                    break;
+                }
+            }
+            if ($targetDataForm !== null) {
+                $validDataCols = array();
+                foreach ($targetDataForm['columns'] as $col) {
+                    $validDataCols[] = $col['key'];
+                }
+                $dfMapping = array();
+                foreach ($tplFields as $tf) {
+                    if (!is_array($tf) || empty($tf['dataFormSync'])) {
+                        continue;
+                    }
+                    $tfName = isset($tf['name']) ? trim((string) $tf['name']) : '';
+                    if ($tfName === '') {
+                        continue;
+                    }
+                    $cfCols = isset($tf['dataFormColumns']) && is_array($tf['dataFormColumns']) ? $tf['dataFormColumns'] : array();
+                    $pickCols = array();
+                    foreach ($cfCols as $ck) {
+                        $ck = trim((string) $ck);
+                        if ($ck !== '' && in_array($ck, $validDataCols, true) && !in_array($ck, $pickCols, true)) {
+                            $pickCols[] = $ck;
+                        }
+                    }
+                    if (count($pickCols) > 0) {
+                        $dfMapping[$tfName] = $pickCols;
+                    }
+                }
+                if (count($dfMapping) > 0) {
+                    $dataFormMeta = array('formId' => $tplDataFormId, 'mapping' => $dfMapping);
+                }
+            }
+        }
         // 截止时间记录元数据：审批最终通过后按字段配置自动写入权限管理或资产借用
         $permissionMeta = null;
         $assetLoanMeta = null;
@@ -3260,6 +3458,9 @@ class Store
             }
             if (is_array($assetLoanMeta)) {
                 $formData['_asset_loan'] = $assetLoanMeta;
+            }
+            if (is_array($dataFormMeta)) {
+                $formData['_data_form'] = $dataFormMeta;
             }
             if ($runtime !== null) {
                 // 按模板节点图生成流程步骤、当前节点与票单展示

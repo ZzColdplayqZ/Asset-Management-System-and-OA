@@ -270,6 +270,12 @@ try {
             ams_json_out(array('ok' => true) + $store->saveConfig(isset($body['config']) ? $body['config'] : array()));
             break;
 
+        case 'data_forms.save':
+            ams_require_login($store);
+            $body = ams_read_json_body();
+            ams_json_out(array('ok' => true) + $store->saveDataForms(isset($body['dataForms']) ? $body['dataForms'] : array()));
+            break;
+
         case 'requests.create':
             $createMember = ams_require_login($store);
             $body = ams_read_json_body();
@@ -283,6 +289,7 @@ try {
                 'approvals' => $store->fetchRequests(true, $pollMember),
                 'permissions' => $store->fetchPermissionRecords(),
                 'assetLoans' => $store->fetchAssetLoanRecords(),
+                'dataForms' => $store->fetchDataForms(),
                 'serverTime' => date('Y-m-d H:i:s'),
             ));
             break;

@@ -2067,16 +2067,33 @@
     /* 表格在卡片内部滚动（表头粘性保持可见） */
     .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     #panel-approvals .card { flex: 1 1 auto; }
-    #panel-assetLoan .card, #panel-permission .card, #panel-logs .card { flex: 1 1 auto; }
-    .table-asset-loan-sheet { min-width: 760px; }
-    .table-permission-sheet { min-width: 760px; }
+    #panel-dataForms .card, #panel-logs .card { flex: 1 1 auto; }
     .table-approval-logs { min-width: 1180px; }
+    /* 数据表单：多表单切换标签 + 与资产管理台账一致的表格 */
+    .df-tabs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; flex: none; }
+    .df-tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
+    .df-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+    .df-tab:hover { color: var(--ink); border-color: var(--rule-solid); }
+    .df-tab[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 500; }
+    .df-tab-count { font-size: 11px; opacity: .72; }
+    .df-empty-hint { padding: 26px 12px; text-align: center; color: var(--soft); font-size: 13px; border: 1px dashed var(--rule-solid); border-radius: 10px; background: var(--surface); }
+    .sheet td[data-df-cell] { cursor: cell; }
+    .sheet td[data-df-cell]:hover { box-shadow: inset 0 0 0 1px var(--rule-solid); }
+    .sheet td[data-df-cell].is-editing { overflow: visible; white-space: normal; }
+    .df-th-actions { display: inline-flex; align-items: center; gap: 1px; margin-left: 1px; }
+    .df-th-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--soft); font-size: 11px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .df-th-btn:hover, .df-th-btn:focus-visible { background: var(--surface-2); color: var(--ink); }
+    .sheet th.is-editing-df-name { background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+    .df-sync-note { margin: 8px 0 0; }
+    .df-col-picks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .df-col-pick { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); font-size: 12px; color: var(--ink); cursor: pointer; }
+    .df-col-pick input { width: 14px; height: 14px; accent-color: var(--fr-primary); margin: 0; cursor: pointer; }
+    .df-col-pick:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+    .tpl-dataform-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tpl-dataform-row select { height: 34px; min-width: 190px; max-width: 100%; font-size: 12.5px; }
+    .tpl-dataform-row .field-opt-note { margin-left: 0; }
     .rec-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
     .rec-search { width: min(240px, 46vw); height: 34px; font-size: 12.5px; }
-    .field-deadline-store { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 11.5px; color: var(--soft); }
-    .field-deadline-store label { font-size: 11.5px; color: var(--muted); font-weight: 500; }
-    .field-deadline-store select { height: 32px; min-width: 112px; font-size: 12px; }
-    .field-deadline-store .field-opt-note { margin-left: 0; }
     .sheet .th-label { padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
     .table-approval-logs td.log-history-td { white-space: normal; min-width: 280px; max-width: 460px; line-height: 1.55; color: var(--muted); }
     .table-approval-logs td.log-history-td .log-line { display: block; }
@@ -3159,8 +3176,6 @@
     .fr-inspector .upload-zone svg { width: 18px; height: 18px; }
     .fr-inspector .field-preview-deadline { margin-top: 0; }
     .fr-inspector .field-preview-deadline .input { flex: 1 1 100%; width: 100%; min-width: 0; }
-    .fr-inspector .field-deadline-store { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-size: 12px; color: var(--muted); }
-    .fr-inspector .field-deadline-store .select { width: 100%; height: 34px; font-size: 13px; }
     .fr-inspector .cond-rule { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 26px; }
     .fr-inspector .cond-rule > [data-cond-rule-field] { grid-column: 1 / -1; }
     .fr-inspector .cond-rule .select, .fr-inspector .cond-rule .input { width: 100%; }
@@ -3204,8 +3219,12 @@
     }
     .fv-zoom-inner { width: 100%; min-width: 560px; min-height: 100%; display: flex; justify-content: center; padding: 26px 20px 96px; box-sizing: border-box; }
     .fv-chain { width: 100%; max-width: 860px; display: flex; flex-direction: column; align-items: center; }
-    .fv-slot { position: relative; height: 40px; width: 100%; display: flex; align-items: center; justify-content: center; flex: none; }
-    .fv-slot::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--fv-line); transform: translateX(-50%); }
+    .fv-slot { position: relative; height: 40px; width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 2px; box-sizing: border-box; flex: none; }
+    .fv-slot::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 6px; width: 1.5px; background: var(--fv-line); transform: translateX(-50%); }
+    .fv-slot::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 8px; height: 8px; border-right: 1.5px solid var(--fv-line); border-bottom: 1.5px solid var(--fv-line); transform: translateX(-50%) rotate(45deg); }
+    .fv-branch-chain .fv-slot:last-child::after { display: none; }
+    .fv-card-terminal.is-start { cursor: pointer; transition: box-shadow .15s ease, border-color .15s ease, transform .12s ease; }
+    .fv-card-terminal.is-start:hover { box-shadow: 0 6px 18px rgba(31, 35, 41, 0.14); transform: translateY(-1px); }
     .fv-plus {
       position: relative;
       z-index: 2;
@@ -3455,22 +3474,15 @@
             </button>
           </li>
           <li>
-            <button class="side-btn" type="button" data-panel="assetLoan" aria-current="false">
+            <button class="side-btn" type="button" data-panel="dataForms" aria-current="false">
               <span class="side-num">05</span>
-              <span class="side-label">资产借用</span>
-              <span class="side-meta" id="side-meta-asset-loan">0 条</span>
-            </button>
-          </li>
-          <li>
-            <button class="side-btn" type="button" data-panel="permission" aria-current="false">
-              <span class="side-num">06</span>
-              <span class="side-label">权限管理</span>
-              <span class="side-meta" id="side-meta-permission">0 条</span>
+              <span class="side-label">数据表单</span>
+              <span class="side-meta" id="side-meta-dataforms">0 个</span>
             </button>
           </li>
           <li>
             <button class="side-btn" type="button" data-panel="logs" aria-current="false">
-              <span class="side-num">07</span>
+              <span class="side-num">06</span>
               <span class="side-label">审批日志</span>
               <span class="side-meta" id="side-meta-logs">0 条</span>
             </button>
@@ -3498,7 +3510,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.37</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.38</span>
       </div>
     </div>
   </header>
@@ -3665,6 +3677,13 @@
                       <div class="tpl-scope-row">
                         <div class="tpl-scope-chips" id="oa-tpl-scope-chips"></div>
                         <button class="btn btn-sm" type="button" id="oa-tpl-scope-btn">设置可发起范围</button>
+                      </div>
+                    </div>
+                    <div class="fr-field fr-field-full">
+                      <span class="fr-label">目标数据表单</span>
+                      <div class="tpl-dataform-row">
+                        <select class="select" id="oa-tpl-dataform" aria-label="选择审批通过后写入的数据表单"></select>
+                        <span class="field-opt-note">审批通过后，表单中已配置映射的字段数据会自动写入所选数据表单；可在「数据表单」中新建和管理表单</span>
                       </div>
                     </div>
                   </div>
@@ -3863,75 +3882,47 @@
           </div>
         </section>
 
-        <!-- ================= 5. 资产借用 ================= -->
-        <section class="panel" id="panel-assetLoan" data-panel-panel="assetLoan" aria-label="资产借用" hidden>
-          <div class="card is-ledger">
-            <div class="card-head">
-              <div>
-                <h2>资产借用</h2>
+        <!-- ================= 5. 数据表单 ================= -->
+        <section class="panel" id="panel-dataForms" data-panel-panel="dataForms" aria-label="数据表单" hidden>
+          <div class="df-tabs-bar">
+            <div class="df-tabs" id="df-tabs" role="group" aria-label="数据表单列表"></div>
+            <button class="btn btn-sm btn-primary" type="button" id="df-new-form">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              新建表单
+            </button>
+          </div>
+          <div class="card is-ledger" id="df-card">
+            <div class="sheet-toolbar ledger-toolbar">
+              <div class="search-wrap">
+                <label class="visually-hidden" for="df-search">搜索数据表单</label>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+                <input class="input" id="df-search" type="search" placeholder="搜索当前表单内容…" autocomplete="off">
               </div>
-              <div class="rec-head-tools">
-                <input class="input rec-search" id="asset-loan-search" type="search" placeholder="搜索资产借用记录…" autocomplete="off" aria-label="搜索资产借用记录">
-                <span class="card-meta" id="asset-loan-count">共 0 条</span>
+              <div class="ledger-actions">
+                <button class="btn btn-sm btn-danger" type="button" id="df-delete-rows" hidden>删除选中 <span id="df-delete-rows-count">0</span></button>
+                <button class="btn btn-sm" type="button" id="df-rename-form">重命名表单</button>
+                <button class="btn btn-sm" type="button" id="df-add-col">添加列</button>
+                <button class="btn btn-sm" type="button" id="df-add-row">新增行</button>
+                <button class="btn btn-sm btn-danger" type="button" id="df-delete-form">删除表单</button>
               </div>
             </div>
-            <div class="sheet-scroll" role="region" aria-label="资产借用表格（可横向滚动）" tabindex="0">
-              <table class="sheet table-asset-loan-sheet" data-record-table="assetLoan">
-                <caption class="visually-hidden">资产借用记录表格，包含姓名、组织、资产编号、开始时间、截止时间</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" class="sheet-th is-sticky"><div class="th-inner"><span class="col-letter" aria-hidden="true">A</span><span class="col-type" aria-hidden="true">人</span><span class="th-label">姓名</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">B</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">组织</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">C</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">资产编号</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">D</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">开始时间</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">E</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">截止时间</span></div></th>
-                  </tr>
-                </thead>
-                <tbody id="asset-loan-tbody"></tbody>
+            <div class="sheet-scroll" id="df-sheet-scroll" role="region" aria-label="数据表单表格（可横向滚动）" tabindex="0">
+              <table class="sheet" id="df-sheet">
+                <caption class="visually-hidden" id="df-sheet-caption">数据表单表格，点击单元格可直接编辑</caption>
+                <colgroup id="df-colgroup"></colgroup>
+                <thead id="df-sheet-head"></thead>
+                <tbody id="df-sheet-body"></tbody>
               </table>
             </div>
             <div class="sheet-foot">
-              <span>含「截止时间」字段并设置存入资产借用的审批流通过后自动生成借用记录</span>
-              <span id="asset-loan-info">共 0 条 · 显示 5 列</span>
+              <span class="name-box" id="df-name-box" aria-live="polite">A1</span>
+              <span class="grid-status" id="df-grid-status">点击单元格编辑 · 点击底部「＋ 新增行」或表头「＋」新增列 · 表头列名旁可重命名或删除列</span>
+              <span id="df-sheet-info">共 0 条 · 显示 0 列</span>
             </div>
           </div>
         </section>
 
-        <!-- ================= 6. 权限管理 ================= -->
-        <section class="panel" id="panel-permission" data-panel-panel="permission" aria-label="权限管理" hidden>
-          <div class="card is-ledger">
-            <div class="card-head">
-              <div>
-                <h2>权限管理</h2>
-              </div>
-              <div class="rec-head-tools">
-                <input class="input rec-search" id="permission-search" type="search" placeholder="搜索权限记录…" autocomplete="off" aria-label="搜索权限记录">
-                <span class="card-meta" id="permission-count">共 0 条</span>
-              </div>
-            </div>
-            <div class="sheet-scroll" role="region" aria-label="权限管理表格（可横向滚动）" tabindex="0">
-              <table class="sheet table-permission-sheet" data-record-table="permission">
-                <caption class="visually-hidden">权限管理记录表格，包含姓名、组织、权限类型、开始时间、截止时间</caption>
-                <thead>
-                  <tr>
-                    <th scope="col" class="sheet-th is-sticky"><div class="th-inner"><span class="col-letter" aria-hidden="true">A</span><span class="col-type" aria-hidden="true">人</span><span class="th-label">姓名</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">B</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">组织</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">C</span><span class="col-type" aria-hidden="true">选</span><span class="th-label">权限类型</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">D</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">开始时间</span></div></th>
-                    <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">E</span><span class="col-type" aria-hidden="true">日</span><span class="th-label">截止时间</span></div></th>
-                  </tr>
-                </thead>
-                <tbody id="permission-tbody"></tbody>
-              </table>
-            </div>
-            <div class="sheet-foot">
-              <span>含「截止时间」字段并设置存入权限管理的审批流通过后自动生成权限记录</span>
-              <span id="permission-info">共 0 条 · 显示 5 列</span>
-            </div>
-          </div>
-        </section>
-
-        <!-- ================= 7. 审批日志 ================= -->
+        <!-- ================= 6. 审批日志 ================= -->
         <section class="panel" id="panel-logs" data-panel-panel="logs" aria-label="审批日志" hidden>
           <div class="card is-ledger">
             <div class="card-head">
@@ -4650,7 +4641,7 @@
     /* ---------- Panel switching ---------- */
     const sideButtons = Array.from(document.querySelectorAll('.side-btn[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.panel[data-panel-panel]'));
-    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'assetLoan', 'permission', 'logs'];
+    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'dataForms', 'logs'];
     const activatePanel = (id) => {
       if (!PANEL_IDS.includes(id)) id = 'org';
       sideButtons.forEach((btn) => btn.setAttribute('aria-current', String(btn.dataset.panel === id)));
@@ -4660,8 +4651,7 @@
       if (id === 'assets' && (!adminColWidthsReady || adminSheetPendingRender)) renderAdminSheetTable();
       // 组织管理实时跟随资产管理的归属团队与使用人
       if (id === 'org') renderOrgAll();
-      if (id === 'assetLoan' && typeof renderAssetLoanRecords === 'function') renderAssetLoanRecords();
-      if (id === 'permission' && typeof renderPermissionRecords === 'function') renderPermissionRecords();
+      if (id === 'dataForms' && typeof renderDataFormsPanel === 'function') renderDataFormsPanel();
       if (id === 'logs' && typeof renderApprovalLogs === 'function') renderApprovalLogs();
     };
     sideButtons.forEach((btn) => {
@@ -5810,6 +5800,9 @@
       }
       if (f.type === '截止时间' && f.deadlineStore !== 'assetBorrow') f.deadlineStore = 'permission';
       if ((f.type === '单选' || f.type === '多选') && !Array.isArray(f.options)) f.options = [];
+      if (typeof f.dataFormSync !== 'boolean') f.dataFormSync = !!f.dataFormSync;
+      if (!Array.isArray(f.dataFormColumns)) f.dataFormColumns = [];
+      else f.dataFormColumns = f.dataFormColumns.map((k) => String(k)).filter((k, idx, arr) => k !== '' && arr.indexOf(k) === idx);
       if (isCondField(f)) {
         f.required = false;
         normalizeCondOf(f);
@@ -6175,6 +6168,7 @@
       tpl.flow = normalizeFlowGraph(tpl.flow);
       tpl.category = typeof tpl.category === 'string' ? tpl.category : '';
       tpl.initiators = normalizeInitiatorsList(tpl.initiators);
+      tpl.dataFormId = typeof tpl.dataFormId === 'string' ? tpl.dataFormId.trim() : '';
       normalizeFormFields(tpl.fields);
     });
 
@@ -6190,6 +6184,7 @@
     const oaCopyTemplate = document.getElementById('oa-copy-template');
     const oaTplScopeChips = document.getElementById('oa-tpl-scope-chips');
     const oaTplScopeBtn = document.getElementById('oa-tpl-scope-btn');
+    const oaTplDataFormSelect = document.getElementById('oa-tpl-dataform');
     const tplDeleteDialog = document.getElementById('tpl-delete-dialog');
     const tplDeleteName = document.getElementById('tpl-delete-name');
     const tplDeleteConfirm = document.getElementById('tpl-delete-confirm');
@@ -6840,20 +6835,11 @@
             '</div>' +
           '</div>'
         : '';
-      const deadlineStore = f.deadlineStore === 'assetBorrow' ? 'assetBorrow' : 'permission';
       const deadlineBlock = f.type === '截止时间'
         ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">截止时间设置</span></div>' +
             '<div class="field-preview-deadline">' +
               '<input class="input" type="datetime-local" step="1" disabled aria-label="截止时间预览">' +
               '<label class="mini-check"><input type="checkbox" disabled> 长期（不限时）</label>' +
-            '</div>' +
-            '<div class="field-deadline-store">' +
-              '<label for="field-deadline-store-' + path + '">审批通过后存入</label>' +
-              '<select class="select" id="field-deadline-store-' + path + '" data-field-deadline-store="' + path + '" aria-label="截止时间记录存入位置">' +
-                '<option value="permission"' + (deadlineStore === 'permission' ? ' selected' : '') + '>权限管理</option>' +
-                '<option value="assetBorrow"' + (deadlineStore === 'assetBorrow' ? ' selected' : '') + '>资产借用</option>' +
-              '</select>' +
-              '<span class="field-opt-note">审批通过后自动生成对应记录</span>' +
             '</div>' +
           '</div>'
         : '';
@@ -6881,6 +6867,25 @@
           '</div>'
         : '';
       const condBlock = isCond ? renderCondInspectorHtml(tpl, f, path) : '';
+      const targetDf = (tpl && tpl.dataFormId) ? dataFormById(tpl.dataFormId) : null;
+      const syncBlock = isCond ? '' : (targetDf
+        ? '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">写入数据表单</span></div>' +
+            '<label class="fr-check-row"><input type="checkbox" data-field-dfsync="' + path + '"' + (f.dataFormSync ? ' checked' : '') + '><span>审批通过后写入数据表单</span><em>' + escapeHtml(targetDf.name) + '</em></label>' +
+            (f.dataFormSync
+              ? (targetDf.columns.length
+                  ? '<div class="df-col-picks">' +
+                      targetDf.columns.map((c) => {
+                        const picked = Array.isArray(f.dataFormColumns) && f.dataFormColumns.indexOf(c.key) >= 0;
+                        return '<label class="df-col-pick"><input type="checkbox" data-field-dfcol="' + path + '" value="' + escapeHtml(c.key) + '"' + (picked ? ' checked' : '') + '>' + escapeHtml(c.name) + '</label>';
+                      }).join('') +
+                    '</div>' +
+                    '<p class="cond-hint df-sync-note">可多选要写入的表头（列）；审批最终通过后，将申请人填写的数据写入所选表头并追加一行。</p>'
+                  : '<p class="cond-hint df-sync-note">目标数据表单暂无表头，请先到「数据表单」中添加列。</p>')
+              : '<p class="cond-hint df-sync-note">勾选后可将该字段数据写入「' + escapeHtml(targetDf.name) + '」的指定表头，表头可多选。</p>') +
+          '</div>'
+        : '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">写入数据表单</span></div>' +
+            '<p class="cond-hint">当前模板未设置目标数据表单。请先到「基础信息」中选择要写入的数据表单，再为字段配置表头映射。</p>' +
+          '</div>');
       const otherBlock = isCond ? '' :
         '<div class="fr-insp-block"><div class="fr-insp-block-head"><span class="fr-insp-block-title">其他属性</span></div>' +
           '<label class="fr-check-row"><input type="checkbox" data-field-required="' + path + '"' + (f.required ? ' checked' : '') + '><span>必填</span><em>员工提交时必须填写</em></label>' +
@@ -6893,7 +6898,7 @@
           '<div class="fr-insp-field"><label class="fr-insp-label" for="fr-insp-type">控件类型</label>' +
             '<select class="select" id="fr-insp-type" data-field-type="' + path + '">' + typeOptions + '</select></div>' +
           (isCond ? '' : '<div class="fr-insp-field"><span class="fr-insp-label">默认提示</span><div class="fr-insp-fake-input">' + escapeHtml(frPlaceholderOf(f)) + '</div></div>') +
-          uploadBlock + deadlineBlock + optionsBlock + assetBlock + condBlock + otherBlock +
+          uploadBlock + deadlineBlock + optionsBlock + assetBlock + condBlock + otherBlock + syncBlock +
         '</div>' +
         '<div class="fr-insp-actions">' +
           '<button class="btn btn-sm" type="button" data-field-move="up" data-field-path="' + path + '"' + (ref.index === 0 ? ' disabled' : '') + '>↑ 上移</button>' +
@@ -6945,6 +6950,9 @@
     const branchChainPath = (condPath, condIndex, branchIndex) => (condPath || 'root') + '/' + condIndex + ':' + branchIndex;
     const getFlowSelection = (tpl) => {
       if (!flowSelected) return null;
+      if (flowSelected.path === 'start') {
+        return { chain: null, node: { id: '__start__', type: 'start', title: '提交' }, index: 0, path: 'start', special: 'start' };
+      }
       const chain = resolveFlowChain(tpl, flowSelected.path);
       if (!chain) return null;
       const node = chain[flowSelected.index];
@@ -7101,8 +7109,8 @@
     };
     const fvPlusSlotHtml = (path, index) =>
       '<div class="fv-slot"><button class="fv-plus" type="button" data-fv-plus="' + path + ':' + index + '" title="添加节点" aria-label="在此处添加节点">+</button></div>';
-    const renderFlowTerminalHtml = (kind, title, sub, extraCls) =>
-      '<div class="fv-card fv-card-terminal' + (extraCls ? ' ' + extraCls : '') + '">' +
+    const renderFlowTerminalHtml = (kind, title, sub, extraCls, extraAttrs) =>
+      '<div class="fv-card fv-card-terminal' + (extraCls ? ' ' + extraCls : '') + '"' + (extraAttrs ? ' ' + extraAttrs : '') + '>' +
         '<div class="fv-card-head"><span class="fv-card-kind">' + kind + '</span></div>' +
         '<div class="fv-card-body"><div class="fv-card-text"><div class="fv-card-title">' + escapeHtml(title) + '</div><div class="fv-card-sub">' + escapeHtml(sub) + '</div></div><span class="fv-card-arrow" aria-hidden="true">›</span></div>' +
       '</div>';
@@ -7160,9 +7168,10 @@
       if (!selection && flowSelected) flowSelected = null;
       closeFvAddMenu();
       const hasScope = Array.isArray(tpl.initiators) && tpl.initiators.length > 0;
+      const startSel = !!(selection && selection.special === 'start');
       oaFlowCanvas.innerHTML = '<div class="fv-zoom-inner" id="fv-zoom-inner">' +
         '<div class="fv-chain" data-fv-chain="root">' +
-          renderFlowTerminalHtml('提交', '提交人：' + (hasScope ? '指定成员可提交' : '全员可提交'), '申请人填写表单后进入流程') +
+          renderFlowTerminalHtml('提交', '提交人：' + (hasScope ? '指定成员可提交' : '全员可提交'), '点击设置可发起人', 'is-start' + (startSel ? ' is-selected' : ''), 'data-fv-start="1"') +
           renderFlowChainHtml(tpl, tpl.flow.nodes, 'root') +
           renderFlowTerminalHtml('结束', '流程结束', '归档并通知相关人', 'is-end') +
         '</div>' +
@@ -7180,6 +7189,25 @@
       }
       oaFlowInspector.classList.add('is-open');
       if (fvDrawerMask) fvDrawerMask.hidden = false;
+      if (selection.special === 'start') {
+        const initList = normalizeInitiatorsList(tpl.initiators);
+        const initChips = initList.length
+          ? '<div class="fi-approver-picked">' + initList.map((it, idx) =>
+              '<span class="fi-picked-chip is-removable">' + escapeHtml(initiatorItemLabel(it)) +
+              '<button type="button" class="cc-chip-remove" data-fi-init-remove="' + idx + '" aria-label="移除 ' + escapeHtml(initiatorItemLabel(it)) + '">✕</button></span>'
+            ).join('') + '</div>'
+          : '<span class="fi-hint">未限制可发起人：所有员工都可以发起该审批模板。</span>';
+        oaFlowInspector.innerHTML =
+          '<div class="fi-head"><span class="fv-kind is-approval">提交节点</span><span class="fi-title">发起设置</span>' +
+          '<span class="fi-actions"><button class="mini-icon-btn fi-close" type="button" data-fi-close title="关闭" aria-label="关闭配置面板">✕</button></span></div>' +
+          '<div class="fi-body">' +
+            '<div class="fi-field"><span class="fi-label">提交人 / 可发起人</span>' + initChips +
+              '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;"><button class="btn btn-sm btn-primary" type="button" id="fi-open-initiator-picker">设置可发起人</button></div>' +
+              '<span class="fi-hint">可指定人员、部门或角色；未设置时全员可发起。与「基础信息 → 可发起人」保持同步，修改后立即生效。</span>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
       const node = selection.node;
       const meta = NODE_META[node.type] || NODE_META.approval;
       let body = '';
@@ -7621,6 +7649,25 @@
     let tplScopeCtx = null;
     const scopeChipHtml = (it, idx, attr) => '<span class="tpl-scope-chip"><span class="scope-kind">' + (SCOPE_KIND_LABELS[it.kind] || it.kind) + '</span>' + escapeHtml(it.value) +
       '<button type="button" class="scope-chip-remove" ' + attr + '="' + idx + '" aria-label="移除 ' + escapeHtml(it.value) + '">✕</button></span>';
+    const renderTplDataFormSelect = (tpl) => {
+      if (!oaTplDataFormSelect) return;
+      if (!tpl) {
+        oaTplDataFormSelect.innerHTML = '<option value="">不写入数据表单</option>';
+        oaTplDataFormSelect.disabled = true;
+        return;
+      }
+      const forms = dataFormsList();
+      const cur = String(tpl.dataFormId || '');
+      const opts = ['<option value="">不写入数据表单</option>'];
+      forms.forEach((df) => {
+        opts.push('<option value="' + escapeHtml(df.id) + '"' + (df.id === cur ? ' selected' : '') + '>' + escapeHtml(df.name) + '（' + df.columns.length + ' 列 · ' + df.rows.length + ' 行）</option>');
+      });
+      if (cur && !forms.some((df) => df.id === cur)) {
+        opts.push('<option value="' + escapeHtml(cur) + '" selected>（目标数据表单已不存在）</option>');
+      }
+      oaTplDataFormSelect.innerHTML = opts.join('');
+      oaTplDataFormSelect.disabled = false;
+    };
     const renderTplScopeDetail = (tpl) => {
       if (!oaTplScopeChips) return;
       if (!tpl) {
@@ -7820,6 +7867,7 @@
         if (oaDeleteTemplate) oaDeleteTemplate.disabled = true;
         if (oaCopyTemplate) oaCopyTemplate.disabled = true;
         renderTplScopeDetail(null);
+        renderTplDataFormSelect(null);
         setDesignerTab(designerTab);
         return;
       }
@@ -7849,6 +7897,7 @@
       if (oaDeleteTemplate) oaDeleteTemplate.disabled = false;
       if (oaCopyTemplate) oaCopyTemplate.disabled = false;
       renderTplScopeDetail(tpl);
+      renderTplDataFormSelect(tpl);
       updateTabCounts(tpl);
       renderFormDesigner(tpl);
       renderFlowDesigner(tpl);
@@ -7945,12 +7994,23 @@
           condValueOpen = null;
           renderFormDesigner(tpl);
         }
-      } else if (target.matches('[data-field-deadline-store]')) {
-        const ref = fieldByPath(tpl, target.dataset.fieldDeadlineStore);
+      } else if (target.matches('[data-field-dfsync]')) {
+        const ref = fieldByPath(tpl, target.dataset.fieldDfsync);
         if (ref) {
-          ref.field.deadlineStore = target.value === 'assetBorrow' ? 'assetBorrow' : 'permission';
+          ref.field.dataFormSync = target.checked;
+          if (!Array.isArray(ref.field.dataFormColumns)) ref.field.dataFormColumns = [];
+          renderFormInspector(tpl);
           syncOrgConfigNow();
-          showToast('已设置截止时间记录存入' + (ref.field.deadlineStore === 'assetBorrow' ? '资产借用' : '权限管理'));
+        }
+      } else if (target.matches('[data-field-dfcol]')) {
+        const ref = fieldByPath(tpl, target.dataset.fieldDfcol);
+        if (ref) {
+          const key = String(target.value || '');
+          let cols = Array.isArray(ref.field.dataFormColumns) ? ref.field.dataFormColumns.slice() : [];
+          if (target.checked) { if (cols.indexOf(key) < 0) cols.push(key); }
+          else cols = cols.filter((k) => k !== key);
+          ref.field.dataFormColumns = cols;
+          syncOrgConfigNow();
         }
       } else if (target.matches('[data-field-required]')) {
         const ref = fieldByPath(tpl, target.dataset.fieldRequired);
@@ -8481,6 +8541,12 @@
     oaFlowCanvas.addEventListener('click', (event) => {
       const tpl = activeTpl();
       if (!tpl) return;
+      const startEl = event.target.closest('[data-fv-start]');
+      if (startEl) {
+        flowSelected = { path: 'start', index: 0, id: '__start__' };
+        renderFlowDesigner(tpl);
+        return;
+      }
       const plusBtn = event.target.closest('[data-fv-plus]');
       if (plusBtn) {
         event.stopPropagation();
@@ -8702,6 +8768,25 @@
         branchFieldOpen = null;
         branchValueOpen = null;
         renderFlowDesigner(tpl);
+        return;
+      }
+      if (event.target.closest('#fi-open-initiator-picker')) {
+        openTplScopeDialog();
+        return;
+      }
+      const initRemove = event.target.closest('[data-fi-init-remove]');
+      if (initRemove) {
+        const initList = normalizeInitiatorsList(tpl.initiators);
+        const idx = Number(initRemove.dataset.fiInitRemove);
+        if (idx >= 0 && idx < initList.length) {
+          initList.splice(idx, 1);
+          tpl.initiators = initList;
+          renderTemplates();
+          renderTplScopeDetail(tpl);
+          renderFlowDesigner(tpl);
+          syncOrgConfigNow();
+          showToast(initList.length ? ('已更新可发起范围：' + initiatorsSummary(initList)) : '已设置为所有人可发起');
+        }
         return;
       }
       const ctx = activeFlowNode();
@@ -9067,6 +9152,26 @@
       });
       oaTplDescInput.addEventListener('change', () => syncOrgConfigNow());
     }
+    if (oaTplDataFormSelect) {
+      oaTplDataFormSelect.addEventListener('change', () => {
+        const tpl = activeTpl();
+        if (!tpl) return;
+        const nextId = oaTplDataFormSelect.value;
+        const target = dataFormById(nextId);
+        const validKeys = target ? target.columns.map((c) => c.key) : [];
+        tpl.dataFormId = target ? target.id : '';
+        flattenLeafFields(tpl.fields).forEach((f) => {
+          if (!f) return;
+          if (!Array.isArray(f.dataFormColumns)) f.dataFormColumns = [];
+          if (target) f.dataFormColumns = f.dataFormColumns.filter((k) => validKeys.indexOf(k) >= 0);
+          else { f.dataFormSync = false; f.dataFormColumns = []; }
+        });
+        renderFormDesigner(tpl);
+        renderIncompleteBadge(tpl);
+        syncOrgConfigNow();
+        showToast(target ? ('审批通过后，表单数据将写入数据表单「' + target.name + '」') : '已关闭审批通过后写入数据表单');
+      });
+    }
     /* 模板改名：输入时校验（非空、不重名）通过即实时更新列表并同步后端；失焦时非法输入回退 */
     const commitTemplateRename = (next, oldName) => {
       if (next === oldName) return;
@@ -9223,19 +9328,625 @@
     const processedInitial = new Set(['AP-20261213-007', 'AP-20261212-005']);
 
     /* =====================================================
-       5. 资产借用 / 6. 权限管理 / 7. 审批日志（Excel 风格表格 + 表头筛选查找）
+       5. 数据表单（可新建多个表单，表格样式与资产管理台账一致）/ 6. 审批日志
        ===================================================== */
-    let PERMISSIONS = (__AMS_S && Array.isArray(__AMS_S.permissions)) ? __AMS_S.permissions.slice() : [];
-    let ASSET_LOAN_RECORDS = (__AMS_S && Array.isArray(__AMS_S.assetLoans)) ? __AMS_S.assetLoans.slice() : [];
+    function normalizeDataFormList(raw) {
+      const out = [];
+      const seenForms = new Set();
+      (Array.isArray(raw) ? raw : []).forEach((form) => {
+        if (!form || typeof form !== 'object') return;
+        const id = String(form.id || '').trim();
+        if (!id || !/^[A-Za-z0-9_\-]{1,64}$/.test(id) || seenForms.has(id)) return;
+        seenForms.add(id);
+        const name = String(form.name || '').trim() || '未命名表单';
+        const cols = [];
+        const seenCols = new Set();
+        (Array.isArray(form.columns) ? form.columns : []).forEach((c) => {
+          if (!c || typeof c !== 'object') return;
+          const ck = String(c.key || '').trim();
+          if (!ck || !/^[A-Za-z0-9_\-]{1,32}$/.test(ck) || seenCols.has(ck)) return;
+          seenCols.add(ck);
+          cols.push({ key: ck, name: String(c.name || '').trim() || ('列 ' + (cols.length + 1)), type: 'text' });
+        });
+        const rows = [];
+        (Array.isArray(form.rows) ? form.rows : []).forEach((r) => {
+          if (!r || typeof r !== 'object') return;
+          let rid = String(r.id || '').trim();
+          if (!rid || !/^[A-Za-z0-9_\-]{1,64}$/.test(rid)) rid = 'row-' + rows.length + '-' + Math.random().toString(36).slice(2, 8);
+          const rowOut = { id: rid };
+          cols.forEach((c) => { rowOut[c.key] = (r[c.key] === undefined || r[c.key] === null) ? '' : String(r[c.key]); });
+          rows.push(rowOut);
+        });
+        out.push({ id: id, name: name, columns: cols, rows: rows, updatedAt: String(form.updatedAt || '') });
+      });
+      return out;
+    }
+    let DATA_FORMS = normalizeDataFormList((__AMS_S && Array.isArray(__AMS_S.dataForms)) ? __AMS_S.dataForms : []);
+    const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null };
+    let dfGuardUntil = 0;
+    function dataFormsList() { return Array.isArray(DATA_FORMS) ? DATA_FORMS : []; }
+    function dataFormById(id) { return dataFormsList().find((f) => f && f.id === id) || null; }
+    const activeDataForm = () => dataFormById(DF_VIEW.activeId);
+    const dfNowText = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    };
+    const commitDataFormsChange = () => {
+      dfGuardUntil = Date.now() + 1800;
+      syncOrgConfigNow();
+    };
+    const dfNormalize = () => {
+      DATA_FORMS = normalizeDataFormList(DATA_FORMS);
+      if (!dataFormById(DF_VIEW.activeId)) {
+        DF_VIEW.activeId = DATA_FORMS.length ? DATA_FORMS[0].id : '';
+        DF_VIEW.sortKey = '';
+        DF_VIEW.sortDir = '';
+        DF_VIEW.query = '';
+        DF_VIEW.selected.clear();
+        DF_VIEW.editing = null;
+        const searchEl = document.getElementById('df-search');
+        if (searchEl) searchEl.value = '';
+      }
+      const cur = activeDataForm();
+      if (cur && DF_VIEW.sortKey && !cur.columns.some((c) => c.key === DF_VIEW.sortKey)) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+      if (cur) {
+        const rowIds = new Set(cur.rows.map((r) => r.id));
+        Array.from(DF_VIEW.selected).forEach((rid) => { if (!rowIds.has(rid)) DF_VIEW.selected.delete(rid); });
+      } else {
+        DF_VIEW.selected.clear();
+      }
+      return cur;
+    };
+    const dfColLetter = (idx) => {
+      let n = idx;
+      let out = '';
+      do { out = String.fromCharCode(65 + (n % 26)) + out; n = Math.floor(n / 26) - 1; } while (n >= 0);
+      return out;
+    };
+    const dfUniqueColKey = (form) => {
+      const used = new Set(form.columns.map((c) => c.key));
+      let i = form.columns.length + 1;
+      while (used.has('col_' + i)) i += 1;
+      return 'col_' + i;
+    };
+    const dfUniqueColName = (form) => {
+      const used = new Set(form.columns.map((c) => c.name));
+      let i = form.columns.length + 1;
+      let name = '列 ' + i;
+      while (used.has(name)) { i += 1; name = '列 ' + i; }
+      return name;
+    };
+    const dfNewRowId = () => 'row-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const dfVisibleRows = (form) => {
+      const q = String(DF_VIEW.query || '').trim().toLowerCase();
+      let list = form.rows.slice();
+      if (q) list = list.filter((r) => form.columns.some((c) => String(r[c.key] || '').toLowerCase().indexOf(q) >= 0));
+      if (DF_VIEW.sortKey && DF_VIEW.sortDir) {
+        const k = DF_VIEW.sortKey;
+        const mul = DF_VIEW.sortDir === 'desc' ? -1 : 1;
+        list.sort((a, b) => String(a[k] || '').localeCompare(String(b[k] || ''), 'zh-CN', { numeric: true }) * mul);
+      }
+      return list;
+    };
+    const dfTabsEl = document.getElementById('df-tabs');
+    const dfNewFormBtn = document.getElementById('df-new-form');
+    const dfSearchEl = document.getElementById('df-search');
+    const dfDeleteRowsBtn = document.getElementById('df-delete-rows');
+    const dfDeleteRowsCount = document.getElementById('df-delete-rows-count');
+    const dfRenameFormBtn = document.getElementById('df-rename-form');
+    const dfAddColBtn = document.getElementById('df-add-col');
+    const dfAddRowBtn = document.getElementById('df-add-row');
+    const dfDeleteFormBtn = document.getElementById('df-delete-form');
+    const dfSheet = document.getElementById('df-sheet');
+    const dfColgroup = document.getElementById('df-colgroup');
+    const dfSheetHead = document.getElementById('df-sheet-head');
+    const dfSheetBody = document.getElementById('df-sheet-body');
+    const dfSheetScroll = document.getElementById('df-sheet-scroll');
+    const dfNameBox = document.getElementById('df-name-box');
+    const dfSheetInfo = document.getElementById('df-sheet-info');
+    const dfCaption = document.getElementById('df-sheet-caption');
+    const sideMetaDataForms = document.getElementById('side-meta-dataforms');
+
+    const renderDataFormTabs = () => {
+      if (!dfTabsEl) return;
+      if (!DATA_FORMS.length) {
+        dfTabsEl.innerHTML = '<span class="df-form-meta">暂无数据表单，点击右侧「新建表单」创建</span>';
+      } else {
+        dfTabsEl.innerHTML = DATA_FORMS.map((df) =>
+          '<button class="df-tab" type="button" data-df-tab="' + escapeHtml(df.id) + '" aria-pressed="' + (df.id === DF_VIEW.activeId) + '" title="点击切换表单，双击重命名">' +
+            '<span>' + escapeHtml(df.name) + '</span><span class="df-tab-count">' + df.rows.length + '</span>' +
+          '</button>'
+        ).join('');
+      }
+      if (sideMetaDataForms) sideMetaDataForms.textContent = DATA_FORMS.length + ' 个';
+    };
+    const dfHeaderHtml = (form) => {
+      if (!form) return '';
+      let html = '<tr>' +
+        '<th scope="col" class="sheet-th is-sticky-check is-check" data-df-col="__check"><div class="th-inner"><input type="checkbox" id="df-select-all" aria-label="全选当前表单行"></div></th>';
+      form.columns.forEach((c, idx) => {
+        const sortState = DF_VIEW.sortKey === c.key ? (DF_VIEW.sortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+        const sortInd = sortState === 'ascending' ? '↑' : (sortState === 'descending' ? '↓' : '');
+        html += '<th scope="col" class="sheet-th' + (idx === 0 ? ' is-sticky' : '') + '" data-df-col="' + escapeHtml(c.key) + '" aria-sort="' + sortState + '">' +
+          '<div class="th-inner">' +
+            '<span class="col-letter" aria-hidden="true">' + dfColLetter(idx) + '</span>' +
+            '<span class="col-type" aria-hidden="true">文</span>' +
+            '<button class="th-sort" type="button" data-df-sort="' + escapeHtml(c.key) + '">' +
+              '<span>' + escapeHtml(c.name) + '</span><span class="sort-ind" aria-hidden="true">' + sortInd + '</span>' +
+            '</button>' +
+            '<span class="df-th-actions">' +
+              '<button class="df-th-btn" type="button" data-df-col-rename="' + escapeHtml(c.key) + '" title="重命名列" aria-label="重命名列 ' + escapeHtml(c.name) + '">✎</button>' +
+              '<button class="df-th-btn" type="button" data-df-col-del="' + escapeHtml(c.key) + '" title="删除列" aria-label="删除列 ' + escapeHtml(c.name) + '">✕</button>' +
+            '</span>' +
+          '</div>' +
+        '</th>';
+      });
+      html += '<th scope="col" class="sheet-th" data-df-col="__addcol" aria-label="新增列"><div class="th-inner"><button class="add-col-btn" type="button" data-df-add-col-inline title="新增列" aria-label="新增列">＋</button></div></th></tr>';
+      return html;
+    };
+    const dfCellHtml = (row, col, idx) => {
+      const val = row[col.key] === undefined || row[col.key] === null ? '' : String(row[col.key]);
+      const cls = ['sheet-td-wrap'];
+      if (idx === 0) cls.push('is-sticky');
+      return '<td class="' + cls.join(' ') + '" data-df-cell="' + escapeHtml(col.key) + '" data-df-row="' + escapeHtml(row.id) + '" title="点击编辑 ' + escapeHtml(col.name) + '">' +
+        (val === '' ? '<span class="cell-muted">—</span>' : escapeHtml(val)) + '</td>';
+    };
+    const dfRowHtml = (form, row, rIdx) => {
+      const checked = DF_VIEW.selected.has(row.id);
+      let tds = '';
+      form.columns.forEach((c, i) => { tds += dfCellHtml(row, c, i); });
+      return '<tr data-df-row-tr="' + escapeHtml(row.id) + '"' + (checked ? ' class="is-selected"' : '') + '>' +
+        '<td class="sheet-td-wrap is-sticky-check is-check"><span class="row-num" aria-hidden="true">' + (rIdx + 1) + '</span>' +
+          '<input class="row-check" type="checkbox" data-df-row-check="' + escapeHtml(row.id) + '" aria-label="选择第 ' + (rIdx + 1) + ' 行"' + (checked ? ' checked' : '') + '>' +
+        '</td>' + tds + '</tr>';
+    };
+    const updateDataFormSelectionUi = () => {
+      const n = DF_VIEW.selected.size;
+      if (dfDeleteRowsBtn) dfDeleteRowsBtn.hidden = n === 0;
+      if (dfDeleteRowsCount) dfDeleteRowsCount.textContent = String(n);
+      const form = activeDataForm();
+      const selectAll = document.getElementById('df-select-all');
+      if (selectAll && form) {
+        const visible = dfVisibleRows(form);
+        const selectedVisible = visible.filter((r) => DF_VIEW.selected.has(r.id));
+        selectAll.checked = visible.length > 0 && selectedVisible.length === visible.length;
+        selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visible.length;
+      }
+    };
+    const renderDataFormsPanel = () => {
+      if (DF_VIEW.editing) {
+        const liveTd = dfSheetBody ? dfSheetBody.querySelector('td[data-df-row="' + DF_VIEW.editing.rowId + '"][data-df-cell="' + DF_VIEW.editing.colKey + '"]') : null;
+        if (liveTd && liveTd.querySelector('.cell-editor')) finishDfEdit(liveTd, false);
+        else DF_VIEW.editing = null;
+      }
+      const form = dfNormalize();
+      renderDataFormTabs();
+      if (!dfSheet) return;
+      const canEdit = !!form;
+      [dfRenameFormBtn, dfAddColBtn, dfAddRowBtn, dfDeleteFormBtn, dfSearchEl].forEach((el) => { if (el) el.disabled = !canEdit; });
+      if (!form) {
+        dfColgroup.innerHTML = '';
+        dfSheetHead.innerHTML = '';
+        dfSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="3"><strong>暂无数据表单</strong>点击右上方「新建表单」创建第一个数据表单，稍后可在审批模板的基础信息中选择将表单数据写入这里。</td></tr>';
+        if (dfSheetInfo) dfSheetInfo.textContent = '共 0 条 · 显示 0 列';
+        if (dfNameBox) dfNameBox.textContent = '—';
+        if (dfCaption) dfCaption.textContent = '暂无数据表单';
+        updateDataFormSelectionUi();
+        return;
+      }
+      const rows = dfVisibleRows(form);
+      dfColgroup.innerHTML = '';
+      dfSheetHead.innerHTML = dfHeaderHtml(form);
+      const colCount = form.columns.length + 2;
+      const queryText = String(DF_VIEW.query || '').trim();
+      if (!form.columns.length) {
+        dfSheetBody.innerHTML = '<tr class="sheet-empty-row"><td colspan="' + Math.max(colCount, 2) + '"><strong>该表单暂无表头列</strong>点击表头右侧「＋」或工具栏「添加列」新增表头列。</td></tr>';
+      } else {
+        dfSheetBody.innerHTML = rows.length
+          ? rows.map((row, i) => dfRowHtml(form, row, i)).join('') +
+            '<tr class="add-row-row"><td class="add-row-cell" colspan="' + colCount + '"><button class="add-row-btn" type="button" id="df-add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>'
+          : '<tr class="sheet-empty-row"><td colspan="' + colCount + '"><strong>' + (queryText ? '没有匹配的记录' : '暂无数据') + '</strong>' + (queryText ? '请调整搜索关键词' : '点击下方「＋ 新增行」添加一行，审批通过后也会按字段映射自动写入') + '</td></tr>' +
+            '<tr class="add-row-row"><td class="add-row-cell" colspan="' + colCount + '"><button class="add-row-btn" type="button" id="df-add-row-inline"><span class="plus" aria-hidden="true">＋</span>新增行</button></td></tr>';
+      }
+      if (dfSheetInfo) {
+        const total = form.rows.length;
+        dfSheetInfo.textContent = (queryText ? ('筛选 ' + rows.length + ' / 共 ' + total + ' 条') : ('共 ' + total + ' 条')) + ' · 显示 ' + form.columns.length + ' 列';
+      }
+      if (dfNameBox && !DF_VIEW.editing) dfNameBox.textContent = form.columns.length ? (dfColLetter(0) + '1') : '—';
+      if (dfCaption) dfCaption.textContent = '数据表单「' + form.name + '」，共 ' + form.rows.length + ' 行 ' + form.columns.length + ' 列；点击单元格可直接编辑';
+      updateDataFormSelectionUi();
+    };
+    const refreshDataFormBindingUi = (changedFormId) => {
+      const tpl = typeof activeTpl === 'function' ? activeTpl() : null;
+      if (!tpl) return;
+      renderTplDataFormSelect(tpl);
+      if (changedFormId && tpl.dataFormId === changedFormId) {
+        const target = dataFormById(changedFormId);
+        const validKeys = target ? target.columns.map((c) => c.key) : [];
+        flattenLeafFields(tpl.fields).forEach((f) => {
+          if (f && Array.isArray(f.dataFormColumns)) f.dataFormColumns = f.dataFormColumns.filter((k) => validKeys.indexOf(k) >= 0);
+        });
+      }
+      renderFormInspector(tpl);
+    };
+
+    /* ---------- 数据表单：单元格编辑 ---------- */
+    const finishDfEdit = (td, rerender) => {
+      const ed = DF_VIEW.editing;
+      if (!ed) return;
+      const input = td ? td.querySelector('.cell-editor') : null;
+      const nextVal = input ? String(input.value) : null;
+      DF_VIEW.editing = null;
+      if (td) td.classList.remove('is-editing');
+      const form = dataFormById(ed.formId);
+      const row = form ? form.rows.find((r) => r.id === ed.rowId) : null;
+      const col = form ? form.columns.find((c) => c.key === ed.colKey) : null;
+      let changed = false;
+      if (form && row && col && nextVal !== null) {
+        const prevVal = row[col.key] === undefined ? '' : String(row[col.key]);
+        if (prevVal !== nextVal) {
+          row[col.key] = nextVal;
+          form.updatedAt = dfNowText();
+          changed = true;
+        }
+      }
+      if (rerender === false && td) {
+        const val = row && col ? String(row[col.key] || '') : '';
+        td.innerHTML = val === '' ? '<span class="cell-muted">—</span>' : escapeHtml(val);
+      } else {
+        renderDataFormsPanel();
+      }
+      if (changed) commitDataFormsChange();
+    };
+    const startDfCellEdit = (td) => {
+      if (!td || !dfSheet || !dfSheetBody) return;
+      const form = activeDataForm();
+      if (!form) return;
+      const rowId = td.dataset.dfRow;
+      const colKey = td.dataset.dfCell;
+      if (DF_VIEW.editing) {
+        const sameCell = DF_VIEW.editing.rowId === rowId && DF_VIEW.editing.colKey === colKey && DF_VIEW.editing.formId === form.id;
+        if (sameCell && td.querySelector('.cell-editor')) return;
+        if (sameCell) DF_VIEW.editing = null;
+        else {
+          const prevTd = dfSheetBody.querySelector('td[data-df-row="' + DF_VIEW.editing.rowId + '"][data-df-cell="' + DF_VIEW.editing.colKey + '"]');
+          if (prevTd && prevTd.querySelector('.cell-editor')) finishDfEdit(prevTd, false);
+          else DF_VIEW.editing = null;
+        }
+      }
+      const row = form.rows.find((r) => r.id === rowId);
+      const col = form.columns.find((c) => c.key === colKey);
+      if (!row || !col) return;
+      const val = row[colKey] === undefined ? '' : String(row[colKey]);
+      DF_VIEW.editing = { formId: form.id, rowId: rowId, colKey: colKey };
+      td.classList.add('is-editing');
+      td.innerHTML = '<input class="cell-editor" type="text" value="' + escapeHtml(val) + '" placeholder="' + escapeHtml(col.name) + '" aria-label="编辑 ' + escapeHtml(col.name) + '">';
+      const input = td.querySelector('.cell-editor');
+      const letter = dfColLetter(Math.max(0, form.columns.findIndex((c) => c.key === colKey)));
+      const rowNum = form.rows.findIndex((r) => r.id === rowId) + 1;
+      if (dfNameBox) dfNameBox.textContent = letter + rowNum;
+      if (input) {
+        input.focus();
+        const len = input.value.length;
+        try { input.setSelectionRange(len, len); } catch (e) {}
+      }
+    };
+
+    /* ---------- 数据表单：新建 / 重命名 / 删除 / 列与行 ---------- */
+    const createDataForm = () => {
+      const used = new Set(DATA_FORMS.map((f) => f.name));
+      let name = '新建表单';
+      let seq = DATA_FORMS.length + 1;
+      while (used.has(name)) { name = '新建表单 ' + seq; seq += 1; }
+      const id = 'df-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5);
+      const form = {
+        id: id,
+        name: name,
+        columns: [
+          { key: 'col_1', name: '姓名', type: 'text' },
+          { key: 'col_2', name: '部门', type: 'text' },
+          { key: 'col_3', name: '备注', type: 'text' }
+        ],
+        rows: [],
+        updatedAt: dfNowText()
+      };
+      DATA_FORMS.push(form);
+      DF_VIEW.activeId = id;
+      DF_VIEW.query = '';
+      DF_VIEW.sortKey = '';
+      DF_VIEW.sortDir = '';
+      DF_VIEW.selected.clear();
+      DF_VIEW.editing = null;
+      if (dfSearchEl) dfSearchEl.value = '';
+      renderDataFormsPanel();
+      refreshDataFormBindingUi();
+      commitDataFormsChange();
+      showToast('已新建数据表单「' + name + '」');
+    };
+    const startDfFormRename = (formId) => {
+      const form = dataFormById(formId);
+      if (!form || !dfTabsEl) return;
+      const tab = dfTabsEl.querySelector('[data-df-tab="' + form.id + '"]');
+      if (!tab || tab.querySelector('input')) return;
+      tab.innerHTML = '<input class="th-name-input" type="text" maxlength="30" value="' + escapeHtml(form.name) + '" aria-label="表单名称">';
+      const input = tab.querySelector('input');
+      if (!input) return;
+      input.focus();
+      try { input.select(); } catch (e) {}
+      let done = false;
+      const finish = (commit) => {
+        if (done) return;
+        done = true;
+        const next = input.value.trim();
+        if (commit && next && next !== form.name) {
+          form.name = next;
+          form.updatedAt = dfNowText();
+          showToast('已重命名表单为「' + next + '」');
+          renderDataFormsPanel();
+          refreshDataFormBindingUi(form.id);
+          commitDataFormsChange();
+        } else {
+          renderDataFormsPanel();
+        }
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('dblclick', (e) => e.stopPropagation());
+      input.addEventListener('blur', () => finish(true));
+    };
+    const deleteActiveDataForm = () => {
+      const form = activeDataForm();
+      if (!form) return;
+      DATA_FORMS = DATA_FORMS.filter((f) => f.id !== form.id);
+      DF_VIEW.selected.clear();
+      DF_VIEW.query = '';
+      DF_VIEW.sortKey = '';
+      DF_VIEW.sortDir = '';
+      DF_VIEW.editing = null;
+      if (dfSearchEl) dfSearchEl.value = '';
+      OA_TEMPLATES.forEach((tpl) => {
+        if (tpl && tpl.dataFormId === form.id) {
+          tpl.dataFormId = '';
+          flattenLeafFields(tpl.fields).forEach((f) => { if (f) { f.dataFormSync = false; f.dataFormColumns = []; } });
+        }
+      });
+      renderDataFormsPanel();
+      refreshDataFormBindingUi(form.id);
+      commitDataFormsChange();
+      showToast('已删除数据表单「' + form.name + '」');
+    };
+    const addDataFormColumn = () => {
+      const form = activeDataForm();
+      if (!form) return;
+      const key = dfUniqueColKey(form);
+      const name = dfUniqueColName(form);
+      form.columns.push({ key: key, name: name, type: 'text' });
+      form.rows.forEach((r) => { r[key] = ''; });
+      form.updatedAt = dfNowText();
+      renderDataFormsPanel();
+      refreshDataFormBindingUi(form.id);
+      commitDataFormsChange();
+      showToast('已添加列「' + name + '」');
+    };
+    const deleteDfColumn = (colKey) => {
+      const form = activeDataForm();
+      if (!form) return;
+      const col = form.columns.find((c) => c.key === colKey);
+      if (!col) return;
+      if (form.columns.length <= 1) { showToast('至少保留一个表头列'); return; }
+      form.columns = form.columns.filter((c) => c.key !== colKey);
+      form.rows.forEach((r) => { delete r[colKey]; });
+      form.updatedAt = dfNowText();
+      if (DF_VIEW.sortKey === colKey) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+      if (DF_VIEW.editing && DF_VIEW.editing.colKey === colKey) DF_VIEW.editing = null;
+      renderDataFormsPanel();
+      refreshDataFormBindingUi(form.id);
+      commitDataFormsChange();
+      showToast('已删除列「' + col.name + '」');
+    };
+    const startDfColRename = (colKey) => {
+      const form = activeDataForm();
+      if (!form || !dfSheetHead) return;
+      const col = form.columns.find((c) => c.key === colKey);
+      const th = dfSheetHead.querySelector('th[data-df-col="' + colKey + '"]');
+      if (!col || !th || th.classList.contains('is-editing-df-name')) return;
+      const inner = th.querySelector('.th-inner');
+      const sortBtn = th.querySelector('[data-df-sort]');
+      if (!inner || !sortBtn) return;
+      th.classList.add('is-editing-df-name');
+      const input = document.createElement('input');
+      input.className = 'th-name-input';
+      input.type = 'text';
+      input.maxLength = 30;
+      input.value = col.name;
+      input.setAttribute('aria-label', '列名');
+      inner.insertBefore(input, sortBtn);
+      sortBtn.hidden = true;
+      input.focus();
+      try { input.select(); } catch (e) {}
+      let done = false;
+      const finish = (commit) => {
+        if (done) return;
+        done = true;
+        const next = input.value.trim();
+        if (commit && next && next !== col.name) {
+          col.name = next;
+          form.updatedAt = dfNowText();
+          showToast('已重命名列为「' + next + '」');
+          renderDataFormsPanel();
+          refreshDataFormBindingUi(form.id);
+          commitDataFormsChange();
+        } else {
+          renderDataFormsPanel();
+        }
+      };
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
+    };
+    const addDataFormRow = () => {
+      const form = activeDataForm();
+      if (!form) return;
+      if (!form.columns.length) { showToast('请先添加表头列'); return; }
+      const row = { id: dfNewRowId() };
+      form.columns.forEach((c) => { row[c.key] = ''; });
+      form.rows.push(row);
+      form.updatedAt = dfNowText();
+      if (String(DF_VIEW.query || '').trim()) {
+        DF_VIEW.query = '';
+        if (dfSearchEl) dfSearchEl.value = '';
+      }
+      if (DF_VIEW.sortKey) { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+      renderDataFormsPanel();
+      commitDataFormsChange();
+      const tr = dfSheetBody ? dfSheetBody.querySelector('tr[data-df-row-tr="' + row.id + '"]') : null;
+      if (tr && tr.scrollIntoView) { try { tr.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+      const firstCell = dfSheetBody ? dfSheetBody.querySelector('td[data-df-row="' + row.id + '"]') : null;
+      if (firstCell) startDfCellEdit(firstCell);
+    };
+    const deleteSelectedDataFormRows = () => {
+      const form = activeDataForm();
+      if (!form || !DF_VIEW.selected.size) return;
+      const n = DF_VIEW.selected.size;
+      form.rows = form.rows.filter((r) => !DF_VIEW.selected.has(r.id));
+      DF_VIEW.selected.clear();
+      DF_VIEW.editing = null;
+      form.updatedAt = dfNowText();
+      renderDataFormsPanel();
+      commitDataFormsChange();
+      showToast('已删除 ' + n + ' 行');
+    };
+    const applyDataFormRow = (meta) => {
+      if (!meta || !meta.formId || !meta.row) return;
+      const form = dataFormById(meta.formId);
+      if (!form) return;
+      const row = { id: String(meta.row.id || meta.rowId || dfNewRowId()) };
+      form.columns.forEach((c) => {
+        const v = meta.row[c.key];
+        row[c.key] = (v === undefined || v === null) ? '' : String(v);
+      });
+      if (!form.rows.some((r) => r.id === row.id)) {
+        form.rows.push(row);
+        form.updatedAt = dfNowText();
+      }
+      renderDataFormsPanel();
+      if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+    };
+
+    if (dfTabsEl) {
+      dfTabsEl.addEventListener('click', (event) => {
+        if (event.target && event.target.closest && event.target.closest('input')) return;
+        const tab = event.target && event.target.closest ? event.target.closest('[data-df-tab]') : null;
+        if (!tab) return;
+        const id = tab.dataset.dfTab;
+        if (id === DF_VIEW.activeId) return;
+        DF_VIEW.activeId = id;
+        DF_VIEW.query = '';
+        DF_VIEW.sortKey = '';
+        DF_VIEW.sortDir = '';
+        DF_VIEW.selected.clear();
+        DF_VIEW.editing = null;
+        if (dfSearchEl) dfSearchEl.value = '';
+        renderDataFormsPanel();
+        if (dfSheetScroll) dfSheetScroll.scrollTop = 0;
+      });
+      dfTabsEl.addEventListener('dblclick', (event) => {
+        const tab = event.target && event.target.closest ? event.target.closest('[data-df-tab]') : null;
+        if (tab) startDfFormRename(tab.dataset.dfTab);
+      });
+    }
+    if (dfNewFormBtn) dfNewFormBtn.addEventListener('click', createDataForm);
+    if (dfRenameFormBtn) dfRenameFormBtn.addEventListener('click', () => startDfFormRename(DF_VIEW.activeId));
+    if (dfAddColBtn) dfAddColBtn.addEventListener('click', addDataFormColumn);
+    if (dfAddRowBtn) dfAddRowBtn.addEventListener('click', addDataFormRow);
+    if (dfDeleteFormBtn) dfDeleteFormBtn.addEventListener('click', deleteActiveDataForm);
+    if (dfDeleteRowsBtn) dfDeleteRowsBtn.addEventListener('click', deleteSelectedDataFormRows);
+    if (dfSearchEl) {
+      dfSearchEl.addEventListener('input', () => {
+        DF_VIEW.query = dfSearchEl.value;
+        renderDataFormsPanel();
+      });
+    }
+    if (dfSheet) {
+      dfSheet.addEventListener('click', (event) => {
+        const t = event.target;
+        if (!t || !t.closest) return;
+        const sortBtn = t.closest('[data-df-sort]');
+        if (sortBtn) {
+          const key = sortBtn.dataset.dfSort;
+          if (DF_VIEW.sortKey !== key) { DF_VIEW.sortKey = key; DF_VIEW.sortDir = 'asc'; }
+          else if (DF_VIEW.sortDir === 'asc') DF_VIEW.sortDir = 'desc';
+          else { DF_VIEW.sortKey = ''; DF_VIEW.sortDir = ''; }
+          DF_VIEW.editing = null;
+          renderDataFormsPanel();
+          return;
+        }
+        const renameBtn = t.closest('[data-df-col-rename]');
+        if (renameBtn) { startDfColRename(renameBtn.dataset.dfColRename); return; }
+        const delColBtn = t.closest('[data-df-col-del]');
+        if (delColBtn) { deleteDfColumn(delColBtn.dataset.dfColDel); return; }
+        if (t.closest('[data-df-add-col-inline]')) { addDataFormColumn(); return; }
+        if (t.closest('#df-add-row-inline')) { addDataFormRow(); return; }
+        if (t.closest('.cell-editor')) return;
+        const td = t.closest('td[data-df-cell]');
+        if (td) startDfCellEdit(td);
+      });
+      dfSheet.addEventListener('change', (event) => {
+        const t = event.target;
+        if (t && t.id === 'df-select-all') {
+          const form = activeDataForm();
+          if (!form) return;
+          const visible = dfVisibleRows(form);
+          if (t.checked) visible.forEach((r) => DF_VIEW.selected.add(r.id));
+          else visible.forEach((r) => DF_VIEW.selected.delete(r.id));
+          dfSheetBody.querySelectorAll('tr[data-df-row-tr]').forEach((tr) => {
+            const box = tr.querySelector('[data-df-row-check]');
+            const on = !!(box && DF_VIEW.selected.has(tr.dataset.dfRowTr));
+            tr.classList.toggle('is-selected', on);
+            if (box) box.checked = on;
+          });
+          updateDataFormSelectionUi();
+          return;
+        }
+        const box = t && t.closest ? t.closest('[data-df-row-check]') : null;
+        if (box) {
+          const rid = box.dataset.dfRowCheck;
+          if (box.checked) DF_VIEW.selected.add(rid); else DF_VIEW.selected.delete(rid);
+          const tr = box.closest('tr[data-df-row-tr]');
+          if (tr) tr.classList.toggle('is-selected', box.checked);
+          updateDataFormSelectionUi();
+        }
+      });
+      dfSheet.addEventListener('keydown', (event) => {
+        const t = event.target;
+        if (!t || !t.classList || !t.classList.contains('cell-editor')) return;
+        const td = t.closest('td[data-df-cell]');
+        if (!td) return;
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          finishDfEdit(td, false);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          DF_VIEW.editing = null;
+          renderDataFormsPanel();
+        }
+      });
+      dfSheet.addEventListener('focusout', (event) => {
+        const t = event.target;
+        if (!t || !t.classList || !t.classList.contains('cell-editor')) return;
+        const td = t.closest('td[data-df-cell]');
+        if (!td || !DF_VIEW.editing) return;
+        if (td.dataset.dfRow === DF_VIEW.editing.rowId && td.dataset.dfCell === DF_VIEW.editing.colKey) finishDfEdit(td, false);
+      });
+    }
+
     const recordColumnDefs = {
-      assetLoan: [
-        { key: 'name', label: '姓名' }, { key: 'org', label: '组织' }, { key: 'assetCode', label: '资产编号' },
-        { key: 'startTime', label: '开始时间' }, { key: 'deadline', label: '截止时间' }
-      ],
-      permission: [
-        { key: 'name', label: '姓名' }, { key: 'org', label: '组织' }, { key: 'permissionType', label: '权限类型' },
-        { key: 'startTime', label: '开始时间' }, { key: 'deadline', label: '截止时间' }
-      ],
       logs: [
         { key: 'id', label: '审批单号' }, { key: 'type', label: '类型' }, { key: 'title', label: '标题' },
         { key: 'applicant', label: '申请人' }, { key: 'dept', label: '组织' }, { key: 'submitted', label: '提交时间' },
@@ -9243,8 +9954,6 @@
       ]
     };
     const RECORD_FILTER_STATES = {
-      assetLoan: { filters: new Map(), query: '' },
-      permission: { filters: new Map(), query: '' },
       logs: { filters: new Map(), query: '' }
     };
     const approvalLogRowList = () => {
@@ -9287,26 +9996,6 @@
       });
     };
     const recordTableRawRows = (tableKey) => {
-      if (tableKey === 'permission') {
-        return (Array.isArray(PERMISSIONS) ? PERMISSIONS : []).map((p) => ({
-          raw: p,
-          values: {
-            name: p.name || '—', org: p.org || '—', permissionType: p.permissionType || '—',
-            startTime: p.startTime || '—',
-            deadline: p.deadline === '长期' ? '长期（不限时）' : (p.deadline || '—')
-          }
-        }));
-      }
-      if (tableKey === 'assetLoan') {
-        return (Array.isArray(ASSET_LOAN_RECORDS) ? ASSET_LOAN_RECORDS : []).map((a) => ({
-          raw: a,
-          values: {
-            name: a.name || '—', org: a.org || '—', assetCode: a.assetCode || '—',
-            startTime: a.startTime || '—',
-            deadline: a.deadline === '长期' ? '长期（不限时）' : (a.deadline || '—')
-          }
-        }));
-      }
       return approvalLogRowList().map((row) => ({ raw: row.ap, values: row.values, html: row.html }));
     };
     const recordRowMatches = (tableKey, values) => {
@@ -9337,60 +10026,6 @@
       const strong = filtered && total > 0 ? '没有符合筛选条件的记录' : title;
       const sub = filtered && total > 0 ? '请调整表头筛选条件或搜索关键词' : hint;
       return '<tr class="sheet-empty-row"><td colspan="' + colspan + '"><strong>' + escapeHtml(strong) + '</strong>' + escapeHtml(sub) + '</td></tr>';
-    };
-
-    const assetLoanTbody = document.getElementById('asset-loan-tbody');
-    const assetLoanCount = document.getElementById('asset-loan-count');
-    const assetLoanInfo = document.getElementById('asset-loan-info');
-    const sideMetaAssetLoan = document.getElementById('side-meta-asset-loan');
-    const renderAssetLoanRecords = () => {
-      if (!assetLoanTbody) return;
-      const all = recordTableRawRows('assetLoan');
-      const rows = recordTableFiltered('assetLoan');
-      const active = RECORD_FILTER_STATES.assetLoan.filters.size > 0 || String(RECORD_FILTER_STATES.assetLoan.query || '').trim() !== '';
-      assetLoanTbody.innerHTML = rows.length
-        ? rows.map((entry) => {
-            const a = entry.raw;
-            const deadlineText = a.deadline === '长期' ? '长期（不限时）' : (a.deadline || '—');
-            return '<tr>' +
-              '<td class="is-sticky"><span class="cell-strong">' + escapeHtml(a.name || '—') + '</span></td>' +
-              '<td><span class="cell-wrap">' + escapeHtml(a.org || '—') + '</span></td>' +
-              '<td><span class="cell-wrap cell-mono">' + escapeHtml(a.assetCode || '—') + '</span></td>' +
-              '<td class="cell-mono">' + escapeHtml(a.startTime || '—') + '</td>' +
-              '<td class="cell-mono">' + escapeHtml(deadlineText) + '</td>' +
-            '</tr>';
-          }).join('')
-        : recordTableEmptyHtml(5, '暂无资产借用记录', '含「截止时间」字段并设置存入资产借用的审批流通过后会自动生成记录', active, all.length);
-      if (assetLoanCount) assetLoanCount.textContent = recordCountSummary('assetLoan', rows.length, all.length);
-      if (assetLoanInfo) assetLoanInfo.textContent = recordCountSummary('assetLoan', rows.length, all.length) + ' · 显示 5 列';
-      if (sideMetaAssetLoan) sideMetaAssetLoan.textContent = all.length + ' 条';
-    };
-
-    const permissionTbody = document.getElementById('permission-tbody');
-    const permissionCount = document.getElementById('permission-count');
-    const permissionInfo = document.getElementById('permission-info');
-    const sideMetaPermission = document.getElementById('side-meta-permission');
-    const renderPermissionRecords = () => {
-      if (!permissionTbody) return;
-      const all = recordTableRawRows('permission');
-      const rows = recordTableFiltered('permission');
-      const active = RECORD_FILTER_STATES.permission.filters.size > 0 || String(RECORD_FILTER_STATES.permission.query || '').trim() !== '';
-      permissionTbody.innerHTML = rows.length
-        ? rows.map((entry) => {
-            const p = entry.raw;
-            const deadlineText = p.deadline === '长期' ? '长期（不限时）' : (p.deadline || '—');
-            return '<tr>' +
-              '<td class="is-sticky"><span class="cell-strong">' + escapeHtml(p.name || '—') + '</span></td>' +
-              '<td><span class="cell-wrap">' + escapeHtml(p.org || '—') + '</span></td>' +
-              '<td><span class="cell-wrap">' + escapeHtml(p.permissionType || '—') + '</span></td>' +
-              '<td class="cell-mono">' + escapeHtml(p.startTime || '—') + '</td>' +
-              '<td class="cell-mono">' + escapeHtml(deadlineText) + '</td>' +
-            '</tr>';
-          }).join('')
-        : recordTableEmptyHtml(5, '暂无权限记录', '含「截止时间」字段并设置存入权限管理的审批流通过后会自动生成记录', active, all.length);
-      if (permissionCount) permissionCount.textContent = recordCountSummary('permission', rows.length, all.length);
-      if (permissionInfo) permissionInfo.textContent = recordCountSummary('permission', rows.length, all.length) + ' · 显示 5 列';
-      if (sideMetaPermission) sideMetaPermission.textContent = all.length + ' 条';
     };
 
     /* =====================================================
@@ -9431,9 +10066,7 @@
     const recordFilterClose = document.getElementById('record-filter-close');
     let recordFilterCtx = null;
     const recordTableRender = (tableKey) => {
-      if (tableKey === 'assetLoan' && typeof renderAssetLoanRecords === 'function') renderAssetLoanRecords();
-      else if (tableKey === 'permission' && typeof renderPermissionRecords === 'function') renderPermissionRecords();
-      else if (tableKey === 'logs' && typeof renderApprovalLogs === 'function') renderApprovalLogs();
+      if (tableKey === 'logs' && typeof renderApprovalLogs === 'function') renderApprovalLogs();
     };
     const recordColumnLabel = (tableKey, colKey) => {
       const def = (recordColumnDefs[tableKey] || []).find((c) => c.key === colKey);
@@ -9652,8 +10285,6 @@
         renderFn();
       });
     };
-    bindRecordSearch('asset-loan-search', 'assetLoan', () => renderAssetLoanRecords());
-    bindRecordSearch('permission-search', 'permission', () => renderPermissionRecords());
     bindRecordSearch('approval-log-search', 'logs', () => renderApprovalLogs());
 
     const approvalListEl = document.getElementById('approval-list');
@@ -10331,7 +10962,7 @@
       const ap = APPROVALS.find((a) => a.id === id);
       if (!ap || ap.status !== 'pending') return;
       const commentText = String(comment || '').trim();
-      const applyLocalResult = (resultApproval, assetUpdates, permissionRecord, assetLoanRecord) => {
+      const applyLocalResult = (resultApproval, assetUpdates, dataFormRow) => {
         if (resultApproval) {
           ap.status = resultApproval.status || ap.status;
           if (resultApproval.result !== undefined) ap.result = resultApproval.result;
@@ -10373,20 +11004,7 @@
           renderAssetStats();
           if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
         }
-        if (permissionRecord && permissionRecord.requestId) {
-          if (!Array.isArray(PERMISSIONS)) PERMISSIONS = [];
-          if (!PERMISSIONS.some((p) => p && p.requestId === permissionRecord.requestId)) {
-            PERMISSIONS.unshift(permissionRecord);
-          }
-          renderPermissionRecords();
-        }
-        if (assetLoanRecord && assetLoanRecord.requestId) {
-          if (!Array.isArray(ASSET_LOAN_RECORDS)) ASSET_LOAN_RECORDS = [];
-          if (!ASSET_LOAN_RECORDS.some((a) => a && a.requestId === assetLoanRecord.requestId)) {
-            ASSET_LOAN_RECORDS.unshift(assetLoanRecord);
-          }
-          renderAssetLoanRecords();
-        }
+        if (dataFormRow) applyDataFormRow(dataFormRow);
         approvalSigMap.set(id, approvalSignature(ap));
         expandedApprovals.delete(id);
         approvalComments.delete(id);
@@ -10406,7 +11024,7 @@
         };
         if (Array.isArray(assetOps)) payload.assetOps = assetOps;
         window.AMS.post('requests.decide', payload).then((res) => {
-          applyLocalResult(res.approval || null, res.assetUpdates || null, res.permissionRecord || null, res.assetLoanRecord || null);
+          applyLocalResult(res.approval || null, res.assetUpdates || null, res.dataFormRow || null);
         }).catch((err) => {
           showToast('审批失败：' + (err && err.message ? err.message : '请检查后端服务'));
         });
@@ -10606,21 +11224,14 @@
           approvalSigMap = nextMap;
         }
       }
-      if (Array.isArray(data.permissions)) {
+      if (Array.isArray(data.dataForms) && Date.now() >= dfGuardUntil) {
         try {
-          if (JSON.stringify(PERMISSIONS) !== JSON.stringify(data.permissions)) {
-            PERMISSIONS = data.permissions;
+          const nextForms = normalizeDataFormList(data.dataForms);
+          if (JSON.stringify(DATA_FORMS) !== JSON.stringify(nextForms)) {
+            DATA_FORMS = nextForms;
             if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
-            renderPermissionRecords();
-          }
-        } catch (e) {}
-      }
-      if (Array.isArray(data.assetLoans)) {
-        try {
-          if (JSON.stringify(ASSET_LOAN_RECORDS) !== JSON.stringify(data.assetLoans)) {
-            ASSET_LOAN_RECORDS = data.assetLoans;
-            if (window.AMS && typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
-            renderAssetLoanRecords();
+            renderDataFormsPanel();
+            refreshDataFormBindingUi();
           }
         } catch (e) {}
       }
@@ -13551,7 +14162,7 @@
     renderTemplateDetail();
     renderApprovalStats();
     renderApprovals();
-    renderPermissionRecords();
+    renderDataFormsPanel();
     renderApprovalLogs();
     initApprovalNotifyButton();
     startApprovalPolling();
@@ -13571,8 +14182,7 @@
     renderAssetStats();
     renderAdminAssetAll();
     if (typeof initRecordTableFilters === 'function') initRecordTableFilters();
-    if (typeof renderAssetLoanRecords === 'function') renderAssetLoanRecords();
-    if (typeof renderPermissionRecords === 'function') renderPermissionRecords();
+    if (typeof renderDataFormsPanel === 'function') renderDataFormsPanel();
     if (typeof renderApprovalLogs === 'function') renderApprovalLogs();
 
     const hashPanel = (location.hash || '').replace('#', '');
@@ -13592,6 +14202,7 @@
         templates: () => OA_TEMPLATES,
         approvals: () => APPROVALS,
         assets: () => ASSETS,
+        dataForms: () => DATA_FORMS,
         config: () => ({
           customFields: customFields,
           fieldOverrides: fieldOverrides,

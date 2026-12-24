@@ -13,6 +13,7 @@
     templates: 'templates.save',
     approvals: 'approvals.save',
     assets: 'assets.save',
+    dataForms: 'data_forms.save',
     config: 'config.save'
   };
 
