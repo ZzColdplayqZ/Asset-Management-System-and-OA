@@ -2147,6 +2147,8 @@
     /* Inline editing */
     .sheet td[data-adm-edit] { cursor: cell; }
     .sheet td[data-adm-edit]:hover { box-shadow: inset 0 0 0 1px var(--rule-solid); }
+    .sheet td.is-auto-org { cursor: default; }
+    .sheet td.is-auto-org:hover { box-shadow: none; }
     .cell-editor {
       width: 100%;
       min-width: 68px;
@@ -3554,7 +3556,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.44</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.45</span>
       </div>
     </div>
   </header>
@@ -4633,7 +4635,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <p class="dialog-intro">以下导入资产的使用人在组织中存在<strong>同名成员</strong>，请选择要绑定的成员；导入资产的归属团队将按所选成员的部门更新。</p>
+      <p class="dialog-intro">以下导入资产的使用人在组织中存在<strong>同名成员</strong>，请选择要绑定的成员；导入资产的「组织」将按所选成员所在部门自动填入。</p>
       <ul class="bind-list" id="asset-bind-list"></ul>
       <div class="dialog-foot">
         <button class="btn btn-sm" type="button" id="asset-bind-cancel">取消导入</button>
@@ -4869,13 +4871,14 @@
         if (!Array.isArray(asset.modifyHistory)) asset.modifyHistory = [];
         asset.modifyHistory.unshift({
           time: formatNow(), by: actor || '周子健',
-          field: '归属团队（随成员部门自动更新）', before: before || '—', after: dept
+          field: '组织（随成员部门自动更新）', before: before || '—', after: dept
         });
         changed += 1;
       });
-      if (changed > 0 && !silent) {
+      if (changed > 0) {
         if (typeof renderAssetStats === 'function') renderAssetStats();
-        if (typeof isAssetsPanelActive === 'function' && isAssetsPanelActive() && typeof renderAdminSheet === 'function') renderAdminSheet();
+        // 无论资产面板当前是否可见都刷新（隐藏时记录挂起渲染，切回资产管理立即呈现最新数据）
+        if (typeof renderAdminSheet === 'function') renderAdminSheet();
       }
       return changed;
     }
@@ -5398,7 +5401,7 @@
       }
       const teamChanged = syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健');
       renderOrgAll();
-      showToast('已将 ' + name + ' 移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
+      showToast('已将 ' + name + ' 移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的组织' : ''));
     };
 
     /* 自定义部门下拉（可输入筛选，也可直接输入新部门名称） */
@@ -5642,7 +5645,7 @@
       const teamChanged = syncAssetTeamsForMember(name, dept && dept !== '未分配' ? dept : undefined, '周子健');
       addMemberDialog.close();
       renderOrgAll();
-      showToast('已添加成员 ' + name + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
+      showToast('已添加成员 ' + name + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的组织' : ''));
     });
 
     /* 批量改部门 / 移动 */
@@ -5677,12 +5680,8 @@
         teamChanged += syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健', true);
       });
       batchDeptDialog.close();
-      if (teamChanged > 0) {
-        if (typeof renderAssetStats === 'function') renderAssetStats();
-        if (typeof isAssetsPanelActive === 'function' && isAssetsPanelActive() && typeof renderAdminSheet === 'function') renderAdminSheet();
-      }
       renderOrgAll();
-      showToast('已将 ' + n + ' 名成员移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
+      showToast('已将 ' + n + ' 名成员移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的组织' : ''));
     });
 
     /* 批量改角色 */
@@ -6010,7 +6009,7 @@
     const FLOW_FIELD_LABEL_MAP = {
       applicantName: '申请人', applicantDept: '申请人部门', applicantTitle: '申请人岗位',
       type: '申请类型', subject: '申请说明', date: '期望日期',
-      assetCost: '设备成本', assetType: '设备类型', assetTeam: '归属团队', assetStatus: '使用状态', asset: '关联资产编号'
+      assetCost: '设备成本', assetType: '设备类型', assetTeam: '组织', assetStatus: '使用状态', asset: '关联资产编号'
     };
     const NODE_META = {
       approval: { kind: '审批节点', cls: 'is-approval' },
@@ -11510,19 +11509,19 @@
               const afterUser = u.userAfter ? u.userAfter : '—';
               a.user = u.userAfter ? u.userAfter : '';
               a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用人（审批资产操作）', before: beforeUser, after: afterUser });
-              // 归属团队跟随新使用人所在组织自动更新
+              // 组织跟随新使用人所在组织自动更新
               const newTeam = memberOrgDeptOf(a.user);
               if (newTeam) {
                 const beforeTeam = String(a.team || '').trim() || '—';
                 if (beforeTeam !== newTeam) {
                   a.team = newTeam;
-                  a.modifyHistory.unshift({ time: nowText, by: actor, field: '归属团队（随使用人自动更新）', before: beforeTeam, after: newTeam });
+                  a.modifyHistory.unshift({ time: nowText, by: actor, field: '组织（随使用人自动更新）', before: beforeTeam, after: newTeam });
                 }
               }
             }
           });
           renderAssetStats();
-          if (typeof renderAdminSheet === 'function' && typeof adminSheetPendingRender !== 'undefined' && !adminSheetPendingRender) renderAdminSheet();
+          if (typeof renderAdminSheet === 'function') renderAdminSheet();
         }
         if (dataFormRow) applyDataFormRow(dataFormRow);
         approvalSigMap.set(id, approvalSignature(ap));
@@ -11797,7 +11796,7 @@
       { key: 'id', label: '资产编号', locked: true, type: 'text', builtin: true },
       { key: 'status', label: '使用状态', type: 'single', builtin: true, options: ['在库', '使用中', '借出', '维修中', '已报废'] },
       { key: 'type', label: '设备类型', type: 'single', builtin: true, options: ['笔记本', '显示器', '测试机', '门禁卡', '工作站', '投影仪', '网络设备'] },
-      { key: 'team', label: '归属团队', type: 'text', builtin: true },
+      { key: 'team', label: '组织', type: 'text', builtin: true },
       { key: 'user', label: '使用人', type: 'person', builtin: true, linkedOrg: true },
       { key: 'supplier', label: '供应商', type: 'text', builtin: true },
       { key: 'cost', label: '设备成本', type: 'currency', builtin: true },
@@ -12428,6 +12427,10 @@
       if (isValueHiddenForEmployee(key, value)) {
         inner = '<span class="th-hidden-tag">值隐藏</span>' + inner;
       }
+      if (key === 'team') {
+        classes += ' is-auto-org';
+        return '<td class="' + classes + '" data-adm-edit="' + key + '" title="' + escapeHtml(assetFieldLabel('team')) + '随使用人所在组织自动更新">' + inner + '</td>';
+      }
       return '<td class="' + classes + '" data-adm-edit="' + key + '" title="点击编辑 ' + escapeHtml(meta ? meta.label : assetFieldLabel(key)) + '">' + inner + '</td>';
     };
 
@@ -12719,7 +12722,7 @@
       applyCellSelectionClasses();
     };
 
-    /* Unified commit with modify history + undo/redo（使用人变更时归属团队自动跟随其组织） */
+    /* Unified commit with modify history + undo/redo（使用人变更时「组织」自动跟随其所在组织） */
     const applyCellEdits = (edits, label) => {
       const changes = [];
       const pushChange = (id, key, value, auto) => {
@@ -12730,10 +12733,12 @@
         if (newNorm === oldValue) return;
         changes.push({ id, key, before: oldValue, after: newNorm, auto: !!auto });
       };
-      edits.forEach(({ id, key, value }) => pushChange(id, key, value, false));
-      // 使用人变更 → 归属团队自动更新为使用人在组织管理中的部门；同批次显式修改的归属团队优先
+      edits.forEach(({ id, key, value }) => {
+        if (key === 'team') return; // 「组织」由使用人所在组织自动带出，不接受手动/粘贴修改
+        pushChange(id, key, value, false);
+      });
+      // 使用人变更 → 组织自动更新为使用人在组织管理中的部门
       changes.filter((ch) => ch.key === 'user').forEach((uc) => {
-        if (changes.some((c) => c.id === uc.id && c.key === 'team')) return;
         const dept = memberOrgDeptOf(uc.after === '—' ? '' : uc.after);
         if (dept) pushChange(uc.id, 'team', dept, true);
       });
@@ -12919,7 +12924,7 @@
           const orgDept = memberOrgDeptOf(name);
           closePersonEditor();
           applyCellEdits([{ id: assetId, key, value: name }], '');
-          const teamNote = orgDept && prevTeam !== orgDept ? '，归属团队已更新为「' + orgDept + '」' : '';
+          const teamNote = orgDept && prevTeam !== orgDept ? '，组织已更新为「' + orgDept + '」' : '';
           const memberLabel = member ? (orgDept || member.dept) + (member.uid && member.uid.indexOf('asset:') !== 0 ? ' · ' + member.uid : '') : '';
           showToast('已关联使用人「' + name + '」' + (memberLabel ? '（' + memberLabel + '）' : '') + teamNote);
         });
@@ -12990,6 +12995,7 @@
       if (!asset || !key) return;
       const field = fieldDefOf(key);
       const type = field.type || 'text';
+      if (key === 'team') { showToast('「' + assetFieldLabel('team') + '」随使用人所在组织自动更新，请修改使用人'); return; }
       if (type === 'multi') { openMultiEditor(td, asset, key, field); return; }
       if (type === 'person') { openPersonEditor(td, asset, key, field); return; }
       const oldValue = assetValueOf(asset, key);
@@ -14498,7 +14504,7 @@
       '资产编号': 'id', 'id': 'id',
       '使用状态': 'status', '状态': 'status', 'status': 'status',
       '设备类型': 'type', '类型': 'type', 'type': 'type',
-      '归属团队': 'team', '团队': 'team', 'team': 'team',
+      '组织': 'team', '所属组织': 'team', '归属团队': 'team', '团队': 'team', '部门': 'team', 'team': 'team',
       '使用人': 'user', 'user': 'user',
       '供应商': 'supplier', 'supplier': 'supplier',
       '设备成本': 'cost', '成本': 'cost', 'cost': 'cost',
@@ -14594,12 +14600,12 @@
 
       if (!ambiguous.length) {
         const matchedCount = Object.keys(bindings).length;
-        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新归属团队' : '');
+        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新组织' : '');
         return;
       }
 
       assetBindList.innerHTML = ambiguous.map((a, i) => {
-        const options = ['<option value="">不绑定（保留导入的归属团队）</option>'].concat(a.members.map((m, j) =>
+        const options = ['<option value="">不绑定（保留导入的组织）</option>'].concat(a.members.map((m, j) =>
           '<option value="' + j + '">' + escapeHtml(memberBindLabel(m)) + '</option>'
         )).join('');
         return '<li class="bind-item" data-bind-index="' + i + '">' +
@@ -14632,7 +14638,7 @@
         cleanup();
         assetBindDialog.close();
         const matchedCount = Object.keys(bindings).length;
-        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新归属团队' : '');
+        finishImport(bindings, matchedCount ? '按姓名匹配 ' + matchedCount + ' 个使用人并更新组织' : '');
       };
       assetBindOk.addEventListener('click', onOk);
       assetBindCancel.addEventListener('click', onCancel);
