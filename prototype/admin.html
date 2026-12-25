@@ -3554,7 +3554,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.43</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.44</span>
       </div>
     </div>
   </header>
@@ -4819,6 +4819,67 @@
     const memberDeptOrder = Array.from(new Set(MEMBERS.map((m) => String(m.dept || '').trim()).filter(Boolean)));
     let derivedMemberIndex = null;
 
+    /* 使用人组织解析与归属团队联动：资产的「归属团队」自动跟随「使用人」所在组织（部门） */
+    function primaryTeamOfUser(name) {
+      const n = String(name === undefined || name === null ? '' : name).trim();
+      if (!n) return '';
+      const counts = new Map();
+      ASSETS.forEach((asset) => {
+        if (!asset) return;
+        const u = String(asset.user === undefined || asset.user === null ? '' : asset.user).trim();
+        if (u !== n) return;
+        const t = String(asset.team === undefined || asset.team === null ? '' : asset.team).trim();
+        if (orgBlank(t)) return;
+        counts.set(t, (counts.get(t) || 0) + 1);
+      });
+      let best = '';
+      let bestCount = -1;
+      counts.forEach((c, t) => { if (c > bestCount) { best = t; bestCount = c; } });
+      return best;
+    }
+    function memberOrgDeptOf(name) {
+      const n = String(name === undefined || name === null ? '' : name).trim();
+      if (!n || n === '—') return '';
+      let dept = '';
+      if (Object.prototype.hasOwnProperty.call(ORG_DEPT_OVERRIDES, n) && ORG_DEPT_OVERRIDES[n]) {
+        dept = String(ORG_DEPT_OVERRIDES[n]).trim();
+      } else {
+        const m = MEMBERS.find((x) => x && String(x.name || '').trim() === n);
+        if (!m) return '';
+        dept = primaryTeamOfUser(n) || String(m.dept || '').trim() || '未分配';
+      }
+      if (ORG_HIDDEN_DEPTS.indexOf(dept) >= 0) return '未分配';
+      return dept || '未分配';
+    }
+    /* 组织管理中调整成员部门后，把使用该成员的资产「归属团队」自动更新为新部门（explicitDept 为调整后的部门） */
+    function syncAssetTeamsForMember(name, explicitDept, actor, silent) {
+      const user = String(name === undefined || name === null ? '' : name).trim();
+      if (!user) return 0;
+      let dept = explicitDept === undefined || explicitDept === null ? memberOrgDeptOf(user) : String(explicitDept).trim();
+      if (!dept) return 0;
+      if (ORG_HIDDEN_DEPTS.indexOf(dept) >= 0) dept = '未分配';
+      let changed = 0;
+      ASSETS.forEach((asset) => {
+        if (!asset) return;
+        const u = String(asset.user === undefined || asset.user === null ? '' : asset.user).trim();
+        if (u !== user) return;
+        const before = String(asset.team === undefined || asset.team === null ? '' : asset.team).trim();
+        if (before === dept) return;
+        asset.team = dept;
+        if (!Array.isArray(asset.modifyHistory)) asset.modifyHistory = [];
+        asset.modifyHistory.unshift({
+          time: formatNow(), by: actor || '周子健',
+          field: '归属团队（随成员部门自动更新）', before: before || '—', after: dept
+        });
+        changed += 1;
+      });
+      if (changed > 0 && !silent) {
+        if (typeof renderAssetStats === 'function') renderAssetStats();
+        if (typeof isAssetsPanelActive === 'function' && isAssetsPanelActive() && typeof renderAdminSheet === 'function') renderAdminSheet();
+      }
+      return changed;
+    }
+
     const buildOrgIndex = () => {
       const userTeams = new Map();
       const userAssetCount = new Map();
@@ -5335,8 +5396,9 @@
         ORG_DEPT_OVERRIDES[name] = dept;
         ensureOrgDept(dept);
       }
+      const teamChanged = syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健');
       renderOrgAll();
-      showToast('已将 ' + name + ' 移动到部门「' + dept + '」');
+      showToast('已将 ' + name + ' 移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
     };
 
     /* 自定义部门下拉（可输入筛选，也可直接输入新部门名称） */
@@ -5577,9 +5639,10 @@
         ORG_DEPT_OVERRIDES[name] = dept;
         ensureOrgDept(dept);
       }
+      const teamChanged = syncAssetTeamsForMember(name, dept && dept !== '未分配' ? dept : undefined, '周子健');
       addMemberDialog.close();
       renderOrgAll();
-      showToast('已添加成员 ' + name);
+      showToast('已添加成员 ' + name + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
     });
 
     /* 批量改部门 / 移动 */
@@ -5603,6 +5666,7 @@
       if (!dept) { showToast('请输入目标部门'); if (batchDeptInput) batchDeptInput.focus(); return; }
       const view = buildOrgIndex();
       let n = 0;
+      let teamChanged = 0;
       Array.from(memberSelection).forEach((name) => {
         const m = materializeMember(view, name);
         if (!m) return;
@@ -5610,10 +5674,15 @@
         if (dept === '未分配') delete ORG_DEPT_OVERRIDES[name];
         else { ORG_DEPT_OVERRIDES[name] = dept; ensureOrgDept(dept); }
         n += 1;
+        teamChanged += syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健', true);
       });
       batchDeptDialog.close();
+      if (teamChanged > 0) {
+        if (typeof renderAssetStats === 'function') renderAssetStats();
+        if (typeof isAssetsPanelActive === 'function' && isAssetsPanelActive() && typeof renderAdminSheet === 'function') renderAdminSheet();
+      }
       renderOrgAll();
-      showToast('已将 ' + n + ' 名成员移动到部门「' + dept + '」');
+      showToast('已将 ' + n + ' 名成员移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的归属团队' : ''));
     });
 
     /* 批量改角色 */
@@ -5799,7 +5868,7 @@
           if (name) target.name = name;
           if (pinyin) target.portalAccount = pinyin;
           if (phone) target.phone = phone;
-          if (dept) { target.dept = dept; ORG_DEPT_OVERRIDES[target.name] = dept; ensureOrgDept(dept); }
+          if (dept) { target.dept = dept; ORG_DEPT_OVERRIDES[target.name] = dept; ensureOrgDept(dept); syncAssetTeamsForMember(target.name, dept, '周子健', true); }
           updated += 1;
           return;
         }
@@ -5816,7 +5885,7 @@
           portalAccount: pinyin || '',
           phone: phone || ''
         });
-        if (dept) { ORG_DEPT_OVERRIDES[newName] = dept; ensureOrgDept(dept); }
+        if (dept) { ORG_DEPT_OVERRIDES[newName] = dept; ensureOrgDept(dept); syncAssetTeamsForMember(newName, dept, '周子健', true); }
         added += 1;
       });
       renderOrgAll();
@@ -11441,6 +11510,15 @@
               const afterUser = u.userAfter ? u.userAfter : '—';
               a.user = u.userAfter ? u.userAfter : '';
               a.modifyHistory.unshift({ time: nowText, by: actor, field: '使用人（审批资产操作）', before: beforeUser, after: afterUser });
+              // 归属团队跟随新使用人所在组织自动更新
+              const newTeam = memberOrgDeptOf(a.user);
+              if (newTeam) {
+                const beforeTeam = String(a.team || '').trim() || '—';
+                if (beforeTeam !== newTeam) {
+                  a.team = newTeam;
+                  a.modifyHistory.unshift({ time: nowText, by: actor, field: '归属团队（随使用人自动更新）', before: beforeTeam, after: newTeam });
+                }
+              }
             }
           });
           renderAssetStats();
@@ -12641,27 +12719,38 @@
       applyCellSelectionClasses();
     };
 
-    /* Unified commit with modify history + undo/redo */
+    /* Unified commit with modify history + undo/redo（使用人变更时归属团队自动跟随其组织） */
     const applyCellEdits = (edits, label) => {
       const changes = [];
-      edits.forEach(({ id, key, value }) => {
+      const pushChange = (id, key, value, auto) => {
         const asset = ASSETS.find((a) => a.id === id);
         if (!asset) return;
         const oldValue = assetValueOf(asset, key);
         const newNorm = value === undefined || value === null || String(value).trim() === '' ? '—' : String(value).trim();
         if (newNorm === oldValue) return;
-        changes.push({ id, key, before: oldValue, after: newNorm });
+        changes.push({ id, key, before: oldValue, after: newNorm, auto: !!auto });
+      };
+      edits.forEach(({ id, key, value }) => pushChange(id, key, value, false));
+      // 使用人变更 → 归属团队自动更新为使用人在组织管理中的部门；同批次显式修改的归属团队优先
+      changes.filter((ch) => ch.key === 'user').forEach((uc) => {
+        if (changes.some((c) => c.id === uc.id && c.key === 'team')) return;
+        const dept = memberOrgDeptOf(uc.after === '—' ? '' : uc.after);
+        if (dept) pushChange(uc.id, 'team', dept, true);
       });
       if (!changes.length) return 0;
+      const changeFieldLabel = (ch, prefix) => {
+        const field = ASSET_FIELDS.find((f) => f.key === ch.key);
+        const base = field ? field.label : ch.key;
+        return (prefix || '') + base + (ch.auto ? '（随使用人自动更新）' : '');
+      };
       const commit = (list, kind) => {
         list.forEach((ch) => {
           const asset = ASSETS.find((a) => a.id === ch.id);
           if (!asset) return;
           asset[ch.key] = ch.after === '—' ? '' : ch.after;
           if (!Array.isArray(asset.modifyHistory)) asset.modifyHistory = [];
-          const field = ASSET_FIELDS.find((f) => f.key === ch.key);
           asset.modifyHistory.unshift({
-            time: formatNow(), by: '周子健', field: (kind || '') + (field ? field.label : ch.key),
+            time: formatNow(), by: '周子健', field: changeFieldLabel(ch, kind),
             before: ch.before, after: ch.after
           });
         });
@@ -12672,7 +12761,7 @@
       adminAssets.redoStack = [];
       renderAssetStats();
       renderAdminSheet();
-      return changes.length;
+      return changes.filter((ch) => !ch.auto).length;
     };
 
     const undoRedo = (isUndo) => {
@@ -12688,7 +12777,7 @@
         if (!Array.isArray(asset.modifyHistory)) asset.modifyHistory = [];
         const field = ASSET_FIELDS.find((f) => f.key === ch.key);
         asset.modifyHistory.unshift({
-          time: formatNow(), by: '周子健', field: (isUndo ? '撤销 ' : '重做 ') + (field ? field.label : ch.key),
+          time: formatNow(), by: '周子健', field: (isUndo ? '撤销 ' : '重做 ') + (field ? field.label : ch.key) + (ch.auto ? '（随使用人自动更新）' : ''),
           before: isUndo ? ch.after : ch.before, after: target
         });
       });
@@ -12825,9 +12914,14 @@
           const name = btn.dataset.personName;
           const { assetId, key } = personEditorCtx;
           const member = findMemberByName(name);
+          const asset = ASSETS.find((a) => a.id === assetId);
+          const prevTeam = asset ? assetValueOf(asset, 'team') : '—';
+          const orgDept = memberOrgDeptOf(name);
           closePersonEditor();
           applyCellEdits([{ id: assetId, key, value: name }], '');
-          showToast('已关联使用人「' + name + '」' + (member ? '（' + member.dept + (member.uid && member.uid.indexOf('asset:') !== 0 ? ' · ' + member.uid : '') + '）' : ''));
+          const teamNote = orgDept && prevTeam !== orgDept ? '，归属团队已更新为「' + orgDept + '」' : '';
+          const memberLabel = member ? (orgDept || member.dept) + (member.uid && member.uid.indexOf('asset:') !== 0 ? ' · ' + member.uid : '') : '';
+          showToast('已关联使用人「' + name + '」' + (memberLabel ? '（' + memberLabel + '）' : '') + teamNote);
         });
       });
     };
@@ -14450,8 +14544,8 @@
         }
         const asset = { id: item.id, name: item.name || [item.brand, item.model].filter(Boolean).join(' ').trim() || item.id };
         ASSET_FIELDS.forEach((f) => { asset[f.key] = item[f.key] !== undefined ? item[f.key] : (item[f.label] !== undefined ? item[f.label] : ''); });
-        // 根据使用人姓名匹配到的组织成员部门更新「归属团队」
-        const boundDept = deptBindings && asset.user ? deptBindings[String(asset.user).trim()] : '';
+        // 根据使用人姓名匹配到的组织成员部门更新「归属团队」（未显式绑定同名成员时按组织管理中的成员部门自动填入）
+        const boundDept = (deptBindings && asset.user ? deptBindings[String(asset.user).trim()] : '') || memberOrgDeptOf(asset.user);
         if (boundDept) asset.team = boundDept;
         asset.status = asset.status || '在库';
         asset.modifyHistory = [{ time: formatNow(), by: '周子健', field: '导入', before: '—', after: '表格导入' }];
