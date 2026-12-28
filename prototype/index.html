@@ -1342,11 +1342,11 @@
     </section>
 
     <div class="dashboard">
-      <!-- ============ 1. 已申请使用设备 ============ -->
+      <!-- ============ 1. 正在使用设备 ============ -->
       <section class="card" aria-labelledby="devices-title">
         <div class="card-head">
           <div>
-            <h2 id="devices-title">已申请使用设备</h2>
+            <h2 id="devices-title">正在使用设备</h2>
           </div>
           <span class="card-meta">共 3 台 · 使用中 2 · 即将到期 1</span>
         </div>
@@ -3110,7 +3110,7 @@
       });
     }
 
-    /* ---------- 已申请使用设备（后端资产中 使用人=当前用户 的资产） ---------- */
+    /* ---------- 正在使用设备（后端资产中 使用人=当前用户 的资产） ---------- */
     const ASSET_PILL = { '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' };
     const renderDevices = () => {
       if (!assetsData) return;
