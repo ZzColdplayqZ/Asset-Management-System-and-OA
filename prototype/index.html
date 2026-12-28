@@ -259,7 +259,8 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
     }
 
     .eyebrow {
@@ -328,10 +329,11 @@
     .dashboard {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr);
+      grid-auto-rows: auto;
       gap: 20px;
       align-items: stretch;
-      flex: 1 1 auto;
+      align-content: start;
+      flex: 1 0 auto;
       min-height: 0;
     }
     .card {
@@ -341,8 +343,8 @@
       padding: 22px 24px;
       min-width: 0;
       min-height: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
+      overflow-x: clip;
+      overflow-y: visible;
       display: flex;
       flex-direction: column;
     }
@@ -1247,7 +1249,7 @@
 
     /* ---------- Responsive ---------- */
     @media (max-width: 1040px) {
-      .dashboard { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(280px, 1fr); overflow-y: auto; }
+      .dashboard { grid-template-columns: 1fr; }
       .span-7, .span-5 { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
@@ -1273,6 +1275,20 @@
       .oa-tiles { grid-template-columns: 1fr; }
       .ticket-head { align-items: flex-start; }
       .ticket-meta { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .header-inner { padding: 0 12px; gap: 6px; }
+      .brand { font-size: 21px; }
+      .header-actions { gap: 6px; }
+      .mode-switch a { padding: 3px 6px; font-size: 11px; }
+      .icon-btn { width: 34px; height: 34px; }
+      .avatar { width: 30px; height: 30px; font-size: 12px; }
+      .user-chip { padding-left: 6px; gap: 4px; }
+      .logout-btn { height: 26px; padding: 0 7px; }
+    }
+    @media (max-width: 380px) {
+      .user-chip { padding-left: 0; border-left: 0; }
+      .user-chip .avatar { display: none; }
     }
   </style>
 </head>
@@ -2802,6 +2818,41 @@
       return tk;
     };
     const ticketOwnedByCurrentUser = (t) => !!(t && !ticketCcOnly(t) && CURRENT_USER && String(t.applicant || '') === String(CURRENT_USER.name || ''));
+    /* 顶部摘要随实际审批单与设备数据更新，避免静态文案与卡片数据不一致 */
+    const renderHeroSummary = () => {
+      const subEl = document.querySelector('.hero-sub');
+      if (!subEl) return;
+      const parts = [];
+      let hasData = false;
+      if (ticketsData) {
+        hasData = true;
+        const active = ticketsData.filter((t) => ticketEffectiveStatus(t) === 'active').length;
+        parts.push(active > 0 ? active + ' 张审批单正在处理中' : '暂无进行中的审批单');
+      }
+      if (assetsData) {
+        hasData = true;
+        const now = new Date();
+        const dueDays = [];
+        assetsData.forEach((a) => {
+          if (a.user !== CURRENT_USER.name || (a.status !== '使用中' && a.status !== '借出')) return;
+          if (a.status !== '借出') return;
+          const m = /预计\s*(\d{4}-\d{2}-\d{2})\s*归还/.exec(a.note || '');
+          if (!m) return;
+          const diff = Math.ceil((new Date(m[1] + 'T00:00:00') - now) / 86400000);
+          if (diff <= 7) dueDays.push(Math.max(0, diff));
+        });
+        if (dueDays.length) {
+          const minDays = Math.min.apply(null, dueDays);
+          if (minDays <= 0) parts.push('1 台设备已到归还日期');
+          else if (dueDays.length > 1) parts.push(dueDays.length + ' 台设备即将到期，最近 1 台将在 <strong>' + minDays + ' 天后</strong> 到期归还');
+          else parts.push('1 台设备将在 <strong>' + minDays + ' 天后</strong> 到期归还');
+        } else {
+          parts.push('暂无即将到期的设备');
+        }
+      }
+      if (!hasData) return;
+      subEl.innerHTML = parts.join('，') + '。新申请可点击「发起审批」。';
+    };
     const renderTickets = () => {
       if (!ticketsData || !ticketListEl) return;
       const activeCount = ticketsData.filter((t) => ticketEffectiveStatus(t) === 'active').length;
@@ -2874,6 +2925,7 @@
           '</div>' +
         '</article>';
       }).join('');
+      renderHeroSummary();
     };
 
     const applyTicketFilter = (status) => {
@@ -3108,6 +3160,7 @@
         const inUse = mine.filter((a) => a.status === '使用中').length;
         cardMeta.textContent = '共 ' + mine.length + ' 台 · 使用中 ' + inUse + ' · 即将到期 ' + dueCount;
       }
+      renderHeroSummary();
     };
 
     /* ---------- Init ---------- */
