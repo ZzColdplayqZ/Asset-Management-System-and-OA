@@ -1116,6 +1116,7 @@
     .asset-option-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .asset-option-id { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
     .asset-option-name { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+    .asset-option-owner { font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
     .asset-option .pill { flex: none; font-size: 11px; padding: 1px 8px; }
     .asset-menu-empty { padding: 12px 10px; font-size: 12px; color: var(--soft); text-align: center; }
     .asset-picked {
@@ -1134,6 +1135,7 @@
     .asset-picked[hidden] { display: none; }
     .asset-picked .mono { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink); }
     .asset-picked .pill { font-size: 10.5px; padding: 1px 8px; }
+    .asset-owner { font-size: 11px; color: var(--soft); }
     .asset-picked.is-multi { flex-direction: column; align-items: stretch; gap: 6px; }
     .asset-pick-chip {
       display: flex;
@@ -1951,9 +1953,24 @@
       if (__AMS_S && Array.isArray(__AMS_S.members)) __AMS_S.members.forEach((m) => add(m.dept));
       return list;
     };
+    /* 审批单资产选择仅显示在库 / 使用中 / 借用（借出）三种状态的资产，并展示使用人或借出人 */
+    const OA_ASSET_SELECTABLE_STATUSES = ['在库', '使用中', '借出', '借用', '借用中'];
+    const oaAssetOwnerLabel = (a) => {
+      const user = String((a && a.user) || '').trim();
+      const status = String((a && a.status) || '').trim();
+      if (!user || user === '—' || status === '在库') return '';
+      if (status === '使用中') return '使用人：' + user;
+      if (status === '借出' || status === '借用' || status === '借用中') return '借出人：' + user;
+      return '';
+    };
     const oaFormAssets = () => ((__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : [])
-      .filter((a) => a && a.id)
-      .map((a) => ({ id: String(a.id), name: String(a.name || ''), status: String(a.status || '') }));
+      .filter((a) => a && a.id && OA_ASSET_SELECTABLE_STATUSES.indexOf(String(a.status || '').trim()) >= 0)
+      .map((a) => ({
+        id: String(a.id),
+        name: String(a.name || ''),
+        status: String(a.status || ''),
+        user: (a.user && a.user !== '—') ? String(a.user) : ''
+      }));
 
     /* ---------- 资产选择下拉：显示资产编号 + 名称 + 使用状态；支持单选与多选、输入过滤与键盘选择 ---------- */
     const oaAssetPillClass = (status) => ({ '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' }[status] || 'pill');
@@ -1976,8 +1993,10 @@
         return;
       }
       pickedEl.hidden = false;
+      const owner = oaAssetOwnerLabel(match);
       pickedEl.innerHTML = '<span class="mono">' + esc(match.id) + '</span>' +
         (match.name ? '<span>' + esc(match.name) + '</span>' : '') +
+        (owner ? '<span class="asset-owner">' + esc(owner) + '</span>' : '') +
         '<span class="' + oaAssetPillClass(match.status) + '">' + esc(match.status || '未设置状态') + '</span>';
     };
     const renderAssetMultiPicked = (ctx) => {
@@ -1995,9 +2014,11 @@
         const match = ctx.items.find((a) => a.id === id);
         const name = match ? match.name : '';
         const status = match ? match.status : '';
+        const owner = oaAssetOwnerLabel(match);
         return '<span class="asset-pick-chip" data-pick-chip="' + esc(id) + '">' +
           '<span class="mono">' + esc(id) + '</span>' +
           (name ? '<span class="asset-pick-name">' + esc(name) + '</span>' : '') +
+          (owner ? '<span class="asset-owner">' + esc(owner) + '</span>' : '') +
           '<span class="' + oaAssetPillClass(status) + '">' + esc(status || '—') + '</span>' +
           '<button class="asset-pick-remove" type="button" data-asset-pick-remove="' + esc(id) + '" aria-label="移除 ' + esc(id) + '">✕</button>' +
         '</span>';
@@ -2022,20 +2043,22 @@
         const isExactId = !!raw && ctx.items.some((a) => a.id === raw);
         q = isExactId ? '' : raw.toLowerCase();
       }
-      const list = q ? ctx.items.filter((a) => (a.id + ' ' + a.name + ' ' + a.status).toLowerCase().includes(q)) : ctx.items;
+      const list = q ? ctx.items.filter((a) => (a.id + ' ' + a.name + ' ' + a.status + ' ' + a.user).toLowerCase().includes(q)) : ctx.items;
       ctx.matches = list;
       ctx.activeIdx = -1;
       const isSelected = (id) => (ctx.multi ? ctx.selectedIds.has(id) : id === ctx.selected);
       ctx.menu.innerHTML = list.length
         ? list.map((a) => {
             const sel = isSelected(a.id);
+            const owner = oaAssetOwnerLabel(a);
             return '<button class="asset-option' + (sel ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + sel + '" data-asset-opt="' + esc(a.id) + '">' +
               '<span class="asset-option-main"><span class="asset-option-id">' + (ctx.multi && sel ? '✓ ' : '') + esc(a.id) + '</span>' +
-              (a.name ? '<span class="asset-option-name">' + esc(a.name) + '</span>' : '') + '</span>' +
+              (a.name ? '<span class="asset-option-name">' + esc(a.name) + '</span>' : '') +
+              (owner ? '<span class="asset-option-owner">' + esc(owner) + '</span>' : '') + '</span>' +
               '<span class="' + oaAssetPillClass(a.status) + '">' + esc(a.status || '—') + '</span>' +
             '</button>';
           }).join('')
-        : '<p class="asset-menu-empty">' + (ctx.items.length ? '未找到匹配的资产' : '暂无可选资产，可直接输入资产编号') + '</p>';
+        : '<p class="asset-menu-empty">' + (ctx.items.length ? '未找到匹配的资产（仅显示在库 / 使用中 / 借出的资产）' : '暂无可选资产（仅显示在库 / 使用中 / 借出的资产）') + '</p>';
     };
     const positionAssetMenu = (ctx) => {
       if (!ctx || ctx.menu.hidden) return;

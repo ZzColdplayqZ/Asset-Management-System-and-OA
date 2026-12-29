@@ -3556,7 +3556,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.47</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.48</span>
       </div>
     </div>
   </header>
@@ -6019,6 +6019,17 @@
       handle: { kind: '办理节点', cls: '' }
     };
     const ASSET_STATUS_DEFAULTS = ['在库', '使用中', '借出', '维修中', '已报废'];
+    /* 审批单资产选择仅显示在库 / 使用中 / 借用（借出）三种状态的资产 */
+    const APPROVAL_ASSET_SELECTABLE_STATUSES = ['在库', '使用中', '借出', '借用', '借用中'];
+    const approvalAssetSelectable = (asset) => !!asset && APPROVAL_ASSET_SELECTABLE_STATUSES.indexOf(String(asset.status || '').trim()) >= 0;
+    const approvalAssetPersonLabel = (status, user) => {
+      const u = String(user === undefined || user === null ? '' : user).trim();
+      const s = String(status || '').trim();
+      if (!u || u === '—' || s === '在库') return '';
+      if (s === '使用中') return '使用人：' + u;
+      if (s === '借出' || s === '借用' || s === '借用中') return '借出人：' + u;
+      return '';
+    };
     const assetStatusOptionsOf = (tpl) => {
       const fields = flattenLeafFields(tpl && tpl.fields);
       for (let i = 0; i < fields.length; i += 1) {
@@ -6121,7 +6132,16 @@
         return { id: raw.id || newFlowId(), type: 'handle', title: raw.title || '办理节点', assignee: typeof raw.assignee === 'string' ? raw.assignee : '' };
       }
       if (type === 'assetOp') {
-        return { id: raw.id || newFlowId(), type: 'assetOp', title: raw.title || '资产操作' };
+        const cols = Array.isArray(raw.dataFormColumns)
+          ? raw.dataFormColumns.map((x) => String(x === undefined || x === null ? '' : x).trim()).filter(Boolean)
+          : [];
+        return {
+          id: raw.id || newFlowId(),
+          type: 'assetOp',
+          title: raw.title || '资产操作',
+          dataFormSync: !!raw.dataFormSync,
+          dataFormColumns: Array.from(new Set(cols))
+        };
       }
       let approverType = typeof raw.approverType === 'string' ? raw.approverType : '';
       if (!ALL_APPROVER_TYPES.some((o) => o.value === approverType)) {
@@ -6179,7 +6199,7 @@
         } else if (item.type === 'handle') {
           nodes.push({ id: item.id || newFlowId(), type: 'handle', title: item.title || '办理节点', assignee: item.assignee || '' });
         } else if (item.type === 'assetOp') {
-          nodes.push({ id: item.id || newFlowId(), type: 'assetOp', title: item.title || '资产操作' });
+          nodes.push(normalizeFlowNode(item));
         } else {
           nodes.push(normalizeFlowNode(item));
         }
@@ -6203,7 +6223,7 @@
       }),
       cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', ccTargets: [{ kind: 'applicant' }], recipients: '申请人' }),
       handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' }),
-      assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作' })
+      assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作', dataFormSync: false, dataFormColumns: [] })
     };
     const defaultFlow = () => ({ nodes: [
       { id: newFlowId(), type: 'approval', title: '部门负责人审批', approverType: 'deptLeader', approvers: [], mode: 'or' },
@@ -7510,6 +7530,24 @@
         const statuses = assetStatusOptionsOf(tpl);
         const afields = assetFieldsOf(tpl);
         const afName = afields.length ? afields[0].name : '';
+        const targetDf = (tpl && tpl.dataFormId) ? dataFormById(tpl.dataFormId) : null;
+        const assetSyncCols = Array.isArray(node.dataFormColumns) ? node.dataFormColumns : [];
+        const assetDfSyncHtml = targetDf
+          ? '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">写入数据表单</span>' +
+              '<label class="fr-check-row"><input type="checkbox" data-fi-asset-dfsync' + (node.dataFormSync ? ' checked' : '') + '><span>审批通过后将操作后的资产编号写入数据表单</span><em>' + escapeHtml(targetDf.name) + '</em></label>' +
+              (node.dataFormSync
+                ? (targetDf.columns.length
+                    ? '<div class="df-col-picks">' +
+                        targetDf.columns.map((c) => {
+                          const picked = assetSyncCols.indexOf(c.key) >= 0;
+                          return '<label class="df-col-pick"><input type="checkbox" data-fi-asset-dfcol value="' + escapeHtml(c.key) + '"' + (picked ? ' checked' : '') + '>' + escapeHtml(c.name) + '</label>';
+                        }).join('') +
+                      '</div>' +
+                      '<p class="fi-hint">可多选表头；审批最终通过后，将本节点操作后的资产编号（多个用「、」连接）写入所选表头并追加一行。</p>'
+                    : '<p class="fi-hint">目标数据表单暂无表头，请先到「数据表单」中添加列。</p>')
+                : '<p class="fi-hint">勾选后可选择将本节点操作后的资产编号写入「' + escapeHtml(targetDf.name) + '」的指定表头。</p>') +
+            '</div>'
+          : '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">写入数据表单</span><p class="fi-hint">当前模板未设置目标数据表单。请先到「基础信息」中选择要写入的数据表单，再配置资产编号写入表头。</p></div>';
         body = '<div class="fi-grid">' +
             '<div class="fi-field"><label for="fi-title">节点名称</label><input class="input" id="fi-title" type="text" data-fi-prop="title" value="' + escapeHtml(node.title || '') + '" placeholder="如 资产操作"></div>' +
             '<div class="fi-field"><span class="fi-label">办理人</span><span class="fi-hint">由上一个审批节点的审批人办理；默认条目为申请人选择的资产（' + (afName ? '表单字段「' + escapeHtml(afName) + '」' : '资产选择字段') + '），办理时可添加或移除本次操作的资产。</span></div>' +
@@ -7517,7 +7555,8 @@
           '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">资产状态选项（来自表单设计中「资产选择」字段配置）</span>' +
             '<div class="fi-approver-picked">' + statuses.map((st) => '<span class="fi-picked-chip">' + escapeHtml(st) + '</span>').join('') + '</div>' +
             '<span class="fi-hint">办理时可添加/删除资产并设置操作后的使用状态与使用人；改为在库时清空使用人，改为使用中/借出时默认使用人为当前申请人。完成后自动更新资产台账并留下修改历史记录。</span>' +
-          '</div>';
+          '</div>' +
+          assetDfSyncHtml;
       } else if (node.type === 'cc') {
         const ccTargets = syncCcNodeTargets(node);
         const hasApplicant = ccTargets.some((t) => t.kind === 'applicant');
@@ -8866,6 +8905,19 @@
       const ctx = activeFlowNode();
       if (!ctx || !target.dataset) return;
       const { tpl, node } = ctx;
+      if (target.matches && target.matches('[data-fi-asset-dfsync]')) {
+        node.dataFormSync = !!target.checked;
+        if (node.dataFormSync && !Array.isArray(node.dataFormColumns)) node.dataFormColumns = [];
+        renderFlowDesigner(tpl);
+        return;
+      }
+      if (target.matches && target.matches('[data-fi-asset-dfcol]')) {
+        const box = target.closest('.df-col-picks');
+        node.dataFormColumns = box ? Array.from(box.querySelectorAll('[data-fi-asset-dfcol]:checked')).map((el) => el.value) : [];
+        if (!node.dataFormSync) node.dataFormSync = true;
+        renderFlowDesigner(tpl);
+        return;
+      }
       if (target.matches && target.matches('[data-fi-cc-applicant]')) {
         const targets = normalizeCcTargetsList(node.ccTargets, typeof node.recipients === 'string' ? node.recipients : '');
         const others = targets.filter((t) => t.kind !== 'applicant');
@@ -10983,6 +11035,16 @@
         if (!empty && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(trimmed)) {
           display = trimmed.replace('T', ' ');
         }
+        if (!empty && r.type === '资产选择') {
+          const assetList = (typeof ASSETS !== 'undefined' && Array.isArray(ASSETS)) ? ASSETS : [];
+          const parts = trimmed.split(/[、,，;；\s]+/).filter(Boolean);
+          const annotated = parts.map((aid) => {
+            const asset = assetList.find((a) => a && String(a.id) === aid);
+            const ownerLabel = asset ? approvalAssetPersonLabel(asset.status, asset.user) : '';
+            return ownerLabel ? aid + '（' + ownerLabel + '）' : aid;
+          });
+          if (annotated.length) display = annotated.join('、');
+        }
         const wide = approvalFieldWide(r.type, display, r.label);
         return '<div class="approval-field' + (wide ? ' is-wide' : '') + (empty ? ' is-empty' : '') + '">' +
           '<div class="approval-field-label"><span class="approval-field-name">' + escapeHtml(r.label) + '</span>' +
@@ -11041,12 +11103,12 @@
     const assetOpAddableAssets = (ap) => {
       const op = ap && ap.assetOp;
       const ids = new Set((op && Array.isArray(op.assets) ? op.assets : []).map((a) => a && String(a.id)));
-      return (typeof ASSETS !== 'undefined' ? ASSETS : []).filter((a) => a && !ids.has(String(a.id)));
+      return (typeof ASSETS !== 'undefined' ? ASSETS : []).filter((a) => a && approvalAssetSelectable(a) && !ids.has(String(a.id)));
     };
     const renderAssetOpAddMenu = (ap, menu, query) => {
       const all = assetOpAddableAssets(ap);
       if (!all.length) {
-        menu.innerHTML = '<div class="asset-op-add-empty">暂无可添加资产</div>';
+        menu.innerHTML = '<div class="asset-op-add-empty">暂无可添加资产（仅显示在库 / 使用中 / 借出的资产）</div>';
         return;
       }
       const q = String(query || '').trim().toLowerCase();
@@ -11054,12 +11116,12 @@
         ? all.filter((a) => (String(a.id || '') + ' ' + String(a.name || '') + ' ' + String(a.status || '') + ' ' + String(a.user || '')).toLowerCase().indexOf(q) >= 0)
         : all;
       if (!list.length) {
-        menu.innerHTML = '<div class="asset-op-add-empty">未找到匹配的资产</div>';
+        menu.innerHTML = '<div class="asset-op-add-empty">' + (q ? '未找到匹配的资产（仅显示在库 / 使用中 / 借出的资产）' : '暂无可添加资产（仅显示在库 / 使用中 / 借出的资产）') + '</div>';
         return;
       }
       menu.innerHTML = list.map((a) => {
-        const userText = (a.user && a.user !== '—') ? String(a.user) : '';
-        const meta = (a.status || '—') + (userText ? ' · ' + userText : '');
+        const ownerText = approvalAssetPersonLabel(a.status, a.user);
+        const meta = (a.status || '—') + (ownerText ? ' · ' + ownerText : '');
         return '<button class="asset-op-add-option" type="button" role="option" data-asset-op-add-pick="' + escapeHtml(a.id) + '">' +
           '<span class="ao-id">' + escapeHtml(a.id) + '</span>' +
           '<span class="ao-name">' + escapeHtml(a.name || '') + '</span>' +
@@ -11141,7 +11203,7 @@
         const isPending = approvalDisplayStatus(ap) === 'pending';
         const isCcOnly = !!ap.ccOnly;
         const urgentPill = ap.urgent && !isCcOnly ? '<span class="pill pill-accent">加急</span>' : '';
-        const ccPill = (isCcOnly || ap.ccForMe) ? '<span class="pill">抄送</span>' : '';
+        const ccPill = isCcOnly ? '<span class="pill">抄送</span>' : '';
         const assetOp = (!isCcOnly && isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
         const assetOpHtml = assetOp
           ? (() => {
@@ -11163,9 +11225,10 @@
                     const userVal = userDisabled ? '' : String(a.targetUser);
                     a.targetUser = userVal;
                     const autoUser = assetOpUsesApplicant(chosen) && userVal === opApplicant ? '1' : '0';
+                    const curOwner = approvalAssetPersonLabel(cur, a.user);
                     return '<div class="asset-op-row" data-asset-op-row="' + escapeHtml(a.id) + '" data-asset-op-current="' + escapeHtml(cur) + '">' +
                       '<span class="asset-op-main"><span class="asset-op-id">' + escapeHtml(a.id) + '</span><span class="asset-op-name">' + escapeHtml(a.name || '') + '</span></span>' +
-                      '<span class="asset-op-arrow">当前：' + escapeHtml(cur || '—') + ' →</span>' +
+                      '<span class="asset-op-arrow">当前：' + escapeHtml(cur || '—') + (curOwner ? '（' + escapeHtml(curOwner) + '）' : '') + ' →</span>' +
                       '<select class="select" data-asset-op-status="' + escapeHtml(a.id) + '" aria-label="' + escapeHtml(a.id) + ' 操作后使用状态">' +
                         opts.map((o) => '<option value="' + escapeHtml(o) + '"' + (o === chosen ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') +
                       '</select>' +

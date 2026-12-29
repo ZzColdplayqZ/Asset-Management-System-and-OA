@@ -666,7 +666,10 @@ class Store
                         $stepApprovers = isset($curStep['approvers']) && is_array($curStep['approvers']) ? $curStep['approvers'] : array();
                         $canAct = in_array($sessionName, $stepApprovers, true);
                     }
-                    $ap['ccOnly'] = !$canAct;
+                    // 仅「抄送节点送来且本人不是申请人、也不是当前审批人」的审批单才按抄送单处理/显示抄送
+                    $isApplicantRow = (trim((string) $r['applicant_name']) === $sessionName)
+                        || ($sessionUid !== '' && trim((string) $r['applicant_uid']) === $sessionUid);
+                    $ap['ccOnly'] = !$isApplicantRow && !$canAct;
                     if ($r['status'] === 'processed' && isset($r['result']) && trim((string) $r['result']) === '已撤销') {
                         // 审批单已撤销时不再作为待查阅抄送，直接按已处理（已撤销）展示
                         $ap['ccOnly'] = false;
@@ -1547,7 +1550,11 @@ class Store
                         'ccTargets' => isset($item['ccTargets']) && is_array($item['ccTargets']) ? $item['ccTargets'] : null,
                     ));
                 } elseif ($type === 'assetOp') {
-                    $nodes[] = array('id' => $id, 'type' => 'assetOp', 'title' => $title);
+                    $nodes[] = self::normalizeFlowNode(array(
+                        'id' => $id, 'type' => 'assetOp', 'title' => $title,
+                        'dataFormSync' => isset($item['dataFormSync']) ? $item['dataFormSync'] : false,
+                        'dataFormColumns' => isset($item['dataFormColumns']) && is_array($item['dataFormColumns']) ? $item['dataFormColumns'] : array(),
+                    ));
                 } elseif ($type === 'handle') {
                     $nodes[] = array('id' => $id, 'type' => 'handle', 'title' => $title, 'assignee' => isset($item['assignee']) ? (string) $item['assignee'] : '');
                 } else {
@@ -1640,7 +1647,21 @@ class Store
             return array('id' => $id, 'type' => 'handle', 'title' => isset($n['title']) ? (string) $n['title'] : '办理节点', 'assignee' => isset($n['assignee']) ? (string) $n['assignee'] : '');
         }
         if ($type === 'assetOp') {
-            return array('id' => $id, 'type' => 'assetOp', 'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '资产操作');
+            $dfCols = array();
+            if (isset($n['dataFormColumns']) && is_array($n['dataFormColumns'])) {
+                foreach ($n['dataFormColumns'] as $ck) {
+                    $ck = trim((string) $ck);
+                    if ($ck !== '' && !in_array($ck, $dfCols, true)) {
+                        $dfCols[] = $ck;
+                    }
+                }
+            }
+            return array(
+                'id' => $id, 'type' => 'assetOp',
+                'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '资产操作',
+                'dataFormSync' => !empty($n['dataFormSync']),
+                'dataFormColumns' => $dfCols,
+            );
         }
         $approverType = isset($n['approverType']) ? (string) $n['approverType'] : '';
         $approvers = isset($n['approvers']) && is_array($n['approvers']) ? array_values(array_map('strval', $n['approvers'])) : array();
@@ -1687,6 +1708,44 @@ class Store
             'approverType' => $approverType, 'approvers' => $approvers, 'departments' => $departments,
             'roleValue' => $roleValue, 'portalAccounts' => $portalAccounts, 'mode' => $mode,
         );
+    }
+
+    /** 收集流程图中配置了「操作后的资产编号写入数据表单」的资产操作节点及其目标表头。 */
+    private static function collectAssetOpDataFormSync($nodes, $validCols)
+    {
+        $out = array();
+        if (!is_array($nodes)) {
+            return $out;
+        }
+        foreach ($nodes as $node) {
+            if (!is_array($node)) {
+                continue;
+            }
+            $ntype = isset($node['type']) ? (string) $node['type'] : '';
+            if ($ntype === 'assetOp' && !empty($node['dataFormSync'])) {
+                $pickCols = array();
+                $rawCols = isset($node['dataFormColumns']) && is_array($node['dataFormColumns']) ? $node['dataFormColumns'] : array();
+                foreach ($rawCols as $ck) {
+                    $ck = trim((string) $ck);
+                    if ($ck !== '' && in_array($ck, $validCols, true) && !in_array($ck, $pickCols, true)) {
+                        $pickCols[] = $ck;
+                    }
+                }
+                if (count($pickCols) > 0) {
+                    $out[] = array(
+                        'nodeId' => isset($node['id']) ? (string) $node['id'] : '',
+                        'columns' => $pickCols,
+                    );
+                }
+            } elseif ($ntype === 'condition' && isset($node['branches']) && is_array($node['branches'])) {
+                foreach ($node['branches'] as $br) {
+                    if (is_array($br) && isset($br['nodes']) && is_array($br['nodes'])) {
+                        $out = array_merge($out, self::collectAssetOpDataFormSync($br['nodes'], $validCols));
+                    }
+                }
+            }
+        }
+        return $out;
     }
 
     public static function flowModeLabel($mode)
@@ -2854,7 +2913,9 @@ class Store
         $mapping = isset($meta['mapping']) && is_array($meta['mapping']) ? $meta['mapping'] : array();
         $autoFill = self::normalizeDataFormFill(isset($meta['autoFill']) ? $meta['autoFill'] : array());
         $hasAutoFill = !empty($autoFill['name']) || !empty($autoFill['dept']) || !empty($autoFill['requestId']);
-        if ($formId === '' || (count($mapping) === 0 && !$hasAutoFill)) {
+        $assetOpSync = isset($meta['assetOpSync']) && is_array($meta['assetOpSync']) ? $meta['assetOpSync'] : array();
+        $hasAssetSync = count($assetOpSync) > 0;
+        if ($formId === '' || (count($mapping) === 0 && !$hasAutoFill && !$hasAssetSync)) {
             return null;
         }
         $forms = $this->fetchDataForms();
@@ -2885,6 +2946,46 @@ class Store
                 $ck = (string) $ck;
                 if (isset($validCols[$ck])) {
                     $cells[$ck] = $val;
+                }
+            }
+        }
+        // 资产操作节点：操作后的资产编号写入所选表头（多个编号用「、」连接）
+        if ($hasAssetSync) {
+            $rtSteps = isset($formData['_runtime']['steps']) && is_array($formData['_runtime']['steps']) ? $formData['_runtime']['steps'] : array();
+            foreach ($assetOpSync as $sync) {
+                if (!is_array($sync)) {
+                    continue;
+                }
+                $nodeId = isset($sync['nodeId']) ? (string) $sync['nodeId'] : '';
+                $syncCols = isset($sync['columns']) && is_array($sync['columns']) ? $sync['columns'] : array();
+                if (count($syncCols) === 0) {
+                    continue;
+                }
+                $assetIds = array();
+                foreach ($rtSteps as $st) {
+                    if (!is_array($st) || !isset($st['type']) || $st['type'] !== 'assetOp') {
+                        continue;
+                    }
+                    if ($nodeId !== '' && (!isset($st['id']) || (string) $st['id'] !== $nodeId)) {
+                        continue;
+                    }
+                    $stAssets = isset($st['assets']) && is_array($st['assets']) ? $st['assets'] : array();
+                    foreach ($stAssets as $sa) {
+                        $aid = is_array($sa) ? (isset($sa['id']) ? trim((string) $sa['id']) : '') : trim((string) $sa);
+                        if ($aid !== '' && !in_array($aid, $assetIds, true)) {
+                            $assetIds[] = $aid;
+                        }
+                    }
+                }
+                if (count($assetIds) === 0) {
+                    continue;
+                }
+                $assetText = implode('、', $assetIds);
+                foreach ($syncCols as $ck) {
+                    $ck = (string) $ck;
+                    if (isset($validCols[$ck])) {
+                        $cells[$ck] = $assetText;
+                    }
                 }
             }
         }
@@ -3365,8 +3466,17 @@ class Store
                     ? self::normalizeDataFormFill(ams_jdecode($tplRow['data_form_fill_json'], array()))
                     : array('name' => false, 'dept' => false, 'requestId' => false);
                 $hasAutoFill = !empty($tplDataFormFill['name']) || !empty($tplDataFormFill['dept']) || !empty($tplDataFormFill['requestId']);
-                if (count($dfMapping) > 0 || $hasAutoFill) {
-                    $dataFormMeta = array('formId' => $tplDataFormId, 'mapping' => $dfMapping, 'autoFill' => $tplDataFormFill);
+                // 资产操作节点：审批通过后把节点操作后的资产编号写入所选数据表单表头
+                $assetOpSync = array();
+                if ($tplRow && isset($tplRow['flow_json']) && $tplRow['flow_json'] !== '') {
+                    $dfFlowGraph = self::normalizeFlowGraph(ams_jdecode($tplRow['flow_json'], array()));
+                    if (isset($dfFlowGraph['nodes']) && is_array($dfFlowGraph['nodes'])) {
+                        $assetOpSync = self::collectAssetOpDataFormSync($dfFlowGraph['nodes'], $validDataCols);
+                    }
+                }
+                $hasAssetSync = count($assetOpSync) > 0;
+                if (count($dfMapping) > 0 || $hasAutoFill || $hasAssetSync) {
+                    $dataFormMeta = array('formId' => $tplDataFormId, 'mapping' => $dfMapping, 'autoFill' => $tplDataFormFill, 'assetOpSync' => $assetOpSync);
                 }
             }
         }
