@@ -3662,7 +3662,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.52</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.53</span>
       </div>
     </div>
   </header>
@@ -4062,6 +4062,15 @@
                 <button class="btn btn-sm" type="button" id="df-rename-form">重命名表单</button>
                 <button class="btn btn-sm" type="button" id="df-add-col">添加列</button>
                 <button class="btn btn-sm" type="button" id="df-add-row">新增行</button>
+                <button class="btn btn-sm" type="button" id="df-import-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  导入表格
+                </button>
+                <input type="file" id="df-import-file" accept=".csv,.tsv,.txt,.json,.xlsx,.xls" hidden>
+                <button class="btn btn-sm" type="button" id="df-export-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  导出 Excel
+                </button>
                 <button class="btn btn-sm btn-danger" type="button" id="df-delete-form">删除表单</button>
               </div>
             </div>
@@ -4096,6 +4105,10 @@
               <div class="rec-head-tools">
                 <input class="input rec-search" id="approval-log-search" type="search" placeholder="搜索审批日志…" autocomplete="off" aria-label="搜索审批日志">
                 <span class="card-meta" id="approval-log-count">共 0 条</span>
+                <button class="btn btn-sm" type="button" id="approval-log-export">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  导出 Excel
+                </button>
               </div>
             </div>
             <div class="sheet-scroll" role="region" aria-label="审批日志表格（可横向滚动）" tabindex="0">
@@ -9876,6 +9889,9 @@
     const dfRenameFormBtn = document.getElementById('df-rename-form');
     const dfAddColBtn = document.getElementById('df-add-col');
     const dfAddRowBtn = document.getElementById('df-add-row');
+    const dfImportBtn = document.getElementById('df-import-btn');
+    const dfImportFile = document.getElementById('df-import-file');
+    const dfExportBtn = document.getElementById('df-export-btn');
     const dfDeleteFormBtn = document.getElementById('df-delete-form');
     const dfSheet = document.getElementById('df-sheet');
     const dfColgroup = document.getElementById('df-colgroup');
@@ -10108,7 +10124,7 @@
       renderDataFormTabs();
       if (!dfSheet) return;
       const canEdit = !!form;
-      [dfRenameFormBtn, dfAddColBtn, dfAddRowBtn, dfDeleteFormBtn, dfSearchEl].forEach((el) => { if (el) el.disabled = !canEdit; });
+      [dfRenameFormBtn, dfAddColBtn, dfAddRowBtn, dfImportBtn, dfExportBtn, dfDeleteFormBtn, dfSearchEl].forEach((el) => { if (el) el.disabled = !canEdit; });
       if (!form) {
         dfColgroup.innerHTML = '';
         dfSheetHead.innerHTML = '';
@@ -15001,6 +15017,210 @@
       reader.onerror = () => showToast('读取文件失败');
       reader.readAsText(file, 'utf-8');
     });
+
+    /* ---------- 表格导出公共方法（xlsx via SheetJS / CSV 离线回退） ---------- */
+    const exportTableDateStamp = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate());
+    };
+    const downloadExportBlob = (blob, filename) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    };
+    const exportAoaTable = (opts) => {
+      const o = opts || {};
+      const aoa = Array.isArray(o.aoa) ? o.aoa : [];
+      if (!aoa.length) return;
+      const dateStr = exportTableDateStamp();
+      const exportCsv = () => {
+        const esc = (v) => '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"';
+        const csv = '\uFEFF' + aoa.map((row) => row.map(esc).join(',')).join('\r\n');
+        downloadExportBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), o.filenameBase + '_' + dateStr + '.csv');
+        showToast(o.csvOfflineText || '已导出 CSV（离线导出）');
+      };
+      showToast('正在生成 Excel…');
+      loadSheetJS().then((XLSX) => {
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        if (Array.isArray(o.colWidths) && o.colWidths.length) ws['!cols'] = o.colWidths.map((wch) => ({ wch: wch }));
+        const wb = XLSX.utils.book_new();
+        const sheetName = String(o.sheetName || 'Sheet1').replace(/[\\/?*\[\]:]/g, '_').slice(0, 31) || 'Sheet1';
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+        XLSX.writeFile(wb, o.filenameBase + '_' + dateStr + '.xlsx');
+        showToast(o.successText || '已导出 Excel');
+      }).catch(() => exportCsv());
+    };
+
+    /* ---------- 数据表单：导出当前表单 / 导入表格追加数据 ---------- */
+    const dfExportActive = () => {
+      const form = activeDataForm();
+      if (!form) { showToast('请先选择或新建数据表单'); return; }
+      if (!form.columns.length) { showToast('当前表单没有可导出的表头列'); return; }
+      const rows = dfVisibleRows(form);
+      const headers = form.columns.map((c) => String(c.name || c.key || ''));
+      const aoa = [headers].concat(rows.map((r) => form.columns.map((c) => dfRowCellValue(r, c.key))));
+      const safeName = String(form.name || '数据表单').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 40) || '数据表单';
+      const filtered = rows.length !== form.rows.length;
+      exportAoaTable({
+        aoa: aoa,
+        filenameBase: '数据表单_' + safeName,
+        sheetName: form.name || '数据表单',
+        colWidths: form.columns.map((c) => Math.max(10, String(c.name || '').length * 2 + 4)),
+        successText: '已导出 Excel：' + rows.length + ' 行 · ' + form.columns.length + ' 列' + (filtered ? '（当前筛选结果）' : ''),
+        csvOfflineText: '已导出 CSV：' + rows.length + ' 行 · ' + form.columns.length + ' 列（离线导出）'
+      });
+    };
+    const dfImportRecordValue = (record, source) => {
+      if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+      if (Object.prototype.hasOwnProperty.call(record, source)) {
+        const v = record[source];
+        return (v === undefined || v === null) ? '' : String(v);
+      }
+      const lower = String(source || '').toLowerCase();
+      const key = Object.keys(record).find((k) => String(k).trim().toLowerCase() === lower);
+      if (!key) return '';
+      const v = record[key];
+      return (v === undefined || v === null) ? '' : String(v);
+    };
+    const importDataFormRecords = (headers, records, sourceLabel) => {
+      const form = activeDataForm();
+      if (!form) { showToast('请先选择或新建数据表单后再导入'); return; }
+      if (!Array.isArray(records) || !records.length) { showToast('表格中没有可导入的数据行'); return; }
+      const sourceHeaders = Array.from(new Set((Array.isArray(headers) ? headers : []).map((h) => String(h === undefined || h === null ? '' : h).replace(/^\uFEFF/, '').trim()).filter(Boolean)));
+      if (!sourceHeaders.length) { showToast('未识别到表头列，无法导入'); return; }
+      const usable = records.filter((rec) => rec && typeof rec === 'object' && !Array.isArray(rec) && sourceHeaders.some((h) => dfImportRecordValue(rec, h).trim() !== ''));
+      if (!usable.length) { showToast('表格中没有可导入的数据行'); return; }
+      const startCols = form.columns.length;
+      const mapping = sourceHeaders.map((h) => {
+        const lower = h.toLowerCase();
+        let col = form.columns.find((c) => String(c.name || '').trim().toLowerCase() === lower);
+        if (!col) col = form.columns.find((c) => String(c.key || '').trim().toLowerCase() === lower);
+        if (!col) {
+          col = { key: dfUniqueColKey(form), name: h, type: 'text' };
+          form.columns.push(col);
+          form.rows.forEach((r) => { if (r && r[col.key] === undefined) r[col.key] = ''; });
+        }
+        return { source: h, col: col };
+      });
+      const addedCols = form.columns.length - startCols;
+      let imported = 0;
+      usable.forEach((rec) => {
+        const row = { id: dfNewRowId() };
+        form.columns.forEach((c) => { row[c.key] = ''; });
+        mapping.forEach(({ source, col }) => { row[col.key] = dfImportRecordValue(rec, source); });
+        form.rows.push(row);
+        imported += 1;
+      });
+      form.updatedAt = dfNowText();
+      renderDataFormsPanel();
+      refreshDataFormBindingUi(form.id);
+      commitDataFormsChange();
+      showToast('已从 ' + sourceLabel + ' 导入 ' + imported + ' 行' + (addedCols > 0 ? '，新增 ' + addedCols + ' 个表头列' : ''));
+    };
+    const handleDataFormImportFile = (file) => {
+      if (!file) return;
+      const lower = file.name.toLowerCase();
+      if (/\.(xlsx|xls)$/.test(lower)) {
+        showToast('正在解析 ' + file.name + '…');
+        loadSheetJS().then((XLSX) => {
+          file.arrayBuffer().then((buf) => {
+            try {
+              const wb = XLSX.read(buf, { type: 'array' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+              if (!aoa || !aoa.length) { showToast('表格中没有可导入的数据'); return; }
+              const headers = aoa[0].map((h) => String(h === undefined || h === null ? '' : h).replace(/^\uFEFF/, '').trim());
+              const records = aoa.slice(1).filter((r) => Array.isArray(r) && r.some((v) => String(v === undefined || v === null ? '' : v).trim() !== '')).map((r) => {
+                const obj = {};
+                headers.forEach((h, i) => { if (h) obj[h] = r[i] === undefined || r[i] === null ? '' : String(r[i]); });
+                return obj;
+              });
+              if (!records.length) { showToast('表格中没有可导入的数据行'); return; }
+              importDataFormRecords(headers, records, 'Excel');
+            } catch (err) {
+              showToast('Excel 解析失败，请另存为 CSV 后重试');
+            }
+          }).catch(() => showToast('读取文件失败'));
+        }).catch(() => showToast('无法加载 Excel 解析库（离线），请在 Excel 中另存为 CSV 后导入'));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const text = String(reader.result || '');
+          if (lower.endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            const records = Array.isArray(parsed) ? parsed.filter((x) => x && typeof x === 'object' && !Array.isArray(x)) : [];
+            if (!records.length) { showToast('表格中没有可导入的数据行'); return; }
+            const headers = records.reduce((acc, r) => {
+              Object.keys(r).forEach((k) => { const t = String(k).trim(); if (t && acc.indexOf(t) < 0) acc.push(t); });
+              return acc;
+            }, []);
+            importDataFormRecords(headers, records, 'JSON');
+            return;
+          }
+          const rows = parseDelimited(text);
+          if (rows.length < 2) { showToast('表格中没有可导入的数据行'); return; }
+          const headers = rows[0].map((h) => String(h === undefined || h === null ? '' : h).replace(/^\uFEFF/, '').trim());
+          const records = rows.slice(1).filter((r) => r.some((v) => String(v === undefined || v === null ? '' : v).trim() !== '')).map((r) => {
+            const obj = {};
+            headers.forEach((h, i) => { if (h) obj[h] = r[i] === undefined || r[i] === null ? '' : String(r[i]); });
+            return obj;
+          });
+          if (!records.length) { showToast('表格中没有可导入的数据行'); return; }
+          importDataFormRecords(headers, records, '表格文件');
+        } catch (err) {
+          showToast('导入失败：请检查文件格式（支持 CSV / TSV / JSON / XLSX）');
+        }
+      };
+      reader.onerror = () => showToast('读取文件失败');
+      reader.readAsText(file, 'utf-8');
+    };
+    if (dfExportBtn) dfExportBtn.addEventListener('click', dfExportActive);
+    if (dfImportBtn && dfImportFile) {
+      dfImportBtn.addEventListener('click', () => dfImportFile.click());
+      dfImportFile.addEventListener('change', () => {
+        const file = dfImportFile.files && dfImportFile.files[0];
+        dfImportFile.value = '';
+        if (file) handleDataFormImportFile(file);
+      });
+    }
+
+    /* ---------- 审批日志：按当前筛选结果导出 ---------- */
+    const exportApprovalLogs = () => {
+      const defs = recordColumnDefs.logs || [];
+      const rows = recordTableFiltered('logs');
+      if (!rows.length) { showToast('当前没有可导出的审批日志'); return; }
+      const headers = defs.map((d) => d.label);
+      const aoa = [headers].concat(rows.map((entry) => {
+        const ap = entry.raw || {};
+        return defs.map((d) => {
+          if (d.key === 'historyText') {
+            const hist = Array.isArray(ap.history) ? ap.history : [];
+            return hist.length ? hist.map((h) => String(h[0] || '') + ' ' + String(h[1] || '') + '：' + String(h[2] || '')).join('\n') : '—';
+          }
+          const v = entry.values ? entry.values[d.key] : '';
+          return (v === undefined || v === null || v === '') ? '—' : String(v);
+        });
+      }));
+      const allCount = recordTableRawRows('logs').length;
+      exportAoaTable({
+        aoa: aoa,
+        filenameBase: '审批日志',
+        sheetName: '审批日志',
+        colWidths: [18, 10, 30, 10, 12, 18, 10, 14, 50],
+        successText: '已导出 Excel：' + rows.length + ' 条审批日志 · ' + defs.length + ' 列' + (rows.length !== allCount ? '（当前筛选结果）' : ''),
+        csvOfflineText: '已导出 CSV：' + rows.length + ' 条审批日志（离线导出）'
+      });
+    };
+    const approvalLogExportBtn = document.getElementById('approval-log-export');
+    if (approvalLogExportBtn) approvalLogExportBtn.addEventListener('click', exportApprovalLogs);
 
     /* ---------- Init ---------- */
     renderOrgAll();
