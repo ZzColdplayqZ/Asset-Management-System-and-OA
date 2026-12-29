@@ -67,6 +67,16 @@ function ams_require_login($store)
     return $member;
 }
 
+/** 强制登录并校验角色权限点（RBAC）：无权限返回 403。 */
+function ams_require_permission($store, $permission)
+{
+    $member = ams_require_login($store);
+    if (!Store::memberHasPermission($member, $permission)) {
+        throw new ApiError('无权限执行该操作：需要管理员角色（' . $permission . '）', 403);
+    }
+    return $member;
+}
+
 function ams_set_session_cookie($sid, $ttl)
 {
     $cfg = ams_config();
@@ -228,6 +238,7 @@ try {
             break;
 
         case 'roadmap.save':
+            ams_require_permission($store, 'roadmap.manage');
             $body = ams_read_json_body();
             $progress = isset($body['progress']) && is_array($body['progress']) ? $body['progress'] : array();
             $clean = array();
@@ -241,37 +252,37 @@ try {
             break;
 
         case 'members.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'org.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveMembers(isset($body['members']) ? $body['members'] : array()));
             break;
 
         case 'templates.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'oa.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveTemplates(isset($body['templates']) ? $body['templates'] : array()));
             break;
 
         case 'approvals.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'approvals.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveApprovals(isset($body['approvals']) ? $body['approvals'] : array()));
             break;
 
         case 'assets.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'assets.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveAssets(isset($body['assets']) ? $body['assets'] : array()));
             break;
 
         case 'config.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'config.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveConfig(isset($body['config']) ? $body['config'] : array()));
             break;
 
         case 'data_forms.save':
-            ams_require_login($store);
+            ams_require_permission($store, 'dataForms.manage');
             $body = ams_read_json_body();
             ams_json_out(array('ok' => true) + $store->saveDataForms(isset($body['dataForms']) ? $body['dataForms'] : array()));
             break;
@@ -284,12 +295,13 @@ try {
 
         case 'requests.poll':
             $pollMember = ams_require_login($store);
+            $pollIsAdmin = Store::memberIsAdmin($pollMember);
             ams_json_out(array(
                 'ok' => true,
                 'approvals' => $store->fetchRequests(true, $pollMember),
-                'permissions' => $store->fetchPermissionRecords(),
-                'assetLoans' => $store->fetchAssetLoanRecords(),
-                'dataForms' => $store->fetchDataForms(),
+                'permissions' => $pollIsAdmin ? $store->fetchPermissionRecords() : array(),
+                'assetLoans' => $pollIsAdmin ? $store->fetchAssetLoanRecords() : array(),
+                'dataForms' => $pollIsAdmin ? $store->fetchDataForms() : array(),
                 'serverTime' => date('Y-m-d H:i:s'),
             ));
             break;
@@ -334,9 +346,8 @@ try {
             break;
 
         case 'requests.decide':
-            ams_require_login($store);
+            $actorMember = ams_require_login($store);
             $body = ams_read_json_body();
-            $actorMember = ams_current_member($store);
             $actor = $actorMember && isset($actorMember['name']) && $actorMember['name'] !== ''
                 ? (string) $actorMember['name']
                 : (isset($body['actor']) && trim((string) $body['actor']) !== '' ? trim((string) $body['actor']) : '周子健');
@@ -346,7 +357,22 @@ try {
                 $actor,
                 isset($body['comment']) ? (string) $body['comment'] : '',
                 isset($body['assetOps']) && is_array($body['assetOps']) ? $body['assetOps'] : array(),
-                !empty($actorMember['superAdmin'])
+                !empty($actorMember['superAdmin']),
+                Store::memberIsAdmin($actorMember)
+            );
+            ams_json_out(array('ok' => true) + $res);
+            break;
+
+        case 'requests.forward':
+            $forwardMember = ams_require_login($store);
+            $body = ams_read_json_body();
+            $res = $store->forwardRequest(
+                isset($body['id']) ? (string) $body['id'] : '',
+                isset($body['to']) ? (string) $body['to'] : '',
+                $forwardMember && isset($forwardMember['name']) ? (string) $forwardMember['name'] : '',
+                isset($body['comment']) ? (string) $body['comment'] : '',
+                !empty($forwardMember['superAdmin']),
+                Store::memberIsAdmin($forwardMember)
             );
             ams_json_out(array('ok' => true) + $res);
             break;
@@ -360,6 +386,7 @@ try {
             break;
 
         case 'uploads.get':
+            ams_require_login($store);
             $store->getAttachment(isset($_GET['id']) ? $_GET['id'] : '');
             break;
 

@@ -323,6 +323,7 @@
       transition: background-color .15s ease, border-color .15s ease, color .15s ease;
     }
     .side-btn:hover { background: var(--surface); border-color: var(--rule); }
+    .side-btn[hidden] { display: none; }
     .side-btn[aria-current="true"] {
       background: var(--accent-tint);
       border-color: var(--accent);
@@ -808,6 +809,15 @@
     .approver-foot .spacer { flex: 1 1 auto; }
     .approver-count { font-size: 12px; color: var(--muted); }
     .approver-count strong { color: var(--ink); }
+    /* 转交审批对话框 */
+    .forward-dialog-body { padding: 24px 26px 20px; }
+    .forward-ap-meta { margin: 0 0 12px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+    .forward-ap-meta strong { color: var(--ink); font-weight: 600; }
+    .forward-comment-label { display: block; margin: 10px 0 6px; font-size: 12px; color: var(--muted); }
+    .forward-comment { width: 100%; min-height: 62px; resize: vertical; }
+    .forward-dialog-body .approver-list { max-height: min(38vh, 280px); }
+    .forward-dialog-body .approver-tag { flex: none; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .forward-dialog-body .approver-tag.is-admin { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
     .fi-approver-picked { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .fi-picked-chip { display: inline-flex; align-items: center; padding: 3px 9px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); font-size: 12px; color: var(--ink); }
     .fi-picked-chip.is-removable { gap: 6px; }
@@ -3662,7 +3672,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.54</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.55</span>
       </div>
     </div>
   </header>
@@ -4273,6 +4283,33 @@
     </div>
   </dialog>
 
+  <!-- 转交审批对话框 -->
+  <dialog class="dialog" id="forward-dialog" aria-labelledby="forward-dialog-title" closedby="any">
+    <div class="dialog-body forward-dialog-body">
+      <div class="dialog-head">
+        <h2 id="forward-dialog-title">转交审批</h2>
+        <button class="icon-btn" type="button" data-close-forward aria-label="关闭转交审批">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="forward-ap-meta" id="forward-dialog-ap"></p>
+      <div class="approver-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
+        <input id="forward-search" type="search" placeholder="搜索姓名、部门、岗位、角色或 Portal 账号…" autocomplete="off" aria-label="搜索转交对象">
+      </div>
+      <ul class="approver-list" id="forward-list" role="listbox" aria-label="转交对象列表"></ul>
+      <p class="approver-empty" id="forward-empty" hidden>没有匹配的成员</p>
+      <label class="forward-comment-label" for="forward-comment">转交说明（选填）</label>
+      <textarea class="textarea forward-comment" id="forward-comment" rows="2" maxlength="300" placeholder="填写转交原因或需被转交人注意的事项…"></textarea>
+      <div class="dialog-foot approver-foot">
+        <span class="approver-count">已选 <strong id="forward-count">0</strong> 人</span>
+        <span class="spacer"></span>
+        <button class="btn btn-sm" type="button" data-close-forward>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="forward-ok" disabled>确认转交</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- 选择部门对话框 -->
   <dialog class="dialog" id="dept-picker-dialog" aria-labelledby="dept-picker-title" closedby="any">
     <div class="dialog-body approver-dialog-body">
@@ -4761,7 +4798,6 @@
       <dl class="asset-detail-grid" id="asset-dialog-grid"></dl>
       <div class="dialog-foot">
         <button class="btn btn-sm" type="button" data-close-asset>关闭</button>
-        <button class="btn btn-sm btn-primary" type="button" id="asset-edit-demo">编辑资产</button>
       </div>
     </div>
   </dialog>
@@ -4796,13 +4832,19 @@
     const __AMS_S = window.__AMS_STATE__ || null;
     const currentSession = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
     const ADMIN_PAGE_ROLES = ['超级管理员', '管理员', '系统管理员', '资产管理员'];
+    const __AUTH = (__AMS_S && __AMS_S.auth && typeof __AMS_S.auth === 'object') ? __AMS_S.auth : null;
+    const ROLE_PERMISSIONS = (__AUTH && Array.isArray(__AUTH.permissions)) ? __AUTH.permissions : null;
+    const hasPermission = (perm) => !ROLE_PERMISSIONS || ROLE_PERMISSIONS.indexOf(perm) >= 0;
+    const PANEL_PERMISSIONS = { org: 'org.manage', oa: 'oa.manage', approvals: 'approvals.manage', assets: 'assets.manage', dataForms: 'dataForms.manage', logs: 'logs.view' };
     if (__AMS_S && __AMS_S.session) {
       const logoutBtn = document.getElementById('logout-btn');
       if (logoutBtn) logoutBtn.hidden = false;
       const su = __AMS_S.session;
       const suRoles = Array.isArray(su.roles) ? su.roles : [];
-      if (!suRoles.some((r) => ADMIN_PAGE_ROLES.indexOf(r) >= 0)) {
-        // 非系统管理员 / 资产管理员：不允许进入管理员模式
+      const roleAllowed = !!su.superAdmin || suRoles.some((r) => ADMIN_PAGE_ROLES.indexOf(r) >= 0);
+      const permAllowed = ROLE_PERMISSIONS ? ROLE_PERMISSIONS.length > 0 : true;
+      if (!roleAllowed || !permAllowed) {
+        // 无管理员角色 / 无管理端权限：不允许进入管理员模式
         window.location.replace('index.html');
         return;
       }
@@ -4866,8 +4908,11 @@
     const sideButtons = Array.from(document.querySelectorAll('.side-btn[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.panel[data-panel-panel]'));
     const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'dataForms', 'logs'];
+    const panelAllowed = (id) => hasPermission(PANEL_PERMISSIONS[id] || '');
+    const allowedPanels = PANEL_IDS.filter(panelAllowed);
+    sideButtons.forEach((btn) => { btn.hidden = !panelAllowed(btn.dataset.panel); });
     const activatePanel = (id) => {
-      if (!PANEL_IDS.includes(id)) id = 'org';
+      if (!PANEL_IDS.includes(id) || !panelAllowed(id)) id = allowedPanels[0] || 'org';
       sideButtons.forEach((btn) => btn.setAttribute('aria-current', String(btn.dataset.panel === id)));
       panels.forEach((panel) => { panel.hidden = panel.dataset.panelPanel !== id; });
       try { history.replaceState(null, '', '#' + id); } catch (e) {}
@@ -11795,8 +11840,7 @@
       });
       approvalListEl.querySelectorAll('[data-forward]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const ap = APPROVALS.find((a) => a.id === btn.dataset.forward);
-          showToast('原型演示：将 ' + (ap ? ap.title : '审批单') + ' 转交给其他审批人（未连接后端）');
+          openForwardDialog(btn.dataset.forward);
         });
       });
     };
@@ -11931,6 +11975,174 @@
       }
       applyCcResult(null);
     };
+
+    /* ---------- 审批转交：选择转交人对话框 ---------- */
+    const forwardDialog = document.getElementById('forward-dialog');
+    const forwardSearchInput = document.getElementById('forward-search');
+    const forwardListEl = document.getElementById('forward-list');
+    const forwardEmptyEl = document.getElementById('forward-empty');
+    const forwardCountEl = document.getElementById('forward-count');
+    const forwardOkBtn = document.getElementById('forward-ok');
+    const forwardCommentEl = document.getElementById('forward-comment');
+    const forwardMetaEl = document.getElementById('forward-dialog-ap');
+    let forwardCtx = null;
+    const forwardCandidateList = () => (Array.isArray(MEMBERS) ? MEMBERS : []).map((m) => ({
+      name: m.name,
+      dept: m.dept || '',
+      title: m.title || '',
+      portalAccount: m.portalAccount || '',
+      uid: m.uid || '',
+      status: m.status || '在职',
+      roles: Array.isArray(m.roles) ? m.roles : []
+    }));
+    const forwardRowDisabledReason = (m, ap) => {
+      if (m.status === '离职') return '离职';
+      const myName = (currentSession && currentSession.name) ? currentSession.name : '';
+      if (myName && m.name === myName) return '本人';
+      if (ap && m.name === ap.applicant) return '申请人';
+      return '';
+    };
+    const renderForwardList = () => {
+      if (!forwardCtx) return;
+      const q = String(forwardCtx.query || '').trim().toLowerCase();
+      const ap = APPROVALS.find((a) => a.id === forwardCtx.apId);
+      const list = forwardCandidateList().filter((m) => {
+        if (!m || !m.name) return false;
+        if (!q) return true;
+        const rolesText = Array.isArray(m.roles) ? m.roles.join(' ') : '';
+        return [m.name, m.dept, m.title, m.portalAccount, m.uid, rolesText].join(' ').toLowerCase().includes(q);
+      });
+      if (forwardEmptyEl) forwardEmptyEl.hidden = list.length !== 0;
+      if (forwardListEl) {
+        forwardListEl.innerHTML = list.map((m) => {
+          const disabledReason = forwardRowDisabledReason(m, ap);
+          const disabled = disabledReason !== '';
+          const selected = forwardCtx.selected === m.name;
+          const isAdmin = Array.isArray(m.roles) && m.roles.indexOf('管理员') >= 0;
+          const roleLabel = isAdmin ? '管理员' : (Array.isArray(m.roles) && m.roles.length ? m.roles.join('/') : '员工');
+          const meta = [m.dept || '未分配', m.title && m.title !== '—' ? m.title : '', roleLabel, m.portalAccount ? 'Portal：' + m.portalAccount : '', disabledReason].filter(Boolean).join(' · ');
+          const tag = disabledReason
+            ? '<span class="approver-tag">' + escapeHtml(disabledReason) + '</span>'
+            : (isAdmin ? '<span class="approver-tag is-admin">管理员</span>' : '<span class="approver-tag">员工</span>');
+          return '<li class="approver-row' + (selected ? ' is-selected' : '') + (disabled ? ' is-left' : '') + '" data-forward-name="' + escapeHtml(m.name) + '" role="option" aria-selected="' + selected + '">' +
+            '<input type="radio" name="forward-target" tabindex="-1"' + (selected ? ' checked' : '') + (disabled ? ' disabled' : '') + ' aria-label="转交给 ' + escapeHtml(m.name) + '">' +
+            '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(m.name || '?').slice(0, 1)) + '</span>' +
+            '<span class="approver-info"><span class="approver-name">' + escapeHtml(m.name) + '</span><span class="approver-meta">' + escapeHtml(meta || '—') + '</span></span>' +
+            tag +
+          '</li>';
+        }).join('');
+      }
+      if (forwardCountEl) forwardCountEl.textContent = forwardCtx.selected ? '1' : '0';
+      if (forwardOkBtn) forwardOkBtn.disabled = !forwardCtx.selected;
+    };
+    const openForwardDialog = (id) => {
+      if (!forwardDialog) return;
+      const ap = APPROVALS.find((a) => a.id === id);
+      if (!ap) return;
+      if (ap.status !== 'pending') {
+        showToast('仅进行中的审批单可以转交');
+        return;
+      }
+      forwardCtx = { apId: id, selected: '', query: '' };
+      if (forwardMetaEl) {
+        forwardMetaEl.innerHTML = '将 <strong>' + escapeHtml(ap.applicant || '—') + '</strong> 的 <strong>「' + escapeHtml(ap.title || ap.type || '审批单') + '」</strong>（' + escapeHtml(ap.id || '') + '）转交给其他人员处理' +
+          (Array.isArray(ap.approvers) && ap.approvers.length ? '；当前审批人：' + escapeHtml(ap.approvers.join('、')) : '') +
+          '。转交记录会写入审批日志，员工端进度同步更新。';
+      }
+      if (forwardSearchInput) forwardSearchInput.value = '';
+      if (forwardCommentEl) forwardCommentEl.value = '';
+      renderForwardList();
+      if (typeof forwardDialog.showModal === 'function') forwardDialog.showModal();
+      else forwardDialog.setAttribute('open', '');
+      setTimeout(() => { if (forwardSearchInput) forwardSearchInput.focus(); }, 30);
+    };
+    const closeForwardDialog = () => {
+      if (!forwardDialog) return;
+      if (typeof forwardDialog.close === 'function') forwardDialog.close();
+      else forwardDialog.removeAttribute('open');
+      forwardCtx = null;
+    };
+    const forwardApproval = (id, toName, comment) => {
+      const ap = APPROVALS.find((a) => a.id === id);
+      if (!ap || ap.status !== 'pending') return;
+      const target = String(toName || '').trim();
+      if (!target) {
+        showToast('请选择转交对象');
+        return;
+      }
+      const commentText = String(comment || '').trim();
+      const actor = (currentSession && currentSession.name) ? currentSession.name : '管理员';
+      const fallbackLog = '转交审批：由 ' + actor + ' 转交给 ' + target + (commentText ? '，转交说明：' + commentText : '');
+      const applyForwardResult = (resultApproval) => {
+        if (resultApproval) {
+          Object.assign(ap, resultApproval);
+        } else {
+          const nowText = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          if (!Array.isArray(ap.history)) ap.history = [];
+          ap.history.push([nowText, actor, fallbackLog]);
+          if (Array.isArray(ap.approvers)) {
+            const idx = ap.approvers.indexOf(actor);
+            if (idx >= 0) ap.approvers[idx] = target;
+            else if (ap.approvers.indexOf(target) < 0) ap.approvers = ap.approvers.concat([target]);
+          }
+        }
+        approvalSigMap.set(id, approvalSignature(ap));
+        approvalComments.delete(id);
+        expandedApprovals.add(id);
+        renderApprovalStats();
+        renderApprovals();
+        renderApprovalLogs();
+        showToast('已转交给 ' + target + ' · ' + (ap.applicant || '') + ' 的「' + (ap.type || '审批') + '」申请');
+      };
+      if (window.AMS && window.AMS.enabled) {
+        window.AMS.post('requests.forward', { id: id, to: target, comment: commentText }).then((res) => {
+          applyForwardResult(res.approval || null);
+        }).catch((err) => {
+          showToast('转交失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        });
+        return;
+      }
+      applyForwardResult(null);
+    };
+    if (forwardDialog) {
+      if (forwardSearchInput) {
+        forwardSearchInput.addEventListener('input', () => {
+          if (!forwardCtx) return;
+          forwardCtx.query = forwardSearchInput.value;
+          renderForwardList();
+        });
+      }
+      if (forwardListEl) {
+        forwardListEl.addEventListener('click', (event) => {
+          if (!forwardCtx) return;
+          const row = event.target && event.target.closest ? event.target.closest('[data-forward-name]') : null;
+          if (!row || row.classList.contains('is-left')) return;
+          forwardCtx.selected = row.dataset.forwardName;
+          renderForwardList();
+        });
+      }
+      forwardDialog.querySelectorAll('[data-close-forward]').forEach((btn) => {
+        btn.addEventListener('click', () => closeForwardDialog());
+      });
+      if (forwardOkBtn) {
+        forwardOkBtn.addEventListener('click', () => {
+          if (!forwardCtx || !forwardCtx.selected) {
+            showToast('请选择转交对象');
+            return;
+          }
+          const { apId, selected } = forwardCtx;
+          const comment = forwardCommentEl ? forwardCommentEl.value.trim() : '';
+          closeForwardDialog();
+          forwardApproval(apId, selected, comment);
+        });
+      }
+      forwardDialog.addEventListener('click', (event) => {
+        if (event.target === forwardDialog) closeForwardDialog();
+      });
+      forwardDialog.addEventListener('close', () => {
+        forwardCtx = null;
+      });
+    }
 
     /* ---------- 审批实时轮询与桌面通知 ---------- */
     let approvalPollTimer = null;
@@ -14393,9 +14605,6 @@
     };
     assetDialog.querySelectorAll('[data-close-asset]').forEach((btn) => {
       btn.addEventListener('click', () => assetDialog.close());
-    });
-    document.getElementById('asset-edit-demo').addEventListener('click', () => {
-      showToast('原型演示：编辑资产将打开编辑表单（未连接后端）');
     });
 
     /* Field config dialog */

@@ -40,6 +40,71 @@ class Store
         return $out;
     }
 
+    /* ==================== RBAC：角色 → 权限映射 ==================== */
+
+    /** 管理员可用的全部权限点（面板 + 对应写接口）。 */
+    public static function allPermissions()
+    {
+        return array(
+            'org.manage',          // 组织管理面板与成员保存
+            'oa.manage',           // 审批配置面板与模板保存
+            'approvals.manage',    // 审批面板与审批单保存 / 审批处理
+            'assets.manage',       // 资产管理面板与资产保存
+            'dataForms.manage',    // 数据表单面板与保存
+            'logs.view',           // 审批日志面板
+            'config.manage',       // 系统配置保存（列显示、组织配置、自定义角色等）
+            'roadmap.manage',      // 开发路线图进度保存
+        );
+    }
+
+    /** 成员规范化后的角色列表（非数组返回仅「员工」）。 */
+    public static function memberRoles($member)
+    {
+        if (!is_array($member)) {
+            return array('员工');
+        }
+        $roles = isset($member['roles']) && is_array($member['roles']) ? $member['roles'] : array();
+        return self::normalizeRoles($roles);
+    }
+
+    /** 成员拥有的权限点：超级管理员拥有全部；管理员角色拥有全部；其余角色仅员工权限（无管理权限）。 */
+    public static function permissionsForMember($member)
+    {
+        if (!is_array($member)) {
+            return array();
+        }
+        if (!empty($member['superAdmin'])) {
+            return self::allPermissions();
+        }
+        $roles = self::memberRoles($member);
+        if (in_array('管理员', $roles, true)) {
+            return self::allPermissions();
+        }
+        return array();
+    }
+
+    /** 是否为管理员（含超级管理员与旧版管理员角色归一后的成员）。 */
+    public static function memberIsAdmin($member)
+    {
+        if (!is_array($member)) {
+            return false;
+        }
+        if (!empty($member['superAdmin'])) {
+            return true;
+        }
+        return in_array('管理员', self::memberRoles($member), true);
+    }
+
+    /** 是否拥有指定权限点。 */
+    public static function memberHasPermission($member, $permission)
+    {
+        $permission = trim((string) $permission);
+        if ($permission === '') {
+            return false;
+        }
+        return in_array($permission, self::permissionsForMember($member), true);
+    }
+
     const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
     const ASSET_HISTORY_KEYS = array('modifyHistory', 'usageHistory');
     const FIELD_TYPES = array('text', 'longText', 'number', 'currency', 'single', 'multi', 'person', 'date');
@@ -220,6 +285,8 @@ class Store
 
     public function state($session = null, $authRequired = false, $employeeView = false)
     {
+        $isAdmin = self::memberIsAdmin($session);
+        $permissions = self::permissionsForMember($session);
         $allTemplates = $this->fetchTemplates();
         $visibleTemplates = array();
         $hiddenTemplateNames = array();
@@ -232,21 +299,40 @@ class Store
                 $hiddenTemplateNames[] = isset($tpl['name']) ? (string) $tpl['name'] : '';
             }
         }
+        $members = $this->fetchMembers();
+        if (!$isAdmin) {
+            // 非管理员：成员仅下发员工端展示需要的公开字段，隐藏 Portal 账号与手机号
+            $members = array_map(function ($m) {
+                return array(
+                    'name' => isset($m['name']) ? $m['name'] : '',
+                    'uid' => isset($m['uid']) ? $m['uid'] : '',
+                    'dept' => isset($m['dept']) ? $m['dept'] : '',
+                    'title' => isset($m['title']) ? $m['title'] : '',
+                    'roles' => isset($m['roles']) && is_array($m['roles']) ? $m['roles'] : array('员工'),
+                    'status' => isset($m['status']) ? $m['status'] : '在职',
+                );
+            }, $members);
+        }
         return array(
             'ok' => true,
-            'members' => $this->fetchMembers(),
-            'templates' => $employeeView ? $visibleTemplates : $allTemplates,
+            'members' => $members,
+            'templates' => ($isAdmin && !$employeeView) ? $allTemplates : $visibleTemplates,
             'employeeTemplates' => $visibleTemplates,
             'hiddenTemplateNames' => $hiddenTemplateNames,
-            'approvals' => $this->fetchRequests(true, $session),
+            'approvals' => $isAdmin ? $this->fetchRequests(true, $session) : array(),
             'tickets' => $this->fetchRequests(false, $session),
             'assets' => $this->fetchAssets(),
-            'permissions' => $this->fetchPermissionRecords(),
-            'assetLoans' => $this->fetchAssetLoanRecords(),
-            'dataForms' => $this->fetchDataForms(),
+            'permissions' => $isAdmin ? $this->fetchPermissionRecords() : array(),
+            'assetLoans' => $isAdmin ? $this->fetchAssetLoanRecords() : array(),
+            'dataForms' => $isAdmin ? $this->fetchDataForms() : array(),
             'config' => $this->fetchConfig(),
             'session' => $session,
             'authRequired' => (bool) $authRequired,
+            'auth' => array(
+                'roles' => self::memberRoles($session),
+                'permissions' => $permissions,
+                'isAdmin' => $isAdmin,
+            ),
             'serverTime' => date('Y-m-d H:i:s'),
         );
     }
@@ -519,6 +605,30 @@ class Store
         }
         // 自愈：运行时流程里已解析出抄送人但接收记录缺失时（历史审批单/记录丢失），按运行时节点补齐
         $this->ensureCcReceiptsFromRuntime($rows, $ccReceipts);
+        if ($visibleInApprovals && !$isSuperAdmin && $sessionName !== '' && !self::memberIsAdmin($session)) {
+            // 非管理员：审批列表仅返回本人发起、当前节点审批人或抄送人的审批单
+            $rows = array_values(array_filter($rows, function ($r) use ($sessionName, $sessionUid, $ccReceipts) {
+                if (isset($r['applicant_name']) && trim((string) $r['applicant_name']) === $sessionName) {
+                    return true;
+                }
+                if ($sessionUid !== '' && isset($r['applicant_uid']) && trim((string) $r['applicant_uid']) === $sessionUid) {
+                    return true;
+                }
+                if (isset($ccReceipts[$r['id']][$sessionName])) {
+                    return true;
+                }
+                $fd = ams_jdecode(isset($r['form_data_json']) ? $r['form_data_json'] : '', array());
+                if (is_array($fd) && isset($fd['_runtime']['steps']) && is_array($fd['_runtime']['steps'])) {
+                    $curIdx = isset($fd['_runtime']['current']) ? (int) $fd['_runtime']['current'] : -1;
+                    if ($curIdx >= 0 && isset($fd['_runtime']['steps'][$curIdx]['approvers']) && is_array($fd['_runtime']['steps'][$curIdx]['approvers'])) {
+                        if (in_array($sessionName, $fd['_runtime']['steps'][$curIdx]['approvers'], true)) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }));
+        }
         if (!$visibleInApprovals && $sessionName !== '' && !$isSuperAdmin) {
             // 员工端只展示：本人提交的 OA 单 + 抄送给本人的 OA 单
             $rows = array_values(array_filter($rows, function ($r) use ($sessionName, $sessionUid, $ccReceipts) {
@@ -2516,7 +2626,7 @@ class Store
     }
 
     /** 审批决定：同意 / 驳回，按节点配置推进流程（或签 / 会签 / 依次审批 / 条件分支已展开）；资产操作节点同时更新资产台账与历史。 */
-    public function decideRequest($id, $action, $actor, $comment = '', $assetOps = array(), $actorIsSuperAdmin = false)
+    public function decideRequest($id, $action, $actor, $comment = '', $assetOps = array(), $actorIsSuperAdmin = false, $actorIsAdmin = false)
     {
         $id = trim((string) $id);
         $actor = trim((string) $actor) !== '' ? trim((string) $actor) : '周子健';
@@ -2533,6 +2643,11 @@ class Store
         if ($row['status'] === 'processed') {
             throw new ApiError('该审批单已处理');
         }
+        $resultSession = array(
+            'name' => $actor,
+            'superAdmin' => (bool) $actorIsSuperAdmin,
+            'roles' => array('员工', '管理员'),
+        );
         $approve = ($action !== 'reject');
         $comment = trim((string) $comment);
         if (function_exists('mb_substr')) {
@@ -2549,7 +2664,11 @@ class Store
         $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
 
         if ($runtime === null) {
-            // 无流程运行时的旧版静态审批单：直接标记处理结果并同步员工端票单状态
+            // 无流程运行时的旧版静态审批单：仅管理员可处理
+            if (!$actorIsSuperAdmin && !$actorIsAdmin) {
+                throw new ApiError('仅管理员可处理该审批单', 403);
+            }
+            // 直接标记处理结果并同步员工端票单状态
             $result = $approve ? '已同意' : '已驳回';
             $legacyTicket = ams_jdecode($row['ticket_json'], array());
             if (!is_array($legacyTicket)) {
@@ -2604,7 +2723,7 @@ class Store
                 $pdo->rollBack();
                 throw $e;
             }
-            return $this->buildDecideResult($id, array('name' => $actor, 'superAdmin' => (bool) $actorIsSuperAdmin));
+            return $this->buildDecideResult($id, $resultSession);
         }
 
         $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
@@ -2619,6 +2738,24 @@ class Store
             throw new ApiError('流程已结束，无可处理节点');
         }
         $step = $steps[$cur];
+        $stepTypeNow = isset($step['type']) ? (string) $step['type'] : 'approval';
+        $stepApproversNow = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
+        if (!$actorIsSuperAdmin && !$actorIsAdmin && !in_array($actor, $stepApproversNow, true)) {
+            throw new ApiError('您不是当前审批节点的审批人，无权处理该审批单', 403);
+        }
+        if (!$actorIsSuperAdmin && !$actorIsAdmin && $stepTypeNow === 'approval' && isset($step['mode']) && $step['mode'] === 'seq') {
+            $approvedByNow = isset($step['approvedBy']) && is_array($step['approvedBy']) ? $step['approvedBy'] : array();
+            $firstPendingApprover = '';
+            foreach ($stepApproversNow as $seqName) {
+                if (!in_array($seqName, $approvedByNow, true)) {
+                    $firstPendingApprover = $seqName;
+                    break;
+                }
+            }
+            if ($firstPendingApprover !== '' && $actor !== $firstPendingApprover) {
+                throw new ApiError('依次审批需等待当前审批人「' . $firstPendingApprover . '」处理', 403);
+            }
+        }
         $status = 'pending';
         $result = null;
         $node = isset($step['title']) ? (string) $step['title'] : '';
@@ -2947,7 +3084,7 @@ class Store
             $pdo->rollBack();
             throw $e;
         }
-        $decideResult = $this->buildDecideResult($id, array('name' => $actor, 'superAdmin' => (bool) $actorIsSuperAdmin));
+        $decideResult = $this->buildDecideResult($id, $resultSession);
         $decideResult['assetUpdates'] = $assetUpdates;
         if ($createdPermission !== null) {
             $decideResult['permissionRecord'] = $createdPermission;
@@ -2959,6 +3096,152 @@ class Store
             $decideResult['dataFormRow'] = $createdDataFormRow;
         }
         return $decideResult;
+    }
+
+    /** 审批转交：将当前节点的审批人由操作人转交给目标成员，并详细写入审批日志与员工端票单进度。 */
+    public function forwardRequest($id, $to, $actor, $comment = '', $actorIsSuperAdmin = false, $actorIsAdmin = false)
+    {
+        $id = trim((string) $id);
+        $to = trim((string) $to);
+        $actor = trim((string) $actor);
+        if ($id === '') {
+            throw new ApiError('缺少审批单编号');
+        }
+        if ($to === '') {
+            throw new ApiError('请选择转交对象');
+        }
+        if ($actor === '') {
+            throw new ApiError('未登录或会话已过期', 401);
+        }
+        if ($to === $actor) {
+            throw new ApiError('不能转交给本人');
+        }
+        $comment = trim((string) $comment);
+        if (function_exists('mb_substr')) {
+            $comment = mb_substr($comment, 0, 300, 'UTF-8');
+        } else {
+            $comment = substr($comment, 0, 300);
+        }
+        $pdo = $this->pdo;
+        $stmt = $pdo->prepare('SELECT * FROM oa_requests WHERE id = ? LIMIT 1');
+        $stmt->execute(array($id));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('审批单不存在：' . $id, 404);
+        }
+        if ($row['status'] === 'processed') {
+            throw new ApiError('该审批单已处理，无法转交');
+        }
+        $target = null;
+        foreach ($this->fetchMembers() as $m) {
+            if (isset($m['name']) && (string) $m['name'] === $to) {
+                $target = $m;
+                break;
+            }
+        }
+        if (!$target) {
+            throw new ApiError('转交对象不存在：' . $to, 404);
+        }
+        if (isset($target['status']) && $target['status'] === '离职') {
+            throw new ApiError('不能转交给已离职成员：' . $to);
+        }
+        $now = date('Y-m-d H:i');
+        $short = date('m-d H:i');
+        $logAction = '转交审批：由 ' . $actor . ' 转交给 ' . $to . ($comment !== '' ? '，转交说明：' . $comment : '');
+        $formData = ams_jdecode($row['form_data_json'], array());
+        if (!is_array($formData)) {
+            $formData = array();
+        }
+        $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
+        $targetSession = array('name' => $to, 'superAdmin' => false, 'roles' => self::memberRoles($target));
+        $adminSession = array(
+            'name' => $actor,
+            'superAdmin' => (bool) $actorIsSuperAdmin,
+            'roles' => array('员工', '管理员'),
+        );
+        if ($runtime === null) {
+            // 旧版静态审批单：无运行时审批人可替换，仅管理员可转交并记录转交日志
+            if (!$actorIsSuperAdmin && !$actorIsAdmin) {
+                throw new ApiError('仅管理员可转交该审批单', 403);
+            }
+            $pdo->beginTransaction();
+            try {
+                $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)')
+                    ->execute(array($id, $now, $actor, $logAction, $this->nextLogOrder($id)));
+                $pdo->commit();
+            } catch (Exception $e) {
+                $pdo->rollBack();
+                throw $e;
+            }
+            return $this->buildDecideResult($id, ($actorIsSuperAdmin || $actorIsAdmin) ? $adminSession : $targetSession);
+        }
+        $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
+        $cur = -1;
+        foreach ($steps as $i => $s) {
+            if (is_array($s) && isset($s['state']) && $s['state'] === 'current') {
+                $cur = $i;
+                break;
+            }
+        }
+        if ($cur < 0) {
+            throw new ApiError('流程已结束，无可转交节点');
+        }
+        $step = $steps[$cur];
+        $stepApprovers = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
+        if (!$actorIsSuperAdmin && !$actorIsAdmin && !in_array($actor, $stepApprovers, true)) {
+            throw new ApiError('您不是当前审批节点的审批人，无权转交该审批单', 403);
+        }
+        // 替换操作人在审批人列表中的位置；操作人不在列表（如管理员代转交）时追加目标审批人
+        $replaced = false;
+        foreach ($stepApprovers as $ai => $apName) {
+            if ((string) $apName === $actor) {
+                $stepApprovers[$ai] = $to;
+                $replaced = true;
+                break;
+            }
+        }
+        if (!$replaced && !in_array($to, $stepApprovers, true)) {
+            $stepApprovers[] = $to;
+        }
+        $deduped = array();
+        foreach ($stepApprovers as $approverName) {
+            $approverName = (string) $approverName;
+            if ($approverName !== '' && !in_array($approverName, $deduped, true)) {
+                $deduped[] = $approverName;
+            }
+        }
+        $steps[$cur]['approvers'] = $deduped;
+        if (!isset($steps[$cur]['transfers']) || !is_array($steps[$cur]['transfers'])) {
+            $steps[$cur]['transfers'] = array();
+        }
+        $steps[$cur]['transfers'][] = array('from' => $actor, 'to' => $to, 'time' => $now, 'comment' => $comment);
+        if (!isset($steps[$cur]['opinions']) || !is_array($steps[$cur]['opinions'])) {
+            $steps[$cur]['opinions'] = array();
+        }
+        $steps[$cur]['opinions'][] = array(
+            'actor' => $actor,
+            'opinion' => '转交给 ' . $to . ($comment !== '' ? '：' . $comment : ''),
+            'time' => $short,
+            'result' => '转交',
+        );
+        $runtime['steps'] = $steps;
+        $formData['_runtime'] = $runtime;
+        $ctx = $this->contextFromRow($row, $formData);
+        $oldTicket = ams_jdecode($row['ticket_json'], array());
+        $attachments = (is_array($oldTicket) && isset($oldTicket['attachments']) && is_array($oldTicket['attachments'])) ? $oldTicket['attachments'] : array();
+        $ticket = $this->buildTicketFromRuntime($runtime, $ctx, $ctx['submittedShort'] !== '' ? $ctx['submittedShort'] : $short, $attachments);
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE oa_requests SET form_data_json = ?, ticket_json = ? WHERE id = ?')
+                ->execute(array(ams_jencode($formData), ams_jencode($ticket), $id));
+            $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)')
+                ->execute(array($id, $now, $actor, $logAction, $this->nextLogOrder($id)));
+            $pdo->commit();
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+        return $this->buildDecideResult($id, ($actorIsSuperAdmin || $actorIsAdmin) ? $adminSession : $targetSession);
     }
 
     /** 审批最终通过后：按模板字段映射把申请人填写的数据追加为数据表单的一行。 */
@@ -3343,6 +3626,16 @@ class Store
         $applicantName = isset($input['applicantName']) && trim((string) $input['applicantName']) !== '' ? trim((string) $input['applicantName']) : '周子健';
         $applicantUid = isset($input['applicantUid']) ? trim((string) $input['applicantUid']) : 'ou_7f3c2b9e8a41';
         $applicantDept = isset($input['applicantDept']) ? trim((string) $input['applicantDept']) : '研发中心';
+        // 申请人身份以当前登录会话为准，不信任前端传入的申请人字段
+        if (is_array($session) && !empty($session['name'])) {
+            $applicantName = trim((string) $session['name']);
+            if (!empty($session['uid'])) {
+                $applicantUid = trim((string) $session['uid']);
+            }
+            if (!empty($session['dept'])) {
+                $applicantDept = trim((string) $session['dept']);
+            }
+        }
         $attachments = isset($input['attachments']) && is_array($input['attachments']) ? $input['attachments'] : array();
         $now = date('Y-m-d H:i');
         $today = date('Ymd');
@@ -3352,7 +3645,7 @@ class Store
         $tplRow = null;
         $requestedTplId = isset($input['templateId']) ? trim((string) $input['templateId']) : '';
         if ($requestedTplId !== '') {
-            $byId = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE id = ? LIMIT 1');
+            $byId = $pdo->prepare('SELECT id, name, status, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE id = ? LIMIT 1');
             $byId->execute(array($requestedTplId));
             $tpl = $byId->fetch();
             if ($tpl) {
@@ -3362,7 +3655,7 @@ class Store
             }
         }
         if ($tplRow === null) {
-            $tplStmt = $pdo->prepare('SELECT id, name, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
+            $tplStmt = $pdo->prepare('SELECT id, name, status, fields_json, flow_json, initiators_json, data_form_id, data_form_fill_json FROM oa_templates WHERE name = ? ORDER BY (status = \'published\') DESC, sort_order ASC LIMIT 1');
             foreach (array_values(array_unique(array($templateName, $type, $type . '申请'))) as $candidate) {
                 $tplStmt->execute(array($candidate));
                 $tpl = $tplStmt->fetch();
@@ -3371,6 +3664,12 @@ class Store
                     $tplRow = $tpl;
                     break;
                 }
+            }
+        }
+        // 非管理员只能发起已发布模板
+        if ($tplRow && !self::memberIsAdmin($session)) {
+            if (isset($tplRow['status']) && $tplRow['status'] !== 'published') {
+                throw new ApiError('该审批模板未发布，无法发起「' . $templateName . '」', 403);
             }
         }
 
