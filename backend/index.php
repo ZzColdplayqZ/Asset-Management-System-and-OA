@@ -345,7 +345,8 @@ try {
                 isset($body['action']) ? (string) $body['action'] : 'approve',
                 $actor,
                 isset($body['comment']) ? (string) $body['comment'] : '',
-                isset($body['assetOps']) && is_array($body['assetOps']) ? $body['assetOps'] : array()
+                isset($body['assetOps']) && is_array($body['assetOps']) ? $body['assetOps'] : array(),
+                !empty($actorMember['superAdmin'])
             );
             ams_json_out(array('ok' => true) + $res);
             break;

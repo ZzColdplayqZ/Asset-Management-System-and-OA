@@ -490,18 +490,23 @@ class Store
 
     public function fetchRequests($visibleInApprovals, $session = null)
     {
+        $sessionName = (is_array($session) && isset($session['name'])) ? trim((string) $session['name']) : '';
+        $sessionUid = (is_array($session) && isset($session['uid'])) ? trim((string) $session['uid']) : '';
+        $isSuperAdmin = is_array($session) && !empty($session['superAdmin']);
         if ($visibleInApprovals) {
-            // 「我的审批」：管理员审批单 + 由节点流程驱动的员工申请（form_data_json 含 _runtime）
-            $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = 1 OR form_data_json LIKE ? ORDER BY sort_order ASC, id DESC');
-            $stmt->execute(array('%"_runtime"%'));
+            if ($isSuperAdmin) {
+                // 超级管理员：查看全部审批单（含进行中的员工申请、旧版无运行时单据与已处理记录）
+                $stmt = $this->pdo->query('SELECT * FROM oa_requests ORDER BY sort_order ASC, id DESC');
+            } else {
+                // 「我的审批」：管理员审批单 + 由节点流程驱动的员工申请（form_data_json 含 _runtime）
+                $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = 1 OR form_data_json LIKE ? ORDER BY sort_order ASC, id DESC');
+                $stmt->execute(array('%"_runtime"%'));
+            }
         } else {
             $stmt = $this->pdo->prepare('SELECT * FROM oa_requests WHERE visible_in_approvals = 0 ORDER BY sort_order ASC, id DESC');
             $stmt->execute();
         }
         $rows = $stmt->fetchAll();
-        $sessionName = (is_array($session) && isset($session['name'])) ? trim((string) $session['name']) : '';
-        $sessionUid = (is_array($session) && isset($session['uid'])) ? trim((string) $session['uid']) : '';
-        $isSuperAdmin = is_array($session) && !empty($session['superAdmin']);
         // 抄送接收记录：按 request_id + recipient 索引
         $ccReceipts = array();
         try {
@@ -666,10 +671,10 @@ class Store
                         $stepApprovers = isset($curStep['approvers']) && is_array($curStep['approvers']) ? $curStep['approvers'] : array();
                         $canAct = in_array($sessionName, $stepApprovers, true);
                     }
-                    // 仅「抄送节点送来且本人不是申请人、也不是当前审批人」的审批单才按抄送单处理/显示抄送
+                    // 仅「抄送节点送来且本人不是申请人、也不是当前审批人」的审批单才按抄送单处理/显示抄送；超级管理员始终可操作
                     $isApplicantRow = (trim((string) $r['applicant_name']) === $sessionName)
                         || ($sessionUid !== '' && trim((string) $r['applicant_uid']) === $sessionUid);
-                    $ap['ccOnly'] = !$isApplicantRow && !$canAct;
+                    $ap['ccOnly'] = $isSuperAdmin ? false : (!$isApplicantRow && !$canAct);
                     if ($r['status'] === 'processed' && isset($r['result']) && trim((string) $r['result']) === '已撤销') {
                         // 审批单已撤销时不再作为待查阅抄送，直接按已处理（已撤销）展示
                         $ap['ccOnly'] = false;
@@ -2507,7 +2512,7 @@ class Store
     }
 
     /** 审批决定：同意 / 驳回，按节点配置推进流程（或签 / 会签 / 依次审批 / 条件分支已展开）；资产操作节点同时更新资产台账与历史。 */
-    public function decideRequest($id, $action, $actor, $comment = '', $assetOps = array())
+    public function decideRequest($id, $action, $actor, $comment = '', $assetOps = array(), $actorIsSuperAdmin = false)
     {
         $id = trim((string) $id);
         $actor = trim((string) $actor) !== '' ? trim((string) $actor) : '周子健';
@@ -2540,11 +2545,51 @@ class Store
         $runtime = isset($formData['_runtime']) && is_array($formData['_runtime']) ? $formData['_runtime'] : null;
 
         if ($runtime === null) {
-            // 无流程运行时的旧版静态审批单：直接标记处理结果
+            // 无流程运行时的旧版静态审批单：直接标记处理结果并同步员工端票单状态
             $result = $approve ? '已同意' : '已驳回';
+            $legacyTicket = ams_jdecode($row['ticket_json'], array());
+            if (!is_array($legacyTicket)) {
+                $legacyTicket = array();
+            }
+            $legacyTicket['ticketStatus'] = 'ended';
+            if ($approve) {
+                $legacyTicket['pill'] = '已完成';
+                $legacyTicket['pillClass'] = 'pill-done';
+                $legacyTicket['updatedText'] = '完成于 ' . $short;
+                $legacyTicket['progress'] = array('plain' => '审批通过 · 流程已完成');
+            } else {
+                $legacyTicket['pill'] = '已驳回';
+                $legacyTicket['pillClass'] = 'pill-dashed';
+                $legacyTicket['updatedText'] = '驳回于 ' . $short;
+                $legacyTicket['progress'] = array('plain' => '审批驳回 · 流程已结束');
+                $legacyTicket['rejectReason'] = $comment !== '' ? $comment : '审批驳回';
+            }
+            if (isset($legacyTicket['steps']) && is_array($legacyTicket['steps'])) {
+                foreach ($legacyTicket['steps'] as $si => $st) {
+                    if (!is_array($st)) {
+                        continue;
+                    }
+                    $stState = isset($st['state']) ? (string) $st['state'] : '';
+                    if ($approve) {
+                        if ($stState !== 'done') {
+                            $legacyTicket['steps'][$si]['state'] = 'done';
+                            $legacyTicket['steps'][$si]['time'] = $short;
+                        }
+                        unset($legacyTicket['steps'][$si]['stateTag']);
+                    } elseif ($stState === 'current') {
+                        $legacyTicket['steps'][$si]['state'] = 'rejected';
+                        $legacyTicket['steps'][$si]['time'] = $short;
+                        $legacyTicket['steps'][$si]['rejectedBy'] = $actor;
+                        unset($legacyTicket['steps'][$si]['stateTag']);
+                        break;
+                    }
+                }
+            }
+            $legacyNode = $approve ? '归档完成' : '已驳回';
             $pdo->beginTransaction();
             try {
-                $pdo->prepare('UPDATE oa_requests SET status = ?, result = ? WHERE id = ?')->execute(array('processed', $result, $id));
+                $pdo->prepare('UPDATE oa_requests SET status = ?, result = ?, current_node = ?, ticket_json = ? WHERE id = ?')
+                    ->execute(array('processed', $result, $legacyNode, ams_jencode($legacyTicket), $id));
                 $logAction = $approve
                     ? ('审批同意' . ($comment !== '' ? '，审批意见：' . $comment : ''))
                     : ('审批驳回' . ($comment !== '' ? '：' . $comment : ''));
@@ -2555,7 +2600,7 @@ class Store
                 $pdo->rollBack();
                 throw $e;
             }
-            return $this->buildDecideResult($id);
+            return $this->buildDecideResult($id, array('name' => $actor, 'superAdmin' => (bool) $actorIsSuperAdmin));
         }
 
         $steps = isset($runtime['steps']) && is_array($runtime['steps']) ? $runtime['steps'] : array();
@@ -2577,7 +2622,7 @@ class Store
         try {
             $ccCheck = $pdo->prepare('SELECT id FROM oa_cc_receipts WHERE request_id = ? AND recipient = ? LIMIT 1');
             $ccCheck->execute(array($id, $actor));
-            if ($ccCheck->fetchColumn()) {
+            if ($ccCheck->fetchColumn() && !$actorIsSuperAdmin) {
                 $stepApprovers = isset($step['approvers']) && is_array($step['approvers']) ? $step['approvers'] : array();
                 if (!in_array($actor, $stepApprovers, true)) {
                     throw new ApiError('您是该审批单的抄送人，只能发表审批意见或标记已读，不能执行同意/驳回等审批操作');
@@ -2732,6 +2777,12 @@ class Store
                 } else {
                     $done = true;
                     $logAction = '审批同意';
+                }
+                if (!$done && $actorIsSuperAdmin) {
+                    // 超级管理员可代签并推进当前审批节点（会签 / 依次审批一次完成）
+                    $approvedBy = array_values(array_unique(array_merge($approvedBy, $approvers)));
+                    $done = true;
+                    $logAction = '超级管理员审批同意（代签当前节点）';
                 }
             }
             if ($comment !== '' && $logAction !== '') {
@@ -2892,7 +2943,7 @@ class Store
             $pdo->rollBack();
             throw $e;
         }
-        $decideResult = $this->buildDecideResult($id);
+        $decideResult = $this->buildDecideResult($id, array('name' => $actor, 'superAdmin' => (bool) $actorIsSuperAdmin));
         $decideResult['assetUpdates'] = $assetUpdates;
         if ($createdPermission !== null) {
             $decideResult['permissionRecord'] = $createdPermission;

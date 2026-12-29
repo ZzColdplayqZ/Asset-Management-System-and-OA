@@ -641,68 +641,102 @@
 
     .ticket-panel {
       margin-bottom: 14px;
-      padding: 14px 16px 15px;
+      padding: 16px 18px 17px;
       border: 1px solid var(--rule);
-      border-radius: 8px;
+      border-radius: 12px;
       background: var(--surface-2);
     }
     .ticket-panel[hidden] { display: none; }
+    /* 审批节点流程轨道：横向节点 + 带箭头连接线，窄屏切换为纵向时间线 */
     .steps {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin: 2px 0;
+      padding: 0;
     }
-    .step { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .step {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding-right: 14px;
+    }
+    .step:last-child { padding-right: 0; }
+    .step:not(:last-child)::before {
+      content: "";
+      position: absolute;
+      top: 13px;
+      left: 34px;
+      right: -2px;
+      height: 2px;
+      border-radius: 99px;
+      background: color-mix(in srgb, var(--rule-solid) 70%, transparent);
+    }
+    .step.is-done:not(:last-child)::before { background: linear-gradient(90deg, var(--ink), color-mix(in srgb, var(--ink) 62%, var(--surface-2))); }
     .step:not(:last-child)::after {
       content: "";
       position: absolute;
-      top: 9px;
-      left: 26px;
-      right: -6px;
-      height: 1px;
-      background: var(--rule-solid);
+      top: 10px;
+      right: 12px;
+      width: 8px;
+      height: 8px;
+      border-top: 2px solid var(--rule-solid);
+      border-right: 2px solid var(--rule-solid);
+      border-radius: 1px;
+      transform: rotate(45deg);
+      opacity: .75;
     }
-    .step.is-done:not(:last-child)::after { background: var(--ink); }
+    .step.is-done:not(:last-child)::after { border-color: var(--ink); opacity: .9; }
     .step-dot {
       position: relative;
       z-index: 1;
-      width: 19px;
-      height: 19px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      border: 1.5px solid var(--rule-solid);
+      border: 2px solid var(--rule-solid);
       background: var(--surface);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--paper);
+      color: var(--surface);
       flex: none;
+      box-shadow: 0 0 0 4px var(--surface-2);
+      transition: transform .15s ease, box-shadow .15s ease;
     }
-    .step-dot svg { width: 10px; height: 10px; }
-    .step.is-done .step-dot { background: var(--ink); border-color: var(--ink); }
-    .step.is-current .step-dot { border-color: var(--accent); background: var(--accent-tint); box-shadow: inset 0 0 0 3px var(--surface-2); }
+    .step-dot svg { width: 13px; height: 13px; }
+    .step.is-done .step-dot { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .step.is-current .step-dot { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 4px var(--surface-2), 0 0 0 6px color-mix(in srgb, var(--accent) 26%, transparent); }
     .step.is-current .step-dot::after {
       content: "";
-      width: 7px;
-      height: 7px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
       background: var(--accent);
     }
-    .step.is-rejected .step-dot { border-color: var(--accent); border-style: dashed; color: var(--accent); background: transparent; }
-    .step-name { font-size: 12px; font-weight: 600; color: var(--ink); line-height: 1.35; }
-    .step-name .step-state { font-weight: 400; color: var(--soft); }
-    .step.is-todo .step-name { color: var(--soft); font-weight: 500; }
-    .step.is-current .step-state { color: var(--accent); }
+    .step.is-rejected .step-dot { border-color: var(--accent); border-style: dashed; color: var(--accent); background: var(--accent-tint); }
+    .step.is-todo .step-dot { border-style: dashed; background: var(--surface); }
+    .step-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 12.5px; font-weight: 600; color: var(--ink); line-height: 1.4; }
+    .step-name .step-state { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); font-size: 10px; font-weight: 500; color: var(--soft); line-height: 1.55; white-space: nowrap; }
+    .step.is-todo .step-name { color: var(--muted); font-weight: 500; }
+    .step.is-current .step-state { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 42%, transparent); background: var(--accent-tint); }
     .step.is-rejected .step-name { color: var(--accent); }
-    .step-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); line-height: 1.4; }
+    .step.is-rejected .step-state { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 42%, transparent); background: var(--accent-tint); }
+    .step-time { font-family: var(--font-mono); font-size: 10.5px; color: var(--soft); line-height: 1.45; }
+    .step.is-current .step-time { color: var(--muted); }
     .step-opinion {
       display: block;
-      padding: 5px 7px;
+      width: 100%;
+      padding: 6px 8px;
       border: 1px solid var(--rule);
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--surface);
       font-size: 11.5px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.55;
       overflow-wrap: anywhere;
     }
     .step-opinion strong { color: var(--ink); font-weight: 600; }
@@ -1254,6 +1288,18 @@
       .dashboard { grid-template-columns: 1fr; }
       .span-7, .span-5 { grid-column: 1 / -1; }
     }
+    @media (max-width: 820px) {
+      .steps { display: grid; grid-template-columns: 1fr; gap: 0; }
+      .step { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; padding: 0 0 18px; }
+      .step:last-child { padding-bottom: 0; }
+      .step:not(:last-child)::before { top: 30px; bottom: -2px; left: 13px; right: auto; width: 2px; height: auto; }
+      .step.is-done:not(:last-child)::before { background: var(--ink); }
+      .step:not(:last-child)::after { display: none; }
+      .step-dot { grid-column: 1; grid-row: 1 / span 3; margin-top: 0; }
+      .step-name { grid-column: 2; grid-row: 1; min-height: 26px; }
+      .step-time { grid-column: 2; grid-row: 2; }
+      .step-opinion { grid-column: 2; grid-row: 3; margin-top: 4px; }
+    }
     @media (max-width: 760px) {
       .wrap { padding: 16px 16px 12px; }
       .header-inner { padding: 0 16px; gap: 8px; }
@@ -1272,8 +1318,6 @@
       .field-row { grid-template-columns: 1fr; }
     }
     @media (max-width: 560px) {
-      .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; }
-      .step::after { display: none; }
       .oa-tiles { grid-template-columns: 1fr; }
       .ticket-head { align-items: flex-start; }
       .ticket-meta { grid-template-columns: 1fr; }
@@ -2905,7 +2949,7 @@
           const state = s.state || 'todo';
           const dot = state === 'done' ? TICKET_CHECK_SVG : (state === 'rejected' ? TICKET_CROSS_SVG : '');
           const opinionHtml = s.opinion ? '<span class="step-opinion"><strong>审批意见：</strong>' + esc(s.opinion) + '</span>' : '';
-          return '<li class="step is-' + esc(state) + '">' +
+          return '<li class="step is-' + esc(state) + '"' + (state === 'current' ? ' aria-current="step"' : '') + '>' +
             '<span class="step-dot"' + (dot ? '' : ' aria-hidden="true"') + '>' + dot + '</span>' +
             '<span class="step-name">' + esc(s.name) + (s.stateTag ? ' <span class="step-state">' + esc(s.stateTag) + '</span>' : '') + '</span>' +
             '<span class="step-time">' + esc(s.time || '') + '</span>' +
