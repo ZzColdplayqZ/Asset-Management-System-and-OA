@@ -2106,6 +2106,38 @@
     .sheet .th-label { padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
     .table-approval-logs td.log-history-td { white-space: normal; min-width: 280px; max-width: 460px; line-height: 1.55; color: var(--muted); }
     .table-approval-logs td.log-history-td .log-line { display: block; }
+    .table-approval-logs tbody tr[data-log-row] { cursor: pointer; }
+    .table-approval-logs td.log-actions-td { padding: 6px 8px; white-space: nowrap; }
+    .log-detail-btn { min-height: 28px; padding: 3px 10px; font-size: 11.5px; border-radius: 7px; }
+    /* 审批日志详情对话框 */
+    .log-detail-dialog { width: min(900px, calc(100vw - 32px)); max-width: 900px; overflow: hidden; }
+    .log-detail-shell { display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+    .log-detail-head { flex: none; margin-bottom: 0; padding: 18px 24px 14px; border-bottom: 1px solid var(--rule); background: var(--surface-2); align-items: flex-start; }
+    .log-detail-eyebrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 4px; font-size: 11px; font-weight: 500; letter-spacing: .06em; color: var(--soft); }
+    .log-detail-eyebrow .mono { font-size: 11.5px; letter-spacing: 0; color: var(--muted); }
+    .log-detail-head h2 { font-family: var(--font-serif); font-size: 1.6rem; font-weight: 400; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+    .log-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .log-detail-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 24px 18px; display: grid; gap: 12px; align-content: start; }
+    .log-detail-body .approval-info { background: var(--surface); }
+    .log-detail-body .approval-attachments { margin-top: 0; }
+    .log-detail-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 11px 24px; border-top: 1px solid var(--rule); background: var(--surface-2); }
+    .log-detail-foot-note { font-size: 11.5px; color: var(--soft); }
+    .log-detail-history { border: 1px solid var(--rule); border-radius: 10px; padding: 12px 13px 13px; background: var(--surface); display: grid; gap: 10px; }
+    .log-timeline { display: grid; gap: 10px; }
+    .log-timeline-item { position: relative; display: grid; grid-template-columns: 15px minmax(0, 1fr); gap: 9px; }
+    .log-timeline-item:not(:last-child)::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: -12px; width: 1px; background: var(--rule); }
+    .log-timeline-dot { position: relative; z-index: 1; width: 13px; height: 13px; margin-top: 4px; border-radius: 50%; border: 2px solid var(--accent); background: var(--surface); box-shadow: inset 0 0 0 2px var(--surface); }
+    .log-timeline-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+    .log-timeline-who { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .log-timeline-time { font-size: 11px; color: var(--soft); }
+    .log-timeline-action { margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .log-detail-empty { padding: 14px; text-align: center; font-size: 12.5px; color: var(--soft); border: 1px dashed var(--rule-solid); border-radius: 8px; }
+    @media (max-width: 640px) {
+      .log-detail-head { padding: 14px 16px 12px; }
+      .log-detail-body { padding: 12px 16px 14px; }
+      .log-detail-foot { padding: 10px 16px; }
+      .log-detail-head h2 { font-size: 1.25rem; }
+    }
     #approval-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
     .approvals-empty { flex: none; }
     .ledger-toolbar {
@@ -3556,7 +3588,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.48</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.49</span>
       </div>
     </div>
   </header>
@@ -3993,7 +4025,7 @@
             </div>
             <div class="sheet-scroll" role="region" aria-label="审批日志表格（可横向滚动）" tabindex="0">
               <table class="sheet table-approval-logs" data-record-table="logs">
-                <caption class="visually-hidden">审批日志表格，包含审批单号、类型、标题、申请人、组织、提交时间、审批结果、当前节点、审批记录</caption>
+                <caption class="visually-hidden">审批日志表格，包含审批单号、类型、标题、申请人、组织、提交时间、审批结果、当前节点、审批记录、操作</caption>
                 <thead>
                   <tr>
                     <th scope="col" class="sheet-th is-sticky"><div class="th-inner"><span class="col-letter" aria-hidden="true">A</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">审批单号</span></div></th>
@@ -4005,14 +4037,15 @@
                     <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">G</span><span class="col-type" aria-hidden="true">选</span><span class="th-label">审批结果</span></div></th>
                     <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">H</span><span class="col-type" aria-hidden="true">文</span><span class="th-label">当前节点</span></div></th>
                     <th scope="col" class="sheet-th"><div class="th-inner"><span class="col-letter" aria-hidden="true">I</span><span class="col-type" aria-hidden="true">段</span><span class="th-label">审批记录</span></div></th>
+                    <th scope="col" class="sheet-th is-sticky-right"><div class="th-inner"><span class="col-letter" aria-hidden="true">J</span><span class="col-type" aria-hidden="true">操</span><span class="th-label">操作</span></div></th>
                   </tr>
                 </thead>
                 <tbody id="approval-log-tbody"></tbody>
               </table>
             </div>
             <div class="sheet-foot">
-              <span>记录所有已处理（同意 / 驳回 / 已撤销）的审批，实时更新</span>
-              <span id="approval-log-info">共 0 条 · 显示 9 列</span>
+              <span>记录所有已处理（同意 / 驳回 / 已撤销）的审批，点击任意行或「查看详情」可查看完整审批单</span>
+              <span id="approval-log-info">共 0 条 · 显示 10 列</span>
             </div>
           </div>
         </section>
@@ -4039,6 +4072,27 @@
         <span class="spacer"></span>
         <a class="btn btn-sm" id="image-preview-open" href="#" target="_blank" rel="noopener">新窗口打开</a>
         <button class="btn btn-sm btn-primary" type="button" data-close-image-preview>关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 审批日志详情对话框 -->
+  <dialog class="dialog log-detail-dialog" id="approval-log-detail-dialog" aria-labelledby="approval-log-detail-title" closedby="any">
+    <div class="log-detail-shell">
+      <div class="dialog-head log-detail-head">
+        <div>
+          <div class="log-detail-eyebrow">审批单详情<span class="mono" id="approval-log-detail-id"></span></div>
+          <h2 id="approval-log-detail-title">审批单详情</h2>
+          <div class="log-detail-meta" id="approval-log-detail-meta"></div>
+        </div>
+        <button class="icon-btn" type="button" data-close-log-detail aria-label="关闭审批单详情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="log-detail-body" id="approval-log-detail-body"></div>
+      <div class="log-detail-foot">
+        <span class="log-detail-foot-note">审批日志存档 · 完整展示申请信息、附件与审批记录</span>
+        <button class="btn btn-sm btn-primary" type="button" data-close-log-detail>关闭</button>
       </div>
     </div>
   </dialog>
@@ -10518,6 +10572,13 @@
     const RECORD_FILTER_STATES = {
       logs: { filters: new Map(), query: '' }
     };
+    const approvalLogResultInfo = (ap) => {
+      const resultText = ap.status === 'processed'
+        ? (ap.result || (ap.ccOnly ? '已读' : '已同意'))
+        : (ap.ccOnly ? '已读' : (ap.result || '已同意'));
+      const resultClass = (resultText === '已驳回' || resultText === '已撤销') ? 'pill pill-dashed' : ((resultText === '已同意' || resultText === '已读') ? 'pill pill-ok' : 'pill');
+      return { text: resultText, cls: resultClass };
+    };
     const approvalLogRowList = () => {
       const list = (Array.isArray(APPROVALS) ? APPROVALS : [])
         .filter((ap) => ap && (ap.status === 'processed' || approvalDisplayStatus(ap) === 'processed'))
@@ -10531,23 +10592,22 @@
         const historyLines = (Array.isArray(ap.history) ? ap.history : []).map((h) =>
           '<span class="log-line">' + escapeHtml(String(h[0] || '')) + ' ' + escapeHtml(String(h[1] || '')) + '：' + escapeHtml(String(h[2] || '')) + '</span>'
         ).join('');
-        const resultText = ap.status === 'processed'
-          ? (ap.result || (ap.ccOnly ? '已读' : '已同意'))
-          : (ap.ccOnly ? '已读' : (ap.result || '已同意'));
-        const resultClass = (resultText === '已驳回' || resultText === '已撤销') ? 'pill pill-dashed' : ((resultText === '已同意' || resultText === '已读') ? 'pill pill-ok' : 'pill');
+        const resultInfo = approvalLogResultInfo(ap);
+        const resultText = resultInfo.text;
         const historyText = (Array.isArray(ap.history) ? ap.history : []).map((h) => String(h[0] || '') + ' ' + String(h[1] || '') + '：' + String(h[2] || '')).join(' ');
         return {
           ap,
-          html: '<tr>' +
+          html: '<tr data-log-row="' + escapeHtml(ap.id || '') + '" title="点击查看完整审批单详情">' +
             '<td class="is-sticky cell-mono">' + escapeHtml(ap.id || '—') + '</td>' +
             '<td>' + escapeHtml(ap.type || '—') + '</td>' +
             '<td><span class="cell-strong">' + escapeHtml(ap.title || '—') + '</span></td>' +
             '<td>' + escapeHtml(ap.applicant || '—') + '</td>' +
             '<td>' + escapeHtml(ap.dept || '—') + '</td>' +
             '<td class="cell-mono">' + escapeHtml(ap.submitted || '—') + '</td>' +
-            '<td><span class="' + resultClass + '">' + escapeHtml(resultText) + '</span></td>' +
+            '<td><span class="' + resultInfo.cls + '">' + escapeHtml(resultText) + '</span></td>' +
             '<td>' + escapeHtml(ap.node || '归档完成') + '</td>' +
             '<td class="log-history-td">' + (historyLines || '<span class="cell-muted">—</span>') + '</td>' +
+            '<td class="log-actions-td is-sticky-right"><button class="btn btn-sm log-detail-btn" type="button" data-log-detail="' + escapeHtml(ap.id || '') + '">查看详情</button></td>' +
           '</tr>',
           values: {
             id: ap.id || '—', type: ap.type || '—', title: ap.title || '—', applicant: ap.applicant || '—',
@@ -10609,11 +10669,100 @@
       const active = RECORD_FILTER_STATES.logs.filters.size > 0 || String(RECORD_FILTER_STATES.logs.query || '').trim() !== '';
       approvalLogTbody.innerHTML = rows.length
         ? rows.map((entry) => entry.html).join('')
-        : recordTableEmptyHtml(9, '暂无审批日志', '处理过的审批（同意 / 驳回 / 已撤销）会显示在这里', active, all.length);
+        : recordTableEmptyHtml(10, '暂无审批日志', '处理过的审批（同意 / 驳回 / 已撤销）会显示在这里', active, all.length);
       if (approvalLogCount) approvalLogCount.textContent = recordCountSummary('logs', rows.length, all.length);
-      if (approvalLogInfo) approvalLogInfo.textContent = recordCountSummary('logs', rows.length, all.length) + ' · 显示 9 列';
+      if (approvalLogInfo) approvalLogInfo.textContent = recordCountSummary('logs', rows.length, all.length) + ' · 显示 10 列';
       if (sideMetaLogs) sideMetaLogs.textContent = all.length + ' 条';
     };
+
+    /* ---------- 审批日志详情：完整查看申请信息、附件与审批记录 ---------- */
+    const approvalLogDialog = document.getElementById('approval-log-detail-dialog');
+    const approvalLogDialogId = document.getElementById('approval-log-detail-id');
+    const approvalLogDialogTitle = document.getElementById('approval-log-detail-title');
+    const approvalLogDialogMeta = document.getElementById('approval-log-detail-meta');
+    const approvalLogDialogBody = document.getElementById('approval-log-detail-body');
+    const approvalLogHistoryHtml = (ap) => {
+      const history = (Array.isArray(ap && ap.history) ? ap.history : []).filter((h) => Array.isArray(h) && h.length >= 3 && String(h[2] || '').trim() !== '');
+      const items = history.map((h) => (
+        '<li class="log-timeline-item">' +
+          '<span class="log-timeline-dot" aria-hidden="true"></span>' +
+          '<div class="log-timeline-main">' +
+            '<div class="log-timeline-head">' +
+              '<span class="log-timeline-who">' + escapeHtml(String(h[1] || '—')) + '</span>' +
+              '<span class="log-timeline-time mono">' + escapeHtml(String(h[0] || '—')) + '</span>' +
+            '</div>' +
+            '<p class="log-timeline-action">' + escapeHtml(String(h[2] || '')) + '</p>' +
+          '</div>' +
+        '</li>'
+      )).join('');
+      return '<section class="log-detail-history">' +
+        '<div class="approval-section-head"><span class="approval-section-title">审批记录</span><span class="approval-section-meta">' + history.length + ' 条 · 按处理顺序</span></div>' +
+        (history.length ? '<ol class="log-timeline">' + items + '</ol>' : '<p class="log-detail-empty">暂无审批记录</p>') +
+      '</section>';
+    };
+    const openApprovalLogDetail = (id) => {
+      if (!approvalLogDialog) return;
+      const list = Array.isArray(APPROVALS) ? APPROVALS : [];
+      const ap = list.find((item) => item && String(item.id) === String(id));
+      if (!ap) return;
+      const resultInfo = approvalLogResultInfo(ap);
+      if (approvalLogDialogId) approvalLogDialogId.textContent = ap.id || '';
+      if (approvalLogDialogTitle) approvalLogDialogTitle.textContent = ap.title || ap.type || '审批单详情';
+      if (approvalLogDialogMeta) {
+        const metaParts = [
+          '<span class="type-tag">' + escapeHtml(ap.type || '审批') + '</span>',
+          '<span class="' + resultInfo.cls + '">' + escapeHtml(resultInfo.text) + '</span>',
+          '<span class="approval-meta-person"><strong>' + escapeHtml(ap.applicant || '—') + '</strong> 提交</span>',
+          '<span class="approval-meta-dept">' + escapeHtml(ap.dept || '—') + '</span>',
+          '<span>提交于 ' + escapeHtml(ap.submitted || '—') + '</span>',
+          '<span>当前节点：' + escapeHtml(ap.node || '归档完成') + '</span>'
+        ];
+        if (Array.isArray(ap.approvers) && ap.approvers.length) metaParts.push('<span>审批人：' + escapeHtml(ap.approvers.join('、')) + '</span>');
+        if (ap.mode) metaParts.push('<span>审批方式：' + escapeHtml(ap.mode) + '</span>');
+        approvalLogDialogMeta.innerHTML = metaParts.join('');
+      }
+      if (approvalLogDialogBody) {
+        const summaryHtml = renderApprovalSummary(ap);
+        const infoHtml = renderApprovalInfo(ap);
+        const attachmentsHtml = renderApprovalAttachments(ap);
+        const ccParts = [];
+        if (ap.ccAt) ccParts.push('<span>抄送时间：' + escapeHtml(ap.ccAt) + '</span>');
+        if (ap.ccRead) ccParts.push('<span>已读' + (ap.ccReadAt ? '于：' + escapeHtml(ap.ccReadAt) : '') + '</span>');
+        else if (ap.ccAt) ccParts.push('<span>尚未查阅</span>');
+        if (ap.ccComment) ccParts.push('<span>审批意见：' + escapeHtml(ap.ccComment) + '</span>');
+        const ccHtml = ccParts.length
+          ? '<div class="approval-cc-banner"><strong>' + (ap.ccOnly ? '抄送单' : '抄送记录') + '</strong>' + ccParts.join('') + '</div>'
+          : '';
+        const emptyHtml = (!infoHtml && !attachmentsHtml)
+          ? '<p class="log-detail-empty">该审批单没有记录表单字段与附件信息。</p>'
+          : '';
+        approvalLogDialogBody.innerHTML = summaryHtml + infoHtml + attachmentsHtml + ccHtml + emptyHtml + approvalLogHistoryHtml(ap);
+      }
+      if (typeof approvalLogDialog.showModal === 'function') approvalLogDialog.showModal();
+      else approvalLogDialog.setAttribute('open', '');
+    };
+    if (approvalLogDialog) {
+      approvalLogDialog.querySelectorAll('[data-close-log-detail]').forEach((btn) => {
+        btn.addEventListener('click', () => approvalLogDialog.close());
+      });
+      approvalLogDialog.addEventListener('click', (event) => {
+        if (event.target === approvalLogDialog) approvalLogDialog.close();
+      });
+      approvalLogDialog.addEventListener('close', () => {
+        if (approvalLogDialogBody) approvalLogDialogBody.innerHTML = '';
+      });
+    }
+    if (approvalLogTbody) {
+      approvalLogTbody.addEventListener('click', (event) => {
+        const btn = event.target && event.target.closest ? event.target.closest('[data-log-detail]') : null;
+        if (btn) {
+          openApprovalLogDetail(btn.dataset.logDetail);
+          return;
+        }
+        const row = event.target && event.target.closest ? event.target.closest('tr[data-log-row]') : null;
+        if (row) openApprovalLogDetail(row.dataset.logRow);
+      });
+    }
 
     /* ---------- 记录表格：表头列筛选（可查找列值 / 多选）与全局搜索 ---------- */
     const recordFilterPanel = document.getElementById('record-filter-panel');
@@ -10929,6 +11078,13 @@
         if (!btn) return;
         openImagePreview(btn.dataset.previewImage, btn.dataset.previewName || '图片预览');
       });
+      if (approvalLogDialog) {
+        approvalLogDialog.addEventListener('click', (event) => {
+          const btn = event.target && event.target.closest ? event.target.closest('[data-preview-image]') : null;
+          if (!btn) return;
+          openImagePreview(btn.dataset.previewImage, btn.dataset.previewName || '图片预览');
+        });
+      }
     }
 
     const findAssetOpPanel = (apId) => {
