@@ -2805,16 +2805,39 @@
       if (subEl && subEl.textContent.indexOf('周子健') >= 0) {
         subEl.textContent = subEl.textContent.replace('周子健', SESSION_USER.name || '');
       }
-      const heroTitle = document.getElementById('hero-title');
-      if (heroTitle && SESSION_USER.name && heroTitle.textContent.indexOf('周子健') >= 0) {
-        heroTitle.textContent = heroTitle.textContent.replace('周子健', SESSION_USER.name).replace(/\.$/, '');
-        const dot = document.createElement('span');
-        dot.className = 'accent-dot';
-        dot.setAttribute('aria-hidden', 'true');
-        dot.textContent = '.';
-        heroTitle.appendChild(dot);
-      }
     }
+    /* 顶部问候语按当前时间实时更新（分钟级）：早上好 / 上午好 / 中午好 / 下午好 / 晚上好 / 夜深了 */
+    const heroGreetingOfHour = (hour) => {
+      const h = Number(hour);
+      if (h >= 5 && h < 9) return '早上好';
+      if (h >= 9 && h < 12) return '上午好';
+      if (h >= 12 && h < 14) return '中午好';
+      if (h >= 14 && h < 18) return '下午好';
+      if (h >= 18 && h < 23) return '晚上好';
+      return '夜深了';
+    };
+    const renderHeroGreeting = () => {
+      const heroTitle = document.getElementById('hero-title');
+      if (!heroTitle) return;
+      const greeting = heroGreetingOfHour(new Date().getHours());
+      heroTitle.textContent = greeting + '，' + String(CURRENT_USER.name || '周子健');
+      const dot = document.createElement('span');
+      dot.className = 'accent-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.textContent = '.';
+      heroTitle.appendChild(dot);
+    };
+    const scheduleHeroGreeting = () => {
+      renderHeroGreeting();
+      const now = new Date();
+      const delay = Math.max(1000, (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 150);
+      setTimeout(scheduleHeroGreeting, delay);
+    };
+    scheduleHeroGreeting();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') renderHeroGreeting();
+    });
+    window.addEventListener('focus', renderHeroGreeting);
     let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
     let assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
     let ticketsPollBusy = false;
