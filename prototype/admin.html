@@ -2068,7 +2068,28 @@
     .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     #panel-approvals .card { flex: 1 1 auto; }
     #panel-dataForms .card, #panel-logs .card { flex: 1 1 auto; }
-    .table-approval-logs { min-width: 1180px; }
+    .table-approval-logs { width: 100%; min-width: 1180px; table-layout: fixed; }
+    .table-approval-logs thead th:nth-child(1) { width: 118px; }
+    .table-approval-logs thead th:nth-child(2) { width: 76px; }
+    .table-approval-logs thead th:nth-child(3) { width: auto; }
+    .table-approval-logs thead th:nth-child(4) { width: 78px; }
+    .table-approval-logs thead th:nth-child(5) { width: 84px; }
+    .table-approval-logs thead th:nth-child(6) { width: 130px; }
+    .table-approval-logs thead th:nth-child(7) { width: 92px; }
+    .table-approval-logs thead th:nth-child(8) { width: 104px; }
+    .table-approval-logs thead th:nth-child(9) { width: 250px; }
+    .table-approval-logs thead th:nth-child(10) { width: 86px; }
+    .table-approval-logs th, .table-approval-logs td { padding: 8px; }
+    .table-approval-logs td { white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+    .table-approval-logs td.cell-mono { white-space: nowrap; font-size: 11.5px; }
+    .table-approval-logs td .cell-strong { font-size: 13px; line-height: 1.45; }
+    .table-approval-logs td .pill { white-space: nowrap; }
+    .sheet.table-approval-logs th.is-sticky, .sheet.table-approval-logs td.is-sticky { left: 0; }
+    .sheet.table-approval-logs th.is-sticky-right, .sheet.table-approval-logs td.is-sticky-right { right: 0; box-shadow: -8px 0 10px -8px rgba(20, 23, 32, 0.16); }
+    .table-approval-logs .th-inner { padding: 4px 2px 4px 8px; gap: 0; min-height: 40px; min-width: 0; }
+    .table-approval-logs .col-letter, .table-approval-logs .col-type { display: none; }
+    .table-approval-logs .th-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+    .table-approval-logs .th-filter { margin-left: auto; width: 20px; height: 20px; }
     /* 数据表单：多表单切换标签 + 与资产管理台账一致的表格 */
     .df-tabs-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; flex: none; }
     .df-tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; min-width: 0; }
@@ -2104,7 +2125,7 @@
     .rec-head-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
     .rec-search { width: min(240px, 46vw); height: 34px; font-size: 12.5px; }
     .sheet .th-label { padding: 4px 2px; font-size: 12px; font-weight: 500; color: var(--ink); white-space: nowrap; }
-    .table-approval-logs td.log-history-td { white-space: normal; min-width: 280px; max-width: 460px; line-height: 1.55; color: var(--muted); }
+    .table-approval-logs td.log-history-td { white-space: normal; min-width: 0; max-width: none; line-height: 1.55; color: var(--muted); }
     .table-approval-logs td.log-history-td .log-line { display: block; }
     .table-approval-logs tbody tr[data-log-row] { cursor: pointer; }
     .table-approval-logs td.log-actions-td { padding: 6px 8px; white-space: nowrap; }
@@ -2132,6 +2153,21 @@
     .log-timeline-time { font-size: 11px; color: var(--soft); }
     .log-timeline-action { margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
     .log-detail-empty { padding: 14px; text-align: center; font-size: 12.5px; color: var(--soft); border: 1px dashed var(--rule-solid); border-radius: 8px; }
+    @media (max-width: 1280px) {
+      .table-approval-logs { min-width: 0; }
+      .table-approval-logs th:nth-child(2), .table-approval-logs td:nth-child(2),
+      .table-approval-logs th:nth-child(5), .table-approval-logs td:nth-child(5),
+      .table-approval-logs th:nth-child(6), .table-approval-logs td:nth-child(6),
+      .table-approval-logs th:nth-child(8), .table-approval-logs td:nth-child(8),
+      .table-approval-logs th:nth-child(9), .table-approval-logs td:nth-child(9) { display: none; }
+      .table-approval-logs thead th:nth-child(1) { width: 122px; }
+      .table-approval-logs thead th:nth-child(3) { width: auto; }
+      .table-approval-logs thead th:nth-child(4) { width: 78px; }
+      .table-approval-logs thead th:nth-child(7) { width: 92px; }
+      .table-approval-logs thead th:nth-child(10) { width: 92px; }
+      .sheet.table-approval-logs th.is-sticky, .sheet.table-approval-logs td.is-sticky,
+      .sheet.table-approval-logs th.is-sticky-right, .sheet.table-approval-logs td.is-sticky-right { position: static; box-shadow: none; }
+    }
     @media (max-width: 640px) {
       .log-detail-head { padding: 14px 16px 12px; }
       .log-detail-body { padding: 12px 16px 14px; }
@@ -3588,7 +3624,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.49</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.50</span>
       </div>
     </div>
   </header>
