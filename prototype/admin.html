@@ -3662,7 +3662,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.53</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.54</span>
       </div>
     </div>
   </header>
@@ -6285,6 +6285,7 @@
           id: raw.id || newFlowId(),
           type: 'assetOp',
           title: raw.title || '资产操作',
+          defaultStatus: String(raw.defaultStatus === undefined || raw.defaultStatus === null ? '' : raw.defaultStatus).trim(),
           dataFormSync: !!raw.dataFormSync,
           dataFormColumns: Array.from(new Set(cols))
         };
@@ -6369,7 +6370,7 @@
       }),
       cc: () => ({ id: newFlowId(), type: 'cc', title: '抄送', ccTargets: [{ kind: 'applicant' }], recipients: '申请人' }),
       handle: () => ({ id: newFlowId(), type: 'handle', title: '办理节点', assignee: '资产管理员' }),
-      assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作', dataFormSync: false, dataFormColumns: [] })
+      assetOp: () => ({ id: newFlowId(), type: 'assetOp', title: '资产操作', defaultStatus: '', dataFormSync: false, dataFormColumns: [] })
     };
     const defaultFlow = () => ({ nodes: [
       { id: newFlowId(), type: 'approval', title: '部门负责人审批', approverType: 'deptLeader', approvers: [], mode: 'or' },
@@ -7369,7 +7370,7 @@
       }
       if (node.type === 'cc') return '抄送：' + (ccTargetsText(normalizeCcTargetsList(node.ccTargets, node.recipients)) || '未填写');
       if (node.type === 'handle') return '办理人：' + (node.assignee || '未填写');
-      if (node.type === 'assetOp') return '由上一审批人增删资产并设置使用状态/使用人';
+      if (node.type === 'assetOp') return '由上一审批人增删资产并设置使用状态/使用人' + (node.defaultStatus ? ' · 默认状态：' + node.defaultStatus : '');
       if (node.type === 'condition') return (node.branches || []).length + ' 个分支';
       return '';
     };
@@ -7678,6 +7679,16 @@
         const afName = afields.length ? afields[0].name : '';
         const targetDf = (tpl && tpl.dataFormId) ? dataFormById(tpl.dataFormId) : null;
         const assetSyncCols = Array.isArray(node.dataFormColumns) ? node.dataFormColumns : [];
+        const defaultStatusVal = String(node.defaultStatus === undefined || node.defaultStatus === null ? '' : node.defaultStatus).trim();
+        const defaultStatusOptions = statuses.slice();
+        if (defaultStatusVal && defaultStatusOptions.indexOf(defaultStatusVal) < 0) defaultStatusOptions.push(defaultStatusVal);
+        const assetDefaultStatusHtml = '<div class="fi-field" style="margin-top:10px;"><label for="fi-asset-default-status">默认修改状态</label>' +
+            '<select class="select" id="fi-asset-default-status" data-fi-asset-default-status>' +
+              '<option value="">默认取第一个状态选项</option>' +
+              defaultStatusOptions.map((st) => '<option value="' + escapeHtml(st) + '"' + (st === defaultStatusVal ? ' selected' : '') + '>' + escapeHtml(st) + '</option>').join('') +
+            '</select>' +
+            '<span class="fi-hint">审批办理资产操作时，各资产操作后的目标状态默认选中该状态；未设置时默认取状态选项中的第一个。</span>' +
+          '</div>';
         const assetDfSyncHtml = targetDf
           ? '<div class="fi-field" style="margin-top:10px;"><span class="fi-label">写入数据表单</span>' +
               '<label class="fr-check-row"><input type="checkbox" data-fi-asset-dfsync' + (node.dataFormSync ? ' checked' : '') + '><span>审批通过后将操作后的资产编号写入数据表单</span><em>' + escapeHtml(targetDf.name) + '</em></label>' +
@@ -7702,6 +7713,7 @@
             '<div class="fi-approver-picked">' + statuses.map((st) => '<span class="fi-picked-chip">' + escapeHtml(st) + '</span>').join('') + '</div>' +
             '<span class="fi-hint">办理时可添加/删除资产并设置操作后的使用状态与使用人；改为在库时清空使用人，改为使用中/借出时默认使用人为当前申请人。完成后自动更新资产台账并留下修改历史记录。</span>' +
           '</div>' +
+          assetDefaultStatusHtml +
           assetDfSyncHtml;
       } else if (node.type === 'cc') {
         const ccTargets = syncCcNodeTargets(node);
@@ -9051,6 +9063,11 @@
       const ctx = activeFlowNode();
       if (!ctx || !target.dataset) return;
       const { tpl, node } = ctx;
+      if (target.matches && target.matches('[data-fi-asset-default-status]')) {
+        node.defaultStatus = target.value;
+        renderFlowCanvas(tpl);
+        return;
+      }
       if (target.matches && target.matches('[data-fi-asset-dfsync]')) {
         node.dataFormSync = !!target.checked;
         if (node.dataFormSync && !Array.isArray(node.dataFormColumns)) node.dataFormColumns = [];
@@ -11410,7 +11427,8 @@
       const asset = (typeof ASSETS !== 'undefined' ? ASSETS : []).find((a) => a && String(a.id) === String(assetId));
       if (!asset) return;
       const opts = assetOpStatusesOf(ap.assetOp);
-      const targetStatus = opts[0] || asset.status || '';
+      const preferredStatus = (ap.assetOp.defaultStatus && opts.indexOf(ap.assetOp.defaultStatus) >= 0) ? ap.assetOp.defaultStatus : '';
+      const targetStatus = preferredStatus || opts[0] || asset.status || '';
       const fallbackUser = (asset.user && asset.user !== '—') ? String(asset.user) : '';
       ap.assetOp.assets.push({
         id: asset.id,
@@ -11466,7 +11484,8 @@
                     const cur = a.status || '';
                     const opts = opStatuses.slice();
                     if (cur && opts.indexOf(cur) < 0) opts.unshift(cur);
-                    if (!a.targetStatus || opts.indexOf(a.targetStatus) < 0) a.targetStatus = opts[0] || cur;
+                    const defaultTargetStatus = (assetOp.defaultStatus && opts.indexOf(assetOp.defaultStatus) >= 0) ? assetOp.defaultStatus : '';
+                    if (!a.targetStatus || opts.indexOf(a.targetStatus) < 0) a.targetStatus = defaultTargetStatus || opts[0] || cur;
                     const chosen = a.targetStatus;
                     const fallbackUser = (a.user && a.user !== '—') ? String(a.user) : '';
                     if (a.targetUser === undefined || a.targetUser === null) {

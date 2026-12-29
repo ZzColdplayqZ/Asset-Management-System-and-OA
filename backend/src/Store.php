@@ -644,6 +644,7 @@ class Store
                             }
                             $ap['assetOp'] = array(
                                 'statuses' => isset($curStep['statuses']) && is_array($curStep['statuses']) ? array_values($curStep['statuses']) : array(),
+                                'defaultStatus' => isset($curStep['defaultStatus']) ? (string) $curStep['defaultStatus'] : '',
                                 'assets' => $stepAssets,
                                 'applicant' => (string) $r['applicant_name'],
                             );
@@ -1557,6 +1558,7 @@ class Store
                 } elseif ($type === 'assetOp') {
                     $nodes[] = self::normalizeFlowNode(array(
                         'id' => $id, 'type' => 'assetOp', 'title' => $title,
+                        'defaultStatus' => isset($item['defaultStatus']) ? (string) $item['defaultStatus'] : '',
                         'dataFormSync' => isset($item['dataFormSync']) ? $item['dataFormSync'] : false,
                         'dataFormColumns' => isset($item['dataFormColumns']) && is_array($item['dataFormColumns']) ? $item['dataFormColumns'] : array(),
                     ));
@@ -1664,6 +1666,7 @@ class Store
             return array(
                 'id' => $id, 'type' => 'assetOp',
                 'title' => isset($n['title']) && trim((string) $n['title']) !== '' ? (string) $n['title'] : '资产操作',
+                'defaultStatus' => isset($n['defaultStatus']) ? trim((string) $n['defaultStatus']) : '',
                 'dataFormSync' => !empty($n['dataFormSync']),
                 'dataFormColumns' => $dfCols,
             );
@@ -2245,6 +2248,7 @@ class Store
                         'title' => isset($node['title']) && $node['title'] !== '' ? $node['title'] : '资产操作',
                         'approvers' => $opApprovers, 'mode' => 'or',
                         'state' => 'pending', 'approvedBy' => array(), 'time' => '', 'note' => '',
+                        'defaultStatus' => isset($node['defaultStatus']) ? (string) $node['defaultStatus'] : '',
                         'statuses' => $statuses, 'assets' => $assetItems,
                     );
                     if (count($opApprovers) === 0) {
