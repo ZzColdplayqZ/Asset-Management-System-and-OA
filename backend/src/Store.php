@@ -686,7 +686,6 @@ class Store
                     'submitted' => $r['submitted_at'],
                     'node' => $r['current_node'],
                     'status' => $r['status'],
-                    'urgent' => ((int) $r['urgent'] === 1),
                     'summary' => $r['summary'] === null ? '' : $r['summary'],
                     'detail' => ams_jdecode($r['detail_json'], array()),
                     'history' => isset($logs[$r['id']]) ? $logs[$r['id']] : array(),
@@ -1284,7 +1283,7 @@ class Store
         }
         $pdo->beginTransaction();
         try {
-            $upsert = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE type = VALUES(type), title = VALUES(title), applicant_name = VALUES(applicant_name), applicant_dept = VALUES(applicant_dept), summary = VALUES(summary), status = VALUES(status), result = VALUES(result), urgent = VALUES(urgent), current_node = VALUES(current_node), submitted_at = VALUES(submitted_at), detail_json = VALUES(detail_json), sort_order = VALUES(sort_order)');
+            $upsert = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, current_node, submitted_at, detail_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?) ON DUPLICATE KEY UPDATE type = VALUES(type), title = VALUES(title), applicant_name = VALUES(applicant_name), applicant_dept = VALUES(applicant_dept), summary = VALUES(summary), status = VALUES(status), result = VALUES(result), current_node = VALUES(current_node), submitted_at = VALUES(submitted_at), detail_json = VALUES(detail_json), sort_order = VALUES(sort_order)');
             $delLogs = $pdo->prepare('DELETE FROM oa_request_logs WHERE request_id = ?');
             $insLog = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
             $count = 0;
@@ -1299,7 +1298,6 @@ class Store
                 $applicant = isset($ap['applicant']) ? (string) $ap['applicant'] : '';
                 $status = isset($ap['status']) && $ap['status'] === 'processed' ? 'processed' : 'pending';
                 $result = isset($ap['result']) && $ap['result'] !== '' && $ap['result'] !== null ? (string) $ap['result'] : null;
-                $urgent = !empty($ap['urgent']) ? 1 : 0;
                 $type = isset($ap['type']) ? (string) $ap['type'] : '';
                 $detail = isset($ap['detail']) && is_array($ap['detail']) ? $ap['detail'] : array();
                 $upsert->execute(array(
@@ -1313,7 +1311,6 @@ class Store
                     isset($ap['summary']) ? (string) $ap['summary'] : '',
                     $status,
                     $result,
-                    $urgent,
                     isset($ap['node']) ? (string) $ap['node'] : '',
                     isset($ap['submitted']) ? (string) $ap['submitted'] : '',
                     ams_jencode($detail),
@@ -4032,7 +4029,7 @@ class Store
                 );
             }
 
-            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, 0)');
+            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)');
             $ins->execute(array(
                 $requestId,
                 $tplId,
@@ -4100,7 +4097,7 @@ class Store
                 // 忽略
             }
             $pdo->exec('DELETE FROM oa_requests WHERE visible_in_approvals = 0');
-            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, urgent, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 0, ?)');
+            $ins = $pdo->prepare('INSERT INTO oa_requests (id, template_name, type, title, applicant_name, applicant_uid, applicant_dept, summary, status, result, current_node, submitted_at, detail_json, form_data_json, ticket_json, visible_in_approvals, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)');
             $log = $pdo->prepare('INSERT INTO oa_request_logs (request_id, log_time, actor, action, sort_order) VALUES (?, ?, ?, ?, ?)');
             foreach ($tickets as $i => $t) {
                 if (!is_array($t)) {

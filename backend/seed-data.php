@@ -107,7 +107,7 @@ return array(
     'approvals' => array(
         array(
             'id' => 'AP-20261215-003', 'type' => '权限申请', 'title' => '门禁权限申请 · 研发区门禁', 'applicant' => '陈晨', 'dept' => '测试中心',
-            'submitted' => '2026-12-15 09:12', 'node' => '负责人审批', 'status' => 'pending', 'urgent' => true,
+            'submitted' => '2026-12-15 09:12', 'node' => '负责人审批', 'status' => 'pending',
             'summary' => '申请研发区门禁权限，有效期至 2027-03-15，用于测试设备调试。',
             'detail' => array(
                 array('权限类型', '门禁权限'), array('目标区域', '研发区 3F 门禁'), array('授权期限', '2026-12-15 至 2027-03-15'), array('申请理由', '测试设备调试与现场验证'),
@@ -116,7 +116,7 @@ return array(
         ),
         array(
             'id' => 'AP-20261215-002', 'type' => '资产归还', 'title' => '资产归还验收 · 便携投影仪', 'applicant' => '赵磊', 'dept' => '数据平台部',
-            'submitted' => '2026-12-15 08:40', 'node' => '归还验收', 'status' => 'pending', 'urgent' => false,
+            'submitted' => '2026-12-15 08:40', 'node' => '归还验收', 'status' => 'pending',
             'summary' => '项目路演结束，申请归还便携投影仪（AMS-PR-0015），预约今日上午验收。',
             'detail' => array(
                 array('关联资产', 'AMS-PR-0015 · 便携投影仪'), array('归还日期', '2026-12-15'), array('设备状况', '外观完好，配件齐全'), array('验收人', '系统管理员（周子健）'),
@@ -125,7 +125,7 @@ return array(
         ),
         array(
             'id' => 'AP-20261214-011', 'type' => '数据查询', 'title' => '数据查询申请 · 上周访客通行记录', 'applicant' => '何静', 'dept' => '审计部',
-            'submitted' => '2026-12-14 16:25', 'node' => '负责人审批', 'status' => 'pending', 'urgent' => false,
+            'submitted' => '2026-12-14 16:25', 'node' => '负责人审批', 'status' => 'pending',
             'summary' => '审计抽样需要查询 12-08 至 12-12 访客通行记录，用途为内控审计，需脱敏交付。',
             'detail' => array(
                 array('查询范围', '访客通行记录（2026-12-08 至 2026-12-12）'), array('查询用途', '内控审计抽样'), array('有效期', '2026-12-15 至 2026-12-22'), array('交付方式', '脱敏结果 + 审计留痕'),

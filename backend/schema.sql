@@ -99,7 +99,6 @@ CREATE TABLE `oa_requests` (
   `summary` TEXT NULL,
   `status` VARCHAR(20) NOT NULL DEFAULT 'pending' COMMENT 'pending | processed',
   `result` VARCHAR(32) NULL COMMENT '已同意 | 已驳回 | NULL',
-  `urgent` TINYINT(1) NOT NULL DEFAULT 0,
   `current_node` VARCHAR(160) NOT NULL DEFAULT '',
   `submitted_at` VARCHAR(32) NOT NULL DEFAULT '',
   `detail_json` LONGTEXT NULL COMMENT '[[label,value]]',

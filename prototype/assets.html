@@ -2132,6 +2132,28 @@
       }
     });
 
+    /* ---------- 通过 URL 预设筛选（例如从员工工作台「查看全部设备」带入当前使用人） ---------- */
+    const applyUrlPresetFilters = () => {
+      let params;
+      try { params = new URLSearchParams(location.search); } catch (e) { return; }
+      const user = (params.get('user') || '').trim();
+      if (user) {
+        if (isFieldVisible('user')) {
+          state.columnFilters.set('user', new Set([user]));
+        } else {
+          // 「使用人」列未对员工可见时，回退为关键词搜索当前用户名
+          queryInput.value = user;
+          state.query = user.toLowerCase();
+        }
+      }
+      const q = (params.get('q') || '').trim();
+      if (q) {
+        queryInput.value = q;
+        state.query = q.toLowerCase();
+      }
+    };
+    applyUrlPresetFilters();
+
     /* ---------- Init ---------- */
     renderAll();
 

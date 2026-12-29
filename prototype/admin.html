@@ -2564,7 +2564,6 @@
       padding: 16px 20px;
     }
     .approval + .approval { margin-top: 12px; }
-    .approval.is-urgent { border-left: 3px solid var(--accent); padding-left: 18px; }
     .approval-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; align-items: flex-start; }
     .approval-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 9px; }
     .type-tag {
@@ -2694,7 +2693,6 @@
       transition: border-color .16s ease, box-shadow .16s ease;
     }
     .approval:hover { border-color: var(--rule-solid); box-shadow: 0 2px 4px rgba(20, 23, 32, 0.04), 0 14px 30px -20px rgba(20, 23, 32, 0.3); }
-    .approval.is-urgent { border-left: 3px solid var(--accent); padding-left: 0; }
     .approval-head {
       padding: 16px 20px 14px;
       background: linear-gradient(135deg, color-mix(in srgb, var(--accent-tint) 46%, var(--surface-2)), var(--surface) 68%);
@@ -3579,7 +3577,6 @@
       .side-label { font-size: 12.5px; }
       .side-num { display: none; }
       .approval { padding: 14px 16px; }
-      .approval.is-urgent { padding-left: 14px; }
       .check-grid { grid-template-columns: 1fr; }
       .sheet-scroll { max-height: 58vh; }
       .sheet-toolbar .sheet-hint { display: none; }
@@ -3672,7 +3669,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.55</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.56</span>
       </div>
     </div>
   </header>
@@ -9769,7 +9766,7 @@
     let APPROVALS = (__AMS_S && Array.isArray(__AMS_S.approvals)) ? __AMS_S.approvals : [
       {
         id: 'AP-20261215-003', type: '权限申请', title: '门禁权限申请 · 研发区门禁', applicant: '陈晨', dept: '测试中心',
-        submitted: '2026-12-15 09:12', node: '负责人审批', status: 'pending', urgent: true,
+        submitted: '2026-12-15 09:12', node: '负责人审批', status: 'pending',
         summary: '申请研发区门禁权限，有效期至 2027-03-15，用于测试设备调试。',
         detail: [
           ['权限类型', '门禁权限'], ['目标区域', '研发区 3F 门禁'], ['授权期限', '2026-12-15 至 2027-03-15'], ['申请理由', '测试设备调试与现场验证']
@@ -9778,7 +9775,7 @@
       },
       {
         id: 'AP-20261215-002', type: '资产归还', title: '资产归还验收 · 便携投影仪', applicant: '赵磊', dept: '数据平台部',
-        submitted: '2026-12-15 08:40', node: '归还验收', status: 'pending', urgent: false,
+        submitted: '2026-12-15 08:40', node: '归还验收', status: 'pending',
         summary: '项目路演结束，申请归还便携投影仪（AMS-PR-0015），预约今日上午验收。',
         detail: [
           ['关联资产', 'AMS-PR-0015 · 便携投影仪'], ['归还日期', '2026-12-15'], ['设备状况', '外观完好，配件齐全'], ['验收人', '系统管理员（周子健）']
@@ -9787,7 +9784,7 @@
       },
       {
         id: 'AP-20261214-011', type: '数据查询', title: '数据查询申请 · 上周访客通行记录', applicant: '何静', dept: '审计部',
-        submitted: '2026-12-14 16:25', node: '负责人审批', status: 'pending', urgent: false,
+        submitted: '2026-12-14 16:25', node: '负责人审批', status: 'pending',
         summary: '审计抽样需要查询 12-08 至 12-12 访客通行记录，用途为内控审计，需脱敏交付。',
         detail: [
           ['查询范围', '访客通行记录（2026-12-08 至 2026-12-12）'], ['查询用途', '内控审计抽样'], ['有效期', '2026-12-15 至 2026-12-22'], ['交付方式', '脱敏结果 + 审计留痕']
@@ -11516,7 +11513,6 @@
         const isOpen = expandedApprovals.has(ap.id);
         const isPending = approvalDisplayStatus(ap) === 'pending';
         const isCcOnly = !!ap.ccOnly;
-        const urgentPill = ap.urgent && !isCcOnly ? '<span class="pill pill-accent">加急</span>' : '';
         const ccPill = isCcOnly ? '<span class="pill">抄送</span>' : '';
         const assetOp = (!isCcOnly && isPending && ap.stepType === 'assetOp' && ap.assetOp) ? ap.assetOp : null;
         const assetOpHtml = assetOp
@@ -11628,7 +11624,7 @@
           '<li><span class="hist-time">' + escapeHtml(h[0]) + '</span><span class="hist-who">' + escapeHtml(h[1]) + '</span>' + escapeHtml(h[2]) + '</li>'
         ).join('');
         const applicantInitial = String(ap.applicant || '?').slice(0, 1);
-        return '<article class="approval' + (ap.urgent && isPending ? ' is-urgent' : '') + '">' +
+        return '<article class="approval">' +
           '<div class="approval-head">' +
             '<div class="approval-head-main">' +
               '<span class="approval-applicant-avatar" aria-hidden="true">' + escapeHtml(applicantInitial) + '</span>' +
@@ -11637,7 +11633,6 @@
                   '<span class="type-tag">' + escapeHtml(ap.type) + '</span>' +
                   '<span class="approval-title">' + escapeHtml(ap.title) + '</span>' +
                   ccPill +
-                  urgentPill +
                 '</div>' +
                 '<p class="approval-meta">' +
                   '<span class="approval-meta-person"><strong>' + escapeHtml(ap.applicant) + '</strong> 提交</span>' +

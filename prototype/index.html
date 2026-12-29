@@ -767,6 +767,49 @@
       color: var(--muted);
     }
     .ticket-reject-reason strong { color: var(--accent); font-weight: 600; }
+    /* 员工端审批单附件展示 */
+    .ticket-attachments {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+      display: grid;
+      gap: 8px;
+    }
+    .ticket-attach-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--soft); }
+    .ticket-attach-head strong { color: var(--ink); font-weight: 600; font-size: 12px; }
+    .ticket-attach-list { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+    .ticket-attach-thumb {
+      width: 88px;
+      padding: 4px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-decoration: none;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .ticket-attach-thumb:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(20, 23, 32, 0.1); }
+    .ticket-attach-thumb img { width: 100%; height: 60px; object-fit: cover; border-radius: 5px; display: block; background: var(--surface-2); }
+    .ticket-attach-name { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .ticket-attach-file {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      text-decoration: none;
+      max-width: 240px;
+    }
+    .ticket-attach-file:hover { border-color: var(--accent); color: var(--accent); }
+    .ticket-attach-file svg { width: 15px; height: 15px; flex: none; }
+    .ticket-attach-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
     /* ---------- Asset search ---------- */
     .search-field { position: relative; }
@@ -1212,6 +1255,48 @@
       padding-top: 16px;
       border-top: 1px solid var(--rule);
     }
+    /* 设备详情对话框（员工可见字段） */
+    .device-dialog { width: min(700px, calc(100vw - 32px)); }
+    .device-detail-hero {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface-2);
+      margin-bottom: 14px;
+    }
+    .device-detail-hero-main { flex: 1 1 auto; min-width: 0; }
+    .device-detail-hero-name { font-size: 15px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+    .device-detail-hero-meta { margin-top: 3px; font-size: 12px; color: var(--soft); }
+    .device-detail-hero .pill { flex: none; }
+    .device-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+      margin: 0;
+    }
+    .device-detail-grid > div {
+      min-width: 0;
+      padding: 9px 11px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .device-detail-grid > div.is-wide { grid-column: 1 / -1; }
+    .device-detail-grid dt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: var(--soft);
+      margin-bottom: 3px;
+    }
+    .device-detail-grid dd { margin: 0; font-size: 13px; color: var(--ink); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .device-detail-grid dd.is-masked { color: var(--soft); font-style: italic; }
+    @media (max-width: 560px) {
+      .device-detail-grid { grid-template-columns: 1fr; }
+    }
 
     .field .upload-zone {
       display: flex;
@@ -1408,7 +1493,7 @@
             </div>
             <div class="device-side">
               <span class="pill pill-ok">使用中</span>
-              <button class="text-btn" type="button" data-demo="设备详情">查看详情</button>
+              <button class="text-btn" type="button" data-device-detail="AMS-LT-0042">查看详情</button>
             </div>
           </li>
           <li class="device">
@@ -1421,7 +1506,7 @@
             </div>
             <div class="device-side">
               <span class="pill pill-ok">使用中</span>
-              <button class="text-btn" type="button" data-demo="设备详情">查看详情</button>
+              <button class="text-btn" type="button" data-device-detail="AMS-MN-0118">查看详情</button>
             </div>
           </li>
           <li class="device is-due">
@@ -1441,7 +1526,7 @@
 
         <div class="card-foot">
           <span>到期前 3 天将提醒归还</span>
-          <a class="card-link" href="#devices-title" data-demo="全部设备">查看全部设备
+          <a class="card-link" id="devices-all-link" href="assets.html?user=%E5%91%A8%E5%AD%90%E5%81%A5">查看全部设备
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
@@ -1713,6 +1798,25 @@
         <button class="btn btn-primary" type="submit">提交申请</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- 设备详情对话框（按员工可见字段展示） -->
+  <dialog class="oa-dialog device-dialog" id="device-detail-dialog" aria-labelledby="device-detail-title" closedby="any">
+    <div class="oa-form">
+      <div class="dialog-head">
+        <div>
+          <h2 id="device-detail-title">设备详情</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-device aria-label="关闭设备详情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="device-detail-hero" id="device-detail-hero"></div>
+      <dl class="device-detail-grid" id="device-detail-grid"></dl>
+      <div class="dialog-foot">
+        <button class="btn" type="button" data-close-device>关闭</button>
+      </div>
+    </div>
   </dialog>
 
   <!-- 撤销进行中审批单确认对话框 -->
@@ -2775,6 +2879,12 @@
         openOa(oaBtn.dataset.openOa || null);
         return;
       }
+      const devBtn = event.target.closest('[data-device-detail]');
+      if (devBtn) {
+        event.preventDefault();
+        openDeviceDetail(devBtn.dataset.deviceDetail);
+        return;
+      }
       const demoEl = event.target.closest('[data-demo]');
       if (demoEl) {
         event.preventDefault();
@@ -2840,6 +2950,9 @@
     window.addEventListener('focus', renderHeroGreeting);
     let ticketsData = (__AMS_S && Array.isArray(__AMS_S.tickets)) ? __AMS_S.tickets.slice() : null;
     let assetsData = (__AMS_S && Array.isArray(__AMS_S.assets)) ? __AMS_S.assets : null;
+    let employeeConfig = (__AMS_S && __AMS_S.config && typeof __AMS_S.config === 'object') ? __AMS_S.config : null;
+    const devicesAllLink = document.getElementById('devices-all-link');
+    if (devicesAllLink) devicesAllLink.href = 'assets.html?user=' + encodeURIComponent(CURRENT_USER.name || '');
     let ticketsPollBusy = false;
     let ticketsPollInflight = false;
     let ticketsPollTimer = null;
@@ -2908,6 +3021,57 @@
       return tk;
     };
     const ticketOwnedByCurrentUser = (t) => !!(t && !ticketCcOnly(t) && CURRENT_USER && String(t.applicant || '') === String(CURRENT_USER.name || ''));
+    /* ---------- 审批单附件展示（图片缩略图 / 文件下载） ---------- */
+    const ticketAttachmentName = (att) => {
+      if (!att) return '文件';
+      return String(att.name || att.original_name || att.id || '文件');
+    };
+    const ticketIsImageAttachment = (att, name) => {
+      const mime = String((att && (att.mime || att.mime_type)) || '').toLowerCase();
+      if (mime.indexOf('image/') === 0) return true;
+      return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(String(name || ''));
+    };
+    const ticketAttachmentUrl = (att) => {
+      let raw = att && att.url ? String(att.url) : '';
+      if (!raw && att && att.id) raw = 'backend/index.php?action=uploads.get&id=' + encodeURIComponent(att.id);
+      if (!raw) return '';
+      if (/^(https?:)?\/\//i.test(raw) || /^(data|blob):/i.test(raw) || raw.charAt(0) === '/') return raw;
+      if (raw.indexOf('../') === 0) return raw;
+      return '../' + raw;
+    };
+    const ticketAttachmentSizeText = (size) => {
+      const n = Number(size);
+      if (!Number.isFinite(n) || n <= 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+      return (n / 1024 / 1024).toFixed(1) + ' MB';
+    };
+    const renderTicketAttachments = (tk) => {
+      const atts = (tk && Array.isArray(tk.attachments)) ? tk.attachments.filter((att) => att && (att.id || att.url || att.name)) : [];
+      if (!atts.length) return '';
+      const items = atts.map((att) => {
+        const name = ticketAttachmentName(att);
+        const url = ticketAttachmentUrl(att);
+        if (!url) return '';
+        const sizeText = ticketAttachmentSizeText(att.size || att.size_bytes);
+        const title = sizeText ? name + '（' + sizeText + '）' : name;
+        if (ticketIsImageAttachment(att, name)) {
+          return '<a class="ticket-attach-thumb" href="' + esc(url) + '" target="_blank" rel="noopener" title="查看 ' + esc(title) + '">' +
+            '<img src="' + esc(url) + '" alt="' + esc(name) + '" loading="lazy">' +
+            '<span class="ticket-attach-name">' + esc(name) + '</span>' +
+          '</a>';
+        }
+        return '<a class="ticket-attach-file" href="' + esc(url) + '" target="_blank" rel="noopener" download="' + esc(name) + '" title="' + esc(title) + '">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>' +
+          '<span>' + esc(name) + '</span>' +
+        '</a>';
+      }).filter(Boolean).join('');
+      if (!items) return '';
+      return '<div class="ticket-attachments">' +
+        '<div class="ticket-attach-head"><strong>图片 / 附件</strong><span>' + atts.length + ' 个文件 · 点击查看或下载</span></div>' +
+        '<div class="ticket-attach-list">' + items + '</div>' +
+      '</div>';
+    };
     /* 顶部摘要随实际审批单与设备数据更新，避免静态文案与卡片数据不一致 */
     const renderHeroSummary = () => {
       const subEl = document.querySelector('.hero-sub');
@@ -2981,6 +3145,7 @@
         }).join('');
         const metaHtml = meta.map((pair) => '<div><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>').join('');
         const rejectHtml = tk.rejectReason ? '<p class="ticket-reject-reason"><strong>驳回意见：</strong>' + esc(tk.rejectReason) + '</p>' : '';
+        const attachHtml = renderTicketAttachments(tk);
         const ccUnread = ticketCcForMe(t) && !ticketCcCancelled(t) && !ticketCcRead(t);
         const canCancel = ticketOwnedByCurrentUser(t) && status === 'active' && (t.status === 'pending' || !t.status);
         const progressActions = (ccUnread || canCancel)
@@ -3012,6 +3177,7 @@
             '<ol class="steps">' + stepHtml + '</ol>' +
             rejectHtml +
             '<dl class="ticket-meta">' + metaHtml + '</dl>' +
+            attachHtml +
           '</div>' +
         '</article>';
       }).join('');
@@ -3118,6 +3284,7 @@
           if (Array.isArray(data.employeeTemplates)) {
             try { applyApprovalTemplates(data.employeeTemplates); } catch (e) {}
           }
+          if (data.config && typeof data.config === 'object') employeeConfig = data.config;
           if (Array.isArray(data.assets)) {
             const nextAssets = JSON.stringify(data.assets);
             if (nextAssets !== JSON.stringify(assetsData)) {
@@ -3202,6 +3369,113 @@
 
     /* ---------- 正在使用设备（后端资产中 使用人=当前用户 的资产） ---------- */
     const ASSET_PILL = { '在库': 'pill', '使用中': 'pill pill-ok', '借出': 'pill pill-accent', '维修中': 'pill pill-dashed', '已报废': 'pill pill-done' };
+    /* ---------- 设备详情：按员工可见字段（visibleFields / hiddenValues / 自定义列）展示 ---------- */
+    const DEVICE_BUILTIN_FIELDS = [
+      { key: 'id', label: '资产编号' }, { key: 'status', label: '使用状态' }, { key: 'type', label: '设备类型' },
+      { key: 'team', label: '组织' }, { key: 'user', label: '使用人' }, { key: 'supplier', label: '供应商' },
+      { key: 'cost', label: '设备成本' }, { key: 'serial', label: '序列号' }, { key: 'brand', label: '品牌' },
+      { key: 'model', label: '设备型号或配置' }, { key: 'inbound', label: '入库时间' }, { key: 'mac', label: 'MAC地址' },
+      { key: 'note', label: '备注' }
+    ];
+    const DEVICE_DEFAULT_HIDDEN = ['supplier', 'cost', 'mac'];
+    const DEVICE_MASKED_TEXT = '已隐藏';
+    const DEVICE_FALLBACK_ASSETS = [
+      { id: 'AMS-LT-0042', name: 'ThinkPad X1 Carbon Gen 12', status: '使用中', type: '笔记本', team: '研发中心', user: '周子健', supplier: '联想', cost: '¥12,800', serial: 'PF4X2K9Q', brand: 'Lenovo', model: 'i7-1365U / 32GB / 1TB SSD', inbound: '2026-10-28', mac: '8C:16:45:A1:2F:7B', note: '已安装开发环境，工位 3F-B12' },
+      { id: 'AMS-MN-0118', name: 'Dell U2723QE 27 英寸显示器', status: '使用中', type: '显示器', team: '研发中心', user: '周子健', supplier: '戴尔', cost: '¥3,299', serial: 'CN0H7F2-74261-3A8L', brand: 'Dell', model: '27 英寸 4K IPS / USB-C 90W', inbound: '2026-09-12', mac: '—', note: '工位 3F-B12' },
+      { id: 'AMS-TS-0007', name: 'iPad Pro 11 英寸 · 测试机', status: '借出', type: '测试机', team: '研发中心', user: '周子健', supplier: '苹果', cost: '¥8,999', serial: 'DMPX3K9LQ1GC', brand: 'Apple', model: 'M4 / 256GB / Wi-Fi', inbound: '2026-08-20', mac: 'A4:83:E7:5C:11:D9', note: '项目演示借用，预计 2026-12-20 归还' }
+    ];
+    const deviceFieldConfig = () => {
+      const cfg = employeeConfig || null;
+      let deleted = [];
+      try {
+        if (cfg && Array.isArray(cfg.deletedFields)) deleted = cfg.deletedFields;
+        else deleted = JSON.parse(localStorage.getItem('ams-asset-deleted-fields-v1') || '[]');
+      } catch (e) { deleted = []; }
+      const deletedSet = new Set((Array.isArray(deleted) ? deleted : []).map(String));
+      const list = DEVICE_BUILTIN_FIELDS.filter((f) => !deletedSet.has(f.key)).map((f) => Object.assign({}, f));
+      if (cfg) {
+        const overrides = (cfg.fieldOverrides && typeof cfg.fieldOverrides === 'object') ? cfg.fieldOverrides : {};
+        list.forEach((f) => {
+          const ov = overrides[f.key];
+          if (ov && typeof ov.label === 'string' && ov.label.trim()) f.label = ov.label;
+        });
+        (Array.isArray(cfg.customFields) ? cfg.customFields : []).forEach((cf) => {
+          if (!cf || typeof cf.key !== 'string' || typeof cf.label !== 'string') return;
+          const pos = Number.isFinite(Number(cf.pos)) ? Math.max(0, Math.min(list.length, Number(cf.pos))) : list.length;
+          list.splice(pos, 0, { key: cf.key, label: cf.label || cf.key, custom: true });
+        });
+      }
+      const allKeys = list.map((f) => f.key);
+      let visibleSet = null;
+      try {
+        let parsedVisible = null;
+        if (cfg && Array.isArray(cfg.visibleFields)) parsedVisible = cfg.visibleFields;
+        else {
+          const raw = localStorage.getItem('ams-asset-visible-fields-v1');
+          parsedVisible = raw ? JSON.parse(raw) : null;
+        }
+        if (Array.isArray(parsedVisible)) visibleSet = new Set(parsedVisible.map(String).filter((k) => allKeys.indexOf(k) >= 0));
+      } catch (e) { visibleSet = null; }
+      if (!visibleSet) visibleSet = new Set(allKeys.filter((k) => k === 'id' || DEVICE_DEFAULT_HIDDEN.indexOf(k) < 0));
+      visibleSet.add('id');
+      const hiddenValues = {};
+      try {
+        let parsedHidden = null;
+        if (cfg && cfg.hiddenValues && typeof cfg.hiddenValues === 'object' && !Array.isArray(cfg.hiddenValues)) parsedHidden = cfg.hiddenValues;
+        else parsedHidden = JSON.parse(localStorage.getItem('ams-asset-hidden-values-v1') || 'null');
+        if (parsedHidden && typeof parsedHidden === 'object' && !Array.isArray(parsedHidden)) {
+          allKeys.forEach((key) => {
+            if (Array.isArray(parsedHidden[key]) && parsedHidden[key].length) hiddenValues[key] = new Set(parsedHidden[key].map(String));
+          });
+        }
+      } catch (e) {}
+      return { fields: list.filter((f) => visibleSet.has(f.key)), hiddenValues };
+    };
+    const deviceDetailAssets = () => (Array.isArray(assetsData) && assetsData.length ? assetsData : DEVICE_FALLBACK_ASSETS);
+    const deviceDetailDialog = document.getElementById('device-detail-dialog');
+    const openDeviceDetail = (id) => {
+      if (!deviceDetailDialog) return;
+      const asset = deviceDetailAssets().find((a) => a && String(a.id) === String(id));
+      if (!asset) {
+        showToast('未找到设备详情');
+        return;
+      }
+      const heroEl = document.getElementById('device-detail-hero');
+      const gridEl = document.getElementById('device-detail-grid');
+      const { fields, hiddenValues } = deviceFieldConfig();
+      const valueOf = (key) => {
+        const v = asset[key];
+        return (v === undefined || v === null || v === '') ? '—' : String(v);
+      };
+      if (heroEl) {
+        const statusCls = ASSET_PILL[asset.status] || 'pill';
+        heroEl.innerHTML = '<div class="device-detail-hero-main">' +
+            '<div class="device-detail-hero-name">' + esc(asset.name || asset.id) + '</div>' +
+            '<div class="device-detail-hero-meta"><span class="mono">' + esc(asset.id || '') + '</span>' + (asset.type ? ' · ' + esc(asset.type) : '') + '</div>' +
+          '</div>' +
+          '<span class="' + esc(statusCls) + '">' + esc(asset.status || '—') + '</span>';
+      }
+      if (gridEl) {
+        gridEl.innerHTML = fields.map((f) => {
+          const raw = valueOf(f.key);
+          const hiddenSet = hiddenValues[f.key];
+          const masked = !!(hiddenSet && hiddenSet.has(raw));
+          const wide = ['model', 'note'].indexOf(f.key) >= 0 || raw.length > 28 || raw.indexOf('\n') >= 0;
+          return '<div' + (wide ? ' class="is-wide"' : '') + '>' +
+            '<dt>' + esc(f.label) + '</dt>' +
+            '<dd' + (masked ? ' class="is-masked"' : '') + '>' + esc(masked ? DEVICE_MASKED_TEXT : raw) + '</dd>' +
+          '</div>';
+        }).join('') || '<div class="is-wide"><dt>可见字段</dt><dd class="is-masked">暂无可展示字段</dd></div>';
+      }
+      if (typeof deviceDetailDialog.showModal === 'function') deviceDetailDialog.showModal();
+      else deviceDetailDialog.setAttribute('open', '');
+    };
+    if (deviceDetailDialog) {
+      deviceDetailDialog.querySelectorAll('[data-close-device]').forEach((btn) => btn.addEventListener('click', () => deviceDetailDialog.close()));
+      deviceDetailDialog.addEventListener('click', (event) => {
+        if (event.target === deviceDetailDialog) deviceDetailDialog.close();
+      });
+    }
     const renderDevices = () => {
       if (!assetsData) return;
       const listEl = document.querySelector('.device-list');
@@ -3237,7 +3511,7 @@
         }
         const side = due
           ? '<span class="pill pill-accent">即将到期 · ' + due.days + ' 天</span><button class="text-btn accent" type="button" data-open-oa="资产归还">预约归还</button>'
-          : '<span class="' + esc(ASSET_PILL[a.status] || 'pill') + '">' + esc(a.status || '—') + '</span><button class="text-btn" type="button" data-demo="设备详情">查看详情</button>';
+          : '<span class="' + esc(ASSET_PILL[a.status] || 'pill') + '">' + esc(a.status || '—') + '</span><button class="text-btn" type="button" data-device-detail="' + esc(a.id) + '">查看详情</button>';
         const sep = '<span class="sep" aria-hidden="true">·</span>';
         return '<li class="device' + (due ? ' is-due' : '') + '">' +
           '<span class="device-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + iconOf(a.type) + '</svg></span>' +
