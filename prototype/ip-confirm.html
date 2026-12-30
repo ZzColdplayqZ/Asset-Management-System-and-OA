@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>确认登录 · AMS·OA</title>
+  <script>
+    (function () {
+      try {
+        var v = localStorage.getItem('color-scheme');
+        if (v) document.querySelector('meta[name="color-scheme"]').content = v;
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --font-sans: 'Geist', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', serif;
+      --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', monospace;
+      --paper: light-dark(#f5f5f5, #20242f);
+      --surface: light-dark(#ffffff, #2a2f3d);
+      --surface-2: light-dark(#f9f9f8, #323849);
+      --ink: light-dark(#2d3142, #f5f5f5);
+      --muted: light-dark(#4f5d75, #c3c6d1);
+      --soft: light-dark(#63708a, #98a2b8);
+      --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
+      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --accent: light-dark(#bf4520, #f08a59);
+      --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
+      --on-accent: light-dark(#ffffff, #1c2029);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: var(--font-sans);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: min(460px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 12px;
+      padding: 32px 30px 28px;
+    }
+    .brand { font-family: var(--font-serif); font-size: 26px; line-height: 1; color: var(--ink); margin-bottom: 22px; }
+    .brand span { color: var(--accent); margin: 0 2px; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 10px; line-height: 1.35; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
+    .msg {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-left: 2px solid var(--accent);
+      background: var(--accent-tint);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .msg[hidden] { display: none; }
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface-2);
+      margin-bottom: 14px;
+    }
+    .person[hidden] { display: none; }
+    .avatar {
+      flex: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .person-main { flex: 1 1 auto; min-width: 0; }
+    .person-name { font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+    .person-meta { margin-top: 3px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+    .person-account { margin-top: 3px; font-family: var(--font-mono); font-size: 11px; color: var(--soft); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color .15s ease, background-color .15s ease;
+    }
+    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn-primary:hover { border-color: var(--ink); color: var(--on-accent); }
+    .btn[disabled] { opacity: .55; cursor: not-allowed; }
+    .btn[hidden] { display: none; }
+    .loading { color: var(--muted); font-size: 13px; padding: 8px 0 2px; }
+    .loading[hidden] { display: none; }
+    .foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); line-height: 1.6; }
+    .foot .mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <main class="card" aria-labelledby="confirm-title">
+    <div class="brand">AMS<span>·</span>OA</div>
+    <h1 id="confirm-title">确认登录</h1>
+    <p id="confirm-desc">正在确认当前网络的 Portal 登录信息…</p>
+    <p class="msg" id="confirm-msg" hidden></p>
+    <div class="loading" id="confirm-loading">正在刷新 Portal 在线表并检测登录人，请稍候…</div>
+    <div class="person" id="confirm-person" hidden>
+      <span class="avatar" id="confirm-avatar" aria-hidden="true">用</span>
+      <div class="person-main">
+        <div class="person-name" id="confirm-name"></div>
+        <div class="person-meta" id="confirm-meta"></div>
+        <div class="person-account" id="confirm-account"></div>
+      </div>
+    </div>
+    <div class="actions" id="confirm-actions" hidden>
+      <button class="btn btn-primary" type="button" id="confirm-enter">进入工作台</button>
+      <button class="btn" type="button" id="confirm-reject">不是我，切换账号</button>
+    </div>
+    <div class="actions" id="confirm-retry-actions" hidden>
+      <button class="btn btn-primary" type="button" id="confirm-retry">重新检测 Portal 登录</button>
+    </div>
+    <div class="foot">
+      检测到当前设备已通过 Portal 认证时，将显示当前登录人供确认；点击「进入工作台」后将以该账号登录 AMS·OA。
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+      var API = '../backend/index.php';
+      var params = new URLSearchParams(location.search);
+      var token = params.get('token') || '';
+      var msgEl = document.getElementById('confirm-msg');
+      var descEl = document.getElementById('confirm-desc');
+      var loadingEl = document.getElementById('confirm-loading');
+      var personEl = document.getElementById('confirm-person');
+      var avatarEl = document.getElementById('confirm-avatar');
+      var nameEl = document.getElementById('confirm-name');
+      var metaEl = document.getElementById('confirm-meta');
+      var accountEl = document.getElementById('confirm-account');
+      var actionsEl = document.getElementById('confirm-actions');
+      var retryActionsEl = document.getElementById('confirm-retry-actions');
+      var enterBtn = document.getElementById('confirm-enter');
+      var rejectBtn = document.getElementById('confirm-reject');
+      var retryBtn = document.getElementById('confirm-retry');
+      var busy = false;
+      var candidateStatus = '';
+
+      var showMsg = function (text) {
+        msgEl.textContent = text || '';
+        msgEl.hidden = !text;
+      };
+      var showRetry = function (text) {
+        loadingEl.hidden = true;
+        actionsEl.hidden = true;
+        retryActionsEl.hidden = false;
+        if (text) descEl.textContent = text;
+      };
+      var postJson = function (action, payload) {
+        return fetch(API + '?action=' + encodeURIComponent(action), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload || {})
+        }).then(function (res) {
+          return res.json().catch(function () { return { ok: false, error: 'HTTP ' + res.status }; });
+        }).then(function (data) {
+          if (!data || !data.ok) throw new Error((data && data.error) || '请求失败');
+          return data;
+        });
+      };
+
+      if (!token) {
+        showRetry('缺少确认信息，请重新进入登录入口。');
+        return;
+      }
+
+      fetch(API + '?action=auth.ip_candidate&token=' + encodeURIComponent(token), { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (res) { return res.json().catch(function () { return { ok: false, error: '服务器返回异常' }; }); })
+        .then(function (data) {
+          loadingEl.hidden = true;
+          if (!data || !data.ok) {
+            showMsg((data && data.error) || '确认信息已失效，请重新进入');
+            showRetry('检测已失效，请重新检测当前 Portal 登录状态。');
+            return;
+          }
+          candidateStatus = data.status || 'confirm';
+          personEl.hidden = false;
+          actionsEl.hidden = false;
+          var name = data.displayName || data.portalAccount || '';
+          avatarEl.textContent = String(name || '用').slice(0, 1);
+          accountEl.textContent = 'Portal 账号：' + (data.portalAccount || '—');
+          if (candidateStatus === 'confirm') {
+            descEl.textContent = '检测到当前网络已由以下 Portal 账号登录，请确认是否为本人。';
+            nameEl.textContent = data.displayName || data.portalAccount || '';
+            metaEl.textContent = [data.dept, data.title].filter(Boolean).join(' · ') || 'AMS·OA 成员';
+            enterBtn.hidden = false;
+            rejectBtn.textContent = '不是我，切换账号';
+            showMsg('');
+          } else {
+            descEl.textContent = '检测到当前网络的 Portal 登录账号尚未绑定 AMS 成员。';
+            nameEl.textContent = data.portalAccount || '';
+            metaEl.textContent = '未绑定 AMS 成员';
+            enterBtn.hidden = true;
+            rejectBtn.textContent = '前往 Portal 切换账号';
+            showMsg(data.notice || '请联系管理员在「组织管理」中绑定 Portal 账号后再登录。');
+          }
+        })
+        .catch(function (err) {
+          loadingEl.hidden = true;
+          showMsg('加载失败：' + (err && err.message ? err.message : '无法连接后端服务'));
+          showRetry('请重新检测当前 Portal 登录状态。');
+        });
+
+      var setBusy = function (on) {
+        busy = !!on;
+        enterBtn.disabled = busy;
+        rejectBtn.disabled = busy;
+        retryBtn.disabled = busy;
+      };
+
+      enterBtn.addEventListener('click', function () {
+        if (busy || candidateStatus !== 'confirm') return;
+        setBusy(true);
+        postJson('auth.ip_confirm', { token: token }).then(function (res) {
+          location.replace(res.next || '/prototype/index.html');
+        }).catch(function (err) {
+          setBusy(false);
+          showMsg('登录失败：' + (err && err.message ? err.message : '请重新进入'));
+        });
+      });
+
+      rejectBtn.addEventListener('click', function () {
+        if (busy) return;
+        setBusy(true);
+        postJson('auth.ip_reject', { token: token }).then(function (res) {
+          location.replace(res.redirect || '../backend/index.php?action=auth.ip_entry&retry=1');
+        }).catch(function (err) {
+          setBusy(false);
+          showMsg('操作失败：' + (err && err.message ? err.message : '请重新进入'));
+        });
+      });
+
+      retryBtn.addEventListener('click', function () {
+        if (busy) return;
+        setBusy(true);
+        location.replace('../backend/index.php?action=auth.ip_entry&retry=1');
+      });
+    })();
+  </script>
+</body>
+</html>

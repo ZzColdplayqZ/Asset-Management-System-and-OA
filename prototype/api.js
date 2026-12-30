@@ -34,10 +34,15 @@
 
   window.__AMS_STATE__ = boot;
 
-  // 开启强制登录时：未登录直接跳转登录页（login.html 自身除外）
+  // 开启强制登录时：未登录员工页面走内网 IP 免登入口；管理员页保留超级管理员登录入口
   try {
-    if (boot && boot.authRequired && !boot.session && pageName !== 'login.html') {
-      window.location.replace('login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash));
+    if (boot && boot.authRequired && !boot.session && pageName !== 'login.html' && pageName !== 'ip-confirm.html') {
+      var nextPath = location.pathname + location.search + location.hash;
+      if (pageName === 'admin.html') {
+        window.location.replace('login.html?next=' + encodeURIComponent(nextPath));
+      } else {
+        window.location.replace('../backend/index.php?action=auth.ip_entry&next=' + encodeURIComponent(nextPath));
+      }
       return;
     }
   } catch (e) {}

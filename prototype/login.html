@@ -128,10 +128,11 @@
   <main class="card" aria-labelledby="login-title">
     <div class="brand">AMS<span>·</span>OA</div>
     <h1 id="login-title">需要登录</h1>
-    <p>AMS·OA 已启用 Portal 单点登录。请先连接内网完成网络 Portal 认证，认证成功后会自动跳转并登录；若已完成认证仍未进入，可点击下方按钮重新认证或重试。</p>
+    <p>AMS·OA 会根据当前内网 IP 匹配 Portal 在线登录人并自动识别；未匹配到时请前往 Portal 完成网络认证，认证成功后会自动跳转回 <span class="mono">auth.qlcs.com</span> 并登录。</p>
     <p class="msg" id="login-msg" hidden></p>
     <div class="actions">
       <a class="btn btn-primary" id="portal-link" href="#" hidden>前往 Portal 认证</a>
+      <button class="btn" type="button" id="recheck-btn">重新检测 Portal 登录</button>
       <button class="btn" type="button" id="retry-btn">重新加载</button>
     </div>
     <form class="admin-login" id="admin-login-form" autocomplete="off">
@@ -199,12 +200,25 @@
       if (reason) {
         msgEl.textContent = '登录失败：' + reason;
         msgEl.hidden = false;
-      } else if (params.get('logout') === '1') {
-        msgEl.textContent = '已退出登录。';
+      } else if (params.get('ipdenied') === '1') {
+        msgEl.textContent = '已选择「不是我」。请在 Portal 重新认证为本人账号，Portal 认证成功后会自动跳回并重新识别；也可以点击「重新检测 Portal 登录」。';
+        msgEl.hidden = false;
+      } else if (params.get('suppressed') === '1' || params.get('logout') === '1') {
+        msgEl.textContent = '已退出登录。本浏览器本次会话不再自动免登；如需重新进入，请重新检测 Portal 登录或前往 Portal 认证。';
+        msgEl.hidden = false;
+      } else if (params.get('no_portal_rule') === '1') {
+        msgEl.textContent = '当前内网 IP 未配置对应的 Portal 登录页跳转地址，请联系管理员在「07 系统配置」中添加网段规则。';
         msgEl.hidden = false;
       }
       var portalLink = document.getElementById('portal-link');
       var retryBtn = document.getElementById('retry-btn');
+      var recheckBtn = document.getElementById('recheck-btn');
+      var entryNext = next && next.indexOf('/') === 0 ? next : '/prototype/index.html';
+      if (recheckBtn) {
+        recheckBtn.addEventListener('click', function () {
+          location.replace('../backend/index.php?action=auth.ip_entry&retry=1&next=' + encodeURIComponent(entryNext));
+        });
+      }
       retryBtn.addEventListener('click', function () {
         location.replace(safeNext());
       });

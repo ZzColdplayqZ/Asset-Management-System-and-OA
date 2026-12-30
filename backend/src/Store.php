@@ -105,6 +105,117 @@ class Store
         return in_array($permission, self::permissionsForMember($member), true);
     }
 
+    const PORTAL_ONLINE_TTL = 120;
+    const IP_LOGIN_TOKEN_TTL = 120;
+
+    /** Portal 未查到在线用户时按网段跳转的默认规则（管理员可在 07 系统配置中修改）。
+     *  说明：H3C 在线表实际客户端地址形如 10.21.202.x / 10.21.206.x，需用 10.21.0.0/16、10.20.0.0/16 才能覆盖整个 10.21/10.20 段。 */
+    public static function defaultPortalLoginRules()
+    {
+        return array(
+            array('cidr' => '10.21.0.0/16', 'url' => 'http://auth12.qlcs.com/portal', 'note' => '10.21 网段'),
+            array('cidr' => '10.20.0.0/16', 'url' => 'http://auth21.qlcs.com/portal', 'note' => '10.20 网段'),
+        );
+    }
+
+    /** 规范化 Portal 跳转规则：ip/prefix + http(s) 地址，过滤无效项。 */
+    public static function normalizePortalLoginRules($raw)
+    {
+        $out = array();
+        $seen = array();
+        if (!is_array($raw)) {
+            return $out;
+        }
+        foreach ($raw as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $cidr = trim((string) (isset($r['cidr']) ? $r['cidr'] : ''));
+            $url = trim((string) (isset($r['url']) ? $r['url'] : ''));
+            $note = trim((string) (isset($r['note']) ? $r['note'] : ''));
+            if ($cidr === '' || $url === '') {
+                continue;
+            }
+            if (strpos($cidr, '/') === false) {
+                $cidr .= '/32';
+            }
+            list($ip, $bits) = explode('/', $cidr, 2);
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                continue;
+            }
+            if (!preg_match('/^\d{1,2}$/', $bits) || (int) $bits < 0 || (int) $bits > 32) {
+                continue;
+            }
+            if (!preg_match('#^https?://#i', $url)) {
+                continue;
+            }
+            $normalized = $ip . '/' . (int) $bits;
+            $key = strtolower($normalized);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $out[] = array('cidr' => $normalized, 'url' => $url, 'note' => $note);
+        }
+        return $out;
+    }
+
+    /** 判断 IPv4 是否命中 CIDR 规则。 */
+    public static function portalCidrMatch($ip, $cidr)
+    {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return false;
+        }
+        $parts = explode('/', (string) $cidr, 2);
+        if (count($parts) !== 2 || !filter_var($parts[0], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return false;
+        }
+        $bits = (int) $parts[1];
+        if ($bits < 0 || $bits > 32) {
+            return false;
+        }
+        $ipLong = ip2long($ip);
+        $netLong = ip2long($parts[0]);
+        if ($ipLong === false || $netLong === false) {
+            return false;
+        }
+        $mask = $bits === 0 ? 0 : ((0xFFFFFFFF << (32 - $bits)) & 0xFFFFFFFF);
+        return (($ipLong & $mask) === ($netLong & $mask));
+    }
+
+    public static function normalizeClientIp($ip)
+    {
+        $ip = trim((string) $ip);
+        if (stripos($ip, '::ffff:') === 0) {
+            $ip = substr($ip, 7);
+        }
+        return $ip;
+    }
+
+    /** 姓名脱敏：李明 → 李*，陈俊霖 → 陈*霖，欧阳明月 → 欧**月。 */
+    public static function maskPersonName($name)
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            $len = mb_strlen($name, 'UTF-8');
+            if ($len <= 1) {
+                return $name;
+            }
+            if ($len === 2) {
+                return mb_substr($name, 0, 1, 'UTF-8') . '*';
+            }
+            return mb_substr($name, 0, 1, 'UTF-8') . str_repeat('*', $len - 2) . mb_substr($name, $len - 1, 1, 'UTF-8');
+        }
+        $len = strlen($name);
+        if ($len <= 1) {
+            return $name;
+        }
+        return substr($name, 0, 1) . str_repeat('*', max(1, $len - 2)) . substr($name, $len - 1, 1);
+    }
+
     const ASSET_BUILTIN = array('id', 'name', 'status', 'type', 'team', 'user', 'supplier', 'cost', 'serial', 'brand', 'model', 'inbound', 'mac', 'note');
     const ASSET_HISTORY_KEYS = array('modifyHistory', 'usageHistory');
     const FIELD_TYPES = array('text', 'longText', 'number', 'currency', 'single', 'multi', 'person', 'date');
@@ -276,6 +387,18 @@ class Store
             } catch (Exception $e) {
                 // 忽略
             }
+            $this->pdo->exec("CREATE TABLE IF NOT EXISTS ip_login_tokens (
+                token VARCHAR(64) NOT NULL,
+                portal_user VARCHAR(128) NOT NULL,
+                member_uid VARCHAR(64) NOT NULL DEFAULT '',
+                client_ip VARCHAR(64) NOT NULL,
+                next_url VARCHAR(255) NOT NULL DEFAULT '',
+                created_at DATETIME NOT NULL,
+                expires_at DATETIME NOT NULL,
+                used TINYINT(1) NOT NULL DEFAULT 0,
+                PRIMARY KEY (token),
+                KEY idx_ip_login_expires (expires_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         } catch (Exception $e) {
             // 无 CREATE 权限：忽略
         }
@@ -313,6 +436,10 @@ class Store
                 );
             }, $members);
         }
+        $configOut = $this->fetchConfig();
+        if (!$isAdmin) {
+            unset($configOut['portalLoginRules'], $configOut['portalLoginDefaultUrl'], $configOut['portalSsh'], $configOut['portalOnlineStatus']);
+        }
         return array(
             'ok' => true,
             'members' => $members,
@@ -325,7 +452,7 @@ class Store
             'permissions' => $isAdmin ? $this->fetchPermissionRecords() : array(),
             'assetLoans' => $isAdmin ? $this->fetchAssetLoanRecords() : array(),
             'dataForms' => $isAdmin ? $this->fetchDataForms() : array(),
-            'config' => $this->fetchConfig(),
+            'config' => $configOut,
             'session' => $session,
             'authRequired' => (bool) $authRequired,
             'auth' => array(
@@ -1021,6 +1148,99 @@ class Store
         return $out;
     }
 
+    /** 管理员配置的 Portal 登录跳转规则（未配置过时返回默认两条网段规则）。 */
+    public function portalLoginRules()
+    {
+        $raw = $this->getSetting('portal_login_rules');
+        if ($raw === null) {
+            return self::defaultPortalLoginRules();
+        }
+        return self::normalizePortalLoginRules($raw);
+    }
+
+    public function portalLoginDefaultUrl()
+    {
+        $raw = $this->getSetting('portal_login_default_url');
+        $url = is_string($raw) ? trim($raw) : '';
+        return preg_match('#^https?://#i', $url) ? $url : '';
+    }
+
+    /** H3C 防火墙 SSH 采集配置（含密码，仅后端使用；也兼容 backend/config.php / 环境变量）。 */
+    public function portalSshSettings()
+    {
+        $saved = $this->getSetting('portal_ssh_config');
+        if (!is_array($saved)) {
+            $saved = array();
+        }
+        $cfg = ams_config();
+        $pick = function ($key, $fallback = '') use ($saved, $cfg) {
+            if (isset($saved[$key]) && $saved[$key] !== '') {
+                return $saved[$key];
+            }
+            return isset($cfg[$key]) ? $cfg[$key] : $fallback;
+        };
+        $port = (int) $pick('portal_ssh_port', 22);
+        if ($port <= 0 || $port > 65535) {
+            $port = 22;
+        }
+        $timeout = (int) $pick('portal_ssh_timeout', 8);
+        if ($timeout < 2) {
+            $timeout = 2;
+        } elseif ($timeout > 30) {
+            $timeout = 30;
+        }
+        $interval = (int) $pick('portal_ssh_min_interval', 3);
+        if ($interval < 0) {
+            $interval = 0;
+        } elseif ($interval > 300) {
+            $interval = 300;
+        }
+        return array(
+            'host' => trim((string) $pick('portal_ssh_host', '')),
+            'port' => $port,
+            'user' => trim((string) $pick('portal_ssh_user', '')),
+            'password' => (string) $pick('portal_ssh_password', ''),
+            'keyPath' => trim((string) $pick('portal_ssh_key_path', '')),
+            'command' => trim((string) $pick('portal_ssh_command', 'display portal user all')) ?: 'display portal user all',
+            'timeout' => $timeout,
+            'minInterval' => $interval,
+            'sshOptions' => trim((string) $pick('portal_ssh_options', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1')),
+        );
+    }
+
+    /** 下发给管理端的 SSH 配置（不含密码明文，只告知是否已设置）。 */
+    public function portalSshPublicConfig()
+    {
+        $s = $this->portalSshSettings();
+        unset($s['password']);
+        $s['passwordSet'] = ($this->portalSshSettings()['password'] !== '');
+        return $s;
+    }
+
+    /** 按客户端 IPv4 匹配跳转规则（最长前缀优先），无规则命中时返回默认跳转地址。 */
+    public function portalLoginRedirectUrlForIp($ip)
+    {
+        $ip = self::normalizeClientIp($ip);
+        $bestUrl = '';
+        $bestBits = -1;
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            foreach ($this->portalLoginRules() as $rule) {
+                if (!self::portalCidrMatch($ip, $rule['cidr'])) {
+                    continue;
+                }
+                $bits = (int) substr($rule['cidr'], strpos($rule['cidr'], '/') + 1);
+                if ($bits > $bestBits) {
+                    $bestBits = $bits;
+                    $bestUrl = $rule['url'];
+                }
+            }
+        }
+        if ($bestUrl !== '') {
+            return $bestUrl;
+        }
+        return $this->portalLoginDefaultUrl();
+    }
+
     public function fetchConfig()
     {
         $settings = array();
@@ -1082,6 +1302,10 @@ class Store
             'orgDepts' => isset($settings['org_depts']) && is_array($settings['org_depts']) ? array_values($settings['org_depts']) : array(),
             'orgDeptOverrides' => isset($settings['org_dept_overrides']) && is_array($settings['org_dept_overrides']) && count($settings['org_dept_overrides']) > 0 ? $settings['org_dept_overrides'] : new stdClass(),
             'orgHiddenDepts' => isset($settings['org_hidden_depts']) && is_array($settings['org_hidden_depts']) ? array_values($settings['org_hidden_depts']) : array(),
+            'portalLoginRules' => $this->portalLoginRules(),
+            'portalLoginDefaultUrl' => $this->portalLoginDefaultUrl(),
+            'portalSsh' => $this->portalSshPublicConfig(),
+            'portalOnlineStatus' => $this->portalOnlineStatus(),
         );
     }
 
@@ -1182,7 +1406,11 @@ class Store
         if ($raw === false || $raw === null) {
             return null;
         }
-        return ams_jdecode($raw, null);
+        $decoded = json_decode((string) $raw, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return null;
+        }
+        return $decoded;
     }
 
     /** 写入通用配置项（app_settings.value_json，upsert）。 */
@@ -1498,6 +1726,57 @@ class Store
                     $cleanRoles[] = array('name' => $crName, 'crossOrg' => !empty($cr['crossOrg']));
                 }
                 $setStmt->execute(array('org_custom_roles', ams_jencode($cleanRoles)));
+            }
+            if (array_key_exists('portalLoginRules', $config)) {
+                $rules = self::normalizePortalLoginRules($config['portalLoginRules']);
+                $setStmt->execute(array('portal_login_rules', ams_jencode($rules)));
+            }
+            if (array_key_exists('portalLoginDefaultUrl', $config)) {
+                $u = trim((string) $config['portalLoginDefaultUrl']);
+                if ($u !== '' && !preg_match('#^https?://#i', $u)) {
+                    $u = '';
+                }
+                $setStmt->execute(array('portal_login_default_url', ams_jencode($u)));
+            }
+            if (array_key_exists('portalSsh', $config) && is_array($config['portalSsh'])) {
+                $in = $config['portalSsh'];
+                $existing = $this->getSetting('portal_ssh_config');
+                if (!is_array($existing)) {
+                    $existing = array();
+                }
+                $strOr = function ($key, $default) use ($in, $existing) {
+                    if (array_key_exists($key, $in)) {
+                        return trim((string) $in[$key]);
+                    }
+                    return isset($existing[$key]) ? (string) $existing[$key] : $default;
+                };
+                $port = (int) (array_key_exists('port', $in) ? $in['port'] : (isset($existing['port']) ? $existing['port'] : 22));
+                if ($port <= 0 || $port > 65535) {
+                    $port = 22;
+                }
+                $timeout = (int) (array_key_exists('timeout', $in) ? $in['timeout'] : (isset($existing['timeout']) ? $existing['timeout'] : 8));
+                $timeout = max(2, min(30, $timeout));
+                $interval = (int) (array_key_exists('minInterval', $in) ? $in['minInterval'] : (isset($existing['minInterval']) ? $existing['minInterval'] : 3));
+                $interval = max(0, min(300, $interval));
+                $sshOut = array(
+                    'host' => $strOr('host', ''),
+                    'port' => $port,
+                    'user' => $strOr('user', ''),
+                    'keyPath' => $strOr('keyPath', ''),
+                    'command' => $strOr('command', 'display portal user all') ?: 'display portal user all',
+                    'timeout' => $timeout,
+                    'minInterval' => $interval,
+                    'sshOptions' => $strOr('sshOptions', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1'),
+                );
+                $incomingPass = isset($in['password']) ? (string) $in['password'] : '';
+                if (!empty($in['clearPassword'])) {
+                    $sshOut['password'] = '';
+                } elseif ($incomingPass !== '') {
+                    $sshOut['password'] = $incomingPass;
+                } else {
+                    $sshOut['password'] = isset($existing['password']) ? (string) $existing['password'] : '';
+                }
+                $setStmt->execute(array('portal_ssh_config', ams_jencode($sshOut)));
             }
             if (array_key_exists('customFields', $config)) {
                 $list = is_array($config['customFields']) ? $config['customFields'] : array();
@@ -4467,6 +4746,66 @@ class Store
         return array('member' => $member, 'matchedBy' => 'pinyin_provision');
     }
 
+    /**
+     * 按 Portal 账号查找已存在的 AMS 成员（不自动建档、不写入绑定）：
+     * portal_account 精确匹配 → 姓名相同 → 现有成员姓名拼音（未绑定其他 Portal 账号的成员，完整拼音优先、其次首字母）。
+     * 返回 array('member'=>array|null, 'matchedBy'=>'portal_account|name|pinyin|ambiguous|', 'candidates'=>[...])
+     */
+    public function findExistingMemberByPortalUsername($username)
+    {
+        $raw = trim((string) $username);
+        if ($raw === '') {
+            return array('member' => null, 'matchedBy' => '', 'candidates' => array());
+        }
+        $m = $this->findMemberByPortalAccount($raw);
+        if ($m) {
+            return array('member' => $m, 'matchedBy' => 'portal_account', 'candidates' => array());
+        }
+        $members = $this->fetchMembers();
+        $rawLower = strtolower($raw);
+        $nameRaw = preg_replace('/@.*$/', '', $rawLower);
+        foreach ($members as $row) {
+            if (strcasecmp(trim($row['name']), $raw) === 0 || strcasecmp(trim($row['name']), $nameRaw) === 0) {
+                return array('member' => $row, 'matchedBy' => 'name', 'candidates' => array());
+            }
+        }
+        list($loose, $looseNoDigits) = ams_account_keys($raw);
+        if ($loose === '') {
+            return array('member' => null, 'matchedBy' => '', 'candidates' => array());
+        }
+        $eligible = array();
+        foreach ($members as $row) {
+            if ($row['portalAccount'] !== '') {
+                continue;
+            }
+            $eligible[$row['name']] = $row;
+        }
+        $hits = array();
+        foreach (array('full', 'initials') as $pass) {
+            foreach ($eligible as $name => $row) {
+                if (in_array($name, $hits, true)) {
+                    continue;
+                }
+                $keys = ams_pinyin_keys_for_name($name);
+                $list = isset($keys[$pass]) ? $keys[$pass] : array();
+                if (in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true))) {
+                    $hits[] = $name;
+                }
+            }
+            if (count($hits) > 0) {
+                break;
+            }
+        }
+        if (count($hits) === 1) {
+            $row = $eligible[$hits[0]];
+            return array('member' => $row, 'matchedBy' => 'pinyin', 'candidates' => array());
+        }
+        if (count($hits) > 1) {
+            return array('member' => null, 'matchedBy' => 'ambiguous', 'candidates' => $hits);
+        }
+        return array('member' => null, 'matchedBy' => '', 'candidates' => array());
+    }
+
     /** 成员尚未绑定 Portal 账号时写入绑定（不覆盖已有绑定），返回最新成员数据。 */
     private function bindPortalAccount($member, $username)
     {
@@ -4555,27 +4894,431 @@ class Store
             // 未配置在线表（例如本地无设备模拟）时，仅在显式开启跳过核验的情况下放行
             return !empty($cfg['portal_skip_online_check']);
         }
-        $data = json_decode((string) file_get_contents($file), true);
+        $table = $this->loadPortalOnlineTable();
+        $ip = self::normalizeClientIp($clientIp);
+        if (!isset($table['users'][$ip])) {
+            return false;
+        }
+        $record = $table['users'][$ip];
+        $onlineUser = isset($record['user']) ? (string) $record['user'] : '';
+        $onlinePhone = isset($record['phone']) ? self::normPhone($record['phone']) : '';
+        if ($onlineUser === '' || strcasecmp($onlineUser, (string) $username) !== 0) {
+            return false;
+        }
+        if ($onlinePhone !== '' && $phone !== null && self::normPhone($phone) !== '' && self::normPhone($phone) !== $onlinePhone) {
+            return false;
+        }
+        return true;
+    }
+
+    /* ==================== H3C Portal 在线表：SSH 采集与解析 ==================== */
+
+    public function portalOnlineFile()
+    {
+        $cfg = ams_config();
+        return isset($cfg['portal_online_file']) ? (string) $cfg['portal_online_file'] : '';
+    }
+
+    /** 读取在线表文件（兼容新格式 {_meta,users} 与旧格式 {IP: 账号}）。 */
+    public function loadPortalOnlineTable()
+    {
+        $result = array('users' => array(), 'updated_at' => '', 'updated_ts' => 0, 'total' => null, 'file_exists' => false, 'source' => '');
+        $file = $this->portalOnlineFile();
+        if ($file === '' || !is_file($file)) {
+            return $result;
+        }
+        $result['file_exists'] = true;
+        $raw = @file_get_contents($file);
+        $data = $raw !== false ? json_decode($raw, true) : null;
         if (!is_array($data)) {
-            return false;
+            return $result;
         }
-        if (!isset($data[$clientIp])) {
-            return false;
-        }
-        $record = $data[$clientIp];
-        // 兼容两种格式： "liming"  或  {"user":"liming","phone":"13800000002"}
-        if (is_array($record)) {
-            $onlineUser = isset($record['user']) ? (string) $record['user'] : '';
-            $onlinePhone = isset($record['phone']) ? self::normPhone($record['phone']) : '';
-            if ($onlineUser === '' || strcasecmp($onlineUser, (string) $username) !== 0) {
-                return false;
+        $src = $data;
+        if (isset($data['_meta']) && is_array($data['_meta'])) {
+            $meta = $data['_meta'];
+            $updatedAt = isset($meta['updated_at']) ? trim((string) $meta['updated_at']) : '';
+            $updatedTs = isset($meta['updated_ts']) ? (int) $meta['updated_ts'] : ($updatedAt !== '' ? (int) strtotime($updatedAt) : 0);
+            if ($updatedTs <= 0) {
+                $updatedTs = (int) @filemtime($file);
             }
-            if ($onlinePhone !== '' && $phone !== null && self::normPhone($phone) !== '' && self::normPhone($phone) !== $onlinePhone) {
-                return false;
-            }
-            return true;
+            $result['updated_at'] = $updatedAt !== '' ? $updatedAt : ($updatedTs > 0 ? date('Y-m-d H:i:s', $updatedTs) : '');
+            $result['updated_ts'] = $updatedTs;
+            $result['total'] = isset($meta['total']) ? (int) $meta['total'] : null;
+            $result['source'] = isset($meta['source']) ? (string) $meta['source'] : '';
+            $src = (isset($data['users']) && is_array($data['users'])) ? $data['users'] : array();
+        } else {
+            $ts = (int) @filemtime($file);
+            $result['updated_ts'] = $ts;
+            $result['updated_at'] = $ts > 0 ? date('Y-m-d H:i:s', $ts) : '';
+            $result['source'] = 'file';
         }
-        return strcasecmp((string) $record, (string) $username) === 0;
+        foreach ($src as $ip => $rec) {
+            $ip = self::normalizeClientIp($ip);
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                continue;
+            }
+            if (is_string($rec)) {
+                $u = trim($rec);
+                if ($u === '') {
+                    continue;
+                }
+                $result['users'][$ip] = array('user' => $u, 'phone' => '', 'state' => 'Online', 'mac' => '', 'interface' => '');
+            } elseif (is_array($rec) && isset($rec['user'])) {
+                $u = trim((string) $rec['user']);
+                if ($u === '') {
+                    continue;
+                }
+                $result['users'][$ip] = array(
+                    'user' => $u,
+                    'phone' => isset($rec['phone']) ? self::normPhone($rec['phone']) : '',
+                    'state' => isset($rec['state']) ? (string) $rec['state'] : 'Online',
+                    'mac' => isset($rec['mac']) ? (string) $rec['mac'] : '',
+                    'interface' => isset($rec['interface']) ? (string) $rec['interface'] : '',
+                );
+            }
+        }
+        return $result;
+    }
+
+    /** 按客户端 IP 查当前在线 Portal 用户；$requireFresh=true 时超过 TTL 的表视为无效。 */
+    public function portalOnlineUserByIp($ip, $requireFresh = true)
+    {
+        $ip = self::normalizeClientIp($ip);
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            return null;
+        }
+        $table = $this->loadPortalOnlineTable();
+        if ($requireFresh) {
+            $ts = (int) $table['updated_ts'];
+            if ($ts <= 0 || (time() - $ts) > self::PORTAL_ONLINE_TTL) {
+                return null;
+            }
+        }
+        if (!isset($table['users'][$ip])) {
+            return null;
+        }
+        $rec = $table['users'][$ip];
+        if (isset($rec['state']) && $rec['state'] !== '' && strcasecmp($rec['state'], 'Online') !== 0) {
+            return null;
+        }
+        return $rec;
+    }
+
+    public function portalOnlineStatus()
+    {
+        $t = $this->loadPortalOnlineTable();
+        $fresh = $t['updated_ts'] > 0 && (time() - (int) $t['updated_ts']) <= self::PORTAL_ONLINE_TTL;
+        $ssh = $this->portalSshSettings();
+        return array(
+            'updatedAt' => $t['updated_at'],
+            'updatedTs' => (int) $t['updated_ts'],
+            'count' => count($t['users']),
+            'totalReported' => $t['total'],
+            'stale' => !$fresh,
+            'ttl' => self::PORTAL_ONLINE_TTL,
+            'fileExists' => $t['file_exists'],
+            'source' => $t['source'],
+            'sshConfigured' => ($ssh['host'] !== '' && $ssh['user'] !== ''),
+            'refreshMinInterval' => $ssh['minInterval'],
+        );
+    }
+
+    /** 解析 H3C `display portal user all` 输出：Username / State / MAC IP VLAN Interface 分块。 */
+    public static function parsePortalUserOutput($text)
+    {
+        $raw = (string) $text;
+        $raw = preg_replace('/\x1B\[[0-9;?]*[A-Za-z]/', '', $raw);
+        $raw = preg_replace('/\x1B\][^\x07]*(\x07|\x1B\\\\)/', '', $raw);
+        $raw = preg_replace('/\x1B[()][0-9A-Za-z]/', '', $raw);
+        $raw = str_replace(array("\r", "\x08"), '', $raw);
+        $lines = preg_split('/\n/', $raw);
+        $users = array();
+        $total = null;
+        $curUser = '';
+        $curState = '';
+        foreach ($lines as $rawLine) {
+            $line = trim($rawLine);
+            if ($line === '') {
+                continue;
+            }
+            if (preg_match('/^Total\s+portal\s+users:\s*(\d+)/i', $line, $m)) {
+                $total = (int) $m[1];
+                continue;
+            }
+            if (preg_match('/^Username:\s*(\S+)/i', $line, $m)) {
+                $curUser = $m[1];
+                $curState = '';
+                continue;
+            }
+            if ($curUser !== '' && preg_match('/^State:\s*(\S+)/i', $line, $m)) {
+                $curState = $m[1];
+                continue;
+            }
+            if ($curUser !== '' && preg_match('/^([0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4})\s+(\d{1,3}(?:\.\d{1,3}){3})\s+(\S+)\s+(\S+)/', $line, $m)) {
+                $ip = $m[2];
+                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                    $online = ($curState === '' || strcasecmp($curState, 'Online') === 0);
+                    if ($online) {
+                        $users[$ip] = array(
+                            'user' => $curUser,
+                            'state' => $curState !== '' ? $curState : 'Online',
+                            'mac' => $m[1],
+                            'vlan' => $m[3],
+                            'interface' => $m[4],
+                        );
+                    }
+                }
+            }
+        }
+        return array('users' => $users, 'total' => $total);
+    }
+
+    /** 通过 SSH 登录 H3C 防火墙执行 `display portal user all`（带超时与 pty 输入）。 */
+    private function runPortalSshFetch($settings)
+    {
+        $start = microtime(true);
+        if (!function_exists('proc_open')) {
+            return array('ok' => false, 'error' => 'PHP 未启用 proc_open，无法执行 SSH 采集');
+        }
+        $host = preg_replace('/[^A-Za-z0-9.\-_:\[\]]/', '', (string) $settings['host']);
+        $user = preg_replace('/[^A-Za-z0-9._\-@]/', '', (string) $settings['user']);
+        if ($host === '' || $user === '') {
+            return array('ok' => false, 'error' => '未配置 H3C 防火墙 SSH 地址或用户名');
+        }
+        $useKey = ($settings['keyPath'] !== '' && is_file($settings['keyPath']));
+        $pass = (string) $settings['password'];
+        $sshBin = trim((string) @shell_exec('command -v ssh 2>/dev/null'));
+        if ($sshBin === '') {
+            $sshBin = 'ssh';
+        }
+        $parts = array();
+        if (!$useKey) {
+            if ($pass === '') {
+                return array('ok' => false, 'error' => '未配置 H3C SSH 密码或私钥路径');
+            }
+            $sshpass = trim((string) @shell_exec('command -v sshpass 2>/dev/null'));
+            if ($sshpass === '') {
+                return array('ok' => false, 'error' => '服务器未安装 sshpass，请执行 apt-get install -y sshpass');
+            }
+            $parts[] = escapeshellarg($sshpass) . ' -p ' . escapeshellarg($pass);
+        }
+        $parts[] = escapeshellarg($sshBin);
+        $parts[] = '-tt';
+        $parts[] = '-p ' . (int) $settings['port'];
+        $parts[] = '-o ' . escapeshellarg('StrictHostKeyChecking=no');
+        $parts[] = '-o ' . escapeshellarg('UserKnownHostsFile=/dev/null');
+        $parts[] = '-o ' . escapeshellarg('LogLevel=ERROR');
+        $parts[] = '-o ' . escapeshellarg('ConnectTimeout=' . min(5, (int) $settings['timeout']));
+        if ($useKey) {
+            $parts[] = '-i ' . escapeshellarg($settings['keyPath']);
+        }
+        $extra = trim((string) $settings['sshOptions']);
+        if ($extra !== '') {
+            $parts[] = $extra;
+        }
+        $parts[] = escapeshellarg($user . '@' . $host);
+        $cmd = implode(' ', $parts);
+        $descriptors = array(0 => array('pipe', 'r'), 1 => array('pipe', 'w'), 2 => array('pipe', 'w'));
+        $pipes = array();
+        $proc = @proc_open($cmd, $descriptors, $pipes);
+        if (!is_resource($proc)) {
+            return array('ok' => false, 'error' => '无法启动 SSH 进程');
+        }
+        $input = "screen-length disable\n" . $settings['command'] . "\nquit\n";
+        @fwrite($pipes[0], $input);
+        @fclose($pipes[0]);
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+        $stdout = '';
+        $stderr = '';
+        $timedOut = false;
+        while (true) {
+            $read = array($pipes[1], $pipes[2]);
+            $write = null;
+            $except = null;
+            $n = @stream_select($read, $write, $except, 0, 200000);
+            if ($n > 0) {
+                foreach ($read as $stream) {
+                    $chunk = @fread($stream, 8192);
+                    if ($chunk !== false && $chunk !== '') {
+                        if ($stream === $pipes[1]) {
+                            $stdout .= $chunk;
+                        } else {
+                            $stderr .= $chunk;
+                        }
+                    }
+                }
+            }
+            $status = proc_get_status($proc);
+            if (!$status || empty($status['running'])) {
+                $stdout .= (string) @stream_get_contents($pipes[1]);
+                $stderr .= (string) @stream_get_contents($pipes[2]);
+                break;
+            }
+            if ((microtime(true) - $start) > (int) $settings['timeout']) {
+                $timedOut = true;
+                @proc_terminate($proc);
+                break;
+            }
+        }
+        @fclose($pipes[1]);
+        @fclose($pipes[2]);
+        $exit = @proc_close($proc);
+        $ms = (int) round((microtime(true) - $start) * 1000);
+        if ($timedOut) {
+            return array('ok' => false, 'error' => 'SSH 采集超时（' . (int) $settings['timeout'] . ' 秒）', 'stdout' => $stdout, 'stderr' => $stderr, 'exit' => $exit, 'ms' => $ms);
+        }
+        if (trim($stdout) === '' && $exit !== 0) {
+            $err = trim($stderr);
+            return array('ok' => false, 'error' => 'SSH 采集失败' . ($err !== '' ? '：' . $err : '（退出码 ' . $exit . '）'), 'stdout' => $stdout, 'stderr' => $stderr, 'exit' => $exit, 'ms' => $ms);
+        }
+        return array('ok' => true, 'output' => $stdout, 'stderr' => $stderr, 'exit' => $exit, 'ms' => $ms);
+    }
+
+    /** 刷新 Portal 在线表：默认按最小间隔节流并加文件锁；成功后原子替换 JSON 文件。 */
+    public function refreshPortalOnlineTable($force = false)
+    {
+        $settings = $this->portalSshSettings();
+        $file = $this->portalOnlineFile();
+        $before = $this->portalOnlineStatus();
+        if (!$force && $before['updatedTs'] > 0 && $settings['minInterval'] > 0 && (time() - (int) $before['updatedTs']) < $settings['minInterval']) {
+            return array('ok' => true, 'cached' => true, 'count' => $before['count'], 'updatedAt' => $before['updatedAt'], 'status' => $before);
+        }
+        if ($settings['host'] === '' || $settings['user'] === '') {
+            return array('ok' => false, 'error' => '未配置 H3C 防火墙 SSH 连接信息（请在管理员「07 系统配置」中填写）', 'status' => $before);
+        }
+        $dir = dirname($file);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $lockFile = $dir . '/portal_online.lock';
+        $lock = @fopen($lockFile, 'c');
+        $locked = false;
+        if ($lock) {
+            for ($i = 0; $i < 30; $i++) {
+                if (flock($lock, LOCK_EX | LOCK_NB)) {
+                    $locked = true;
+                    break;
+                }
+                usleep(100000);
+            }
+        }
+        if (!$locked) {
+            if ($lock) {
+                fclose($lock);
+            }
+            return array('ok' => true, 'cached' => true, 'busy' => true, 'count' => $before['count'], 'updatedAt' => $before['updatedAt'], 'status' => $this->portalOnlineStatus());
+        }
+        try {
+            if (!$force) {
+                $st = $this->portalOnlineStatus();
+                if ($st['updatedTs'] > 0 && $settings['minInterval'] > 0 && (time() - (int) $st['updatedTs']) < $settings['minInterval']) {
+                    return array('ok' => true, 'cached' => true, 'count' => $st['count'], 'updatedAt' => $st['updatedAt'], 'status' => $st);
+                }
+            }
+            $res = $this->runPortalSshFetch($settings);
+            if (empty($res['ok'])) {
+                return array('ok' => false, 'error' => isset($res['error']) ? $res['error'] : 'SSH 采集失败', 'status' => $this->portalOnlineStatus());
+            }
+            $parsed = self::parsePortalUserOutput(isset($res['output']) ? $res['output'] : '');
+            $users = $parsed['users'];
+            $total = $parsed['total'];
+            if (count($users) === 0 && ($total === null || $total > 0)) {
+                $hint = trim(isset($res['stderr']) ? (string) $res['stderr'] : '');
+                return array('ok' => false, 'error' => '未解析到 Portal 在线用户' . ($hint !== '' ? '：' . $hint : '（请检查采集命令或返回内容）'), 'status' => $this->portalOnlineStatus());
+            }
+            $now = time();
+            $updatedAt = date('Y-m-d H:i:s', $now);
+            $payload = array(
+                '_meta' => array(
+                    'updated_at' => $updatedAt,
+                    'updated_ts' => $now,
+                    'total' => $total !== null ? $total : count($users),
+                    'parsed' => count($users),
+                    'source' => 'ssh',
+                ),
+                'users' => $users,
+            );
+            $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            $tmp = $file . '.tmp.' . getmypid();
+            if (@file_put_contents($tmp, $json, LOCK_EX) === false) {
+                return array('ok' => false, 'error' => '在线表写入失败（请检查 storage 目录写权限）', 'status' => $this->portalOnlineStatus());
+            }
+            @chmod($tmp, 0664);
+            if (!@rename($tmp, $file)) {
+                @unlink($tmp);
+                return array('ok' => false, 'error' => '在线表替换失败', 'status' => $this->portalOnlineStatus());
+            }
+            return array('ok' => true, 'cached' => false, 'count' => count($users), 'totalReported' => $total, 'updatedAt' => $updatedAt, 'ms' => isset($res['ms']) ? (int) $res['ms'] : 0, 'status' => $this->portalOnlineStatus());
+        } finally {
+            if ($lock) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
+    }
+
+    /* ==================== 内网 IP 免登确认令牌 ==================== */
+
+    public function createIpLoginToken($portalUser, $memberUid, $clientIp, $next, $ttl = null)
+    {
+        $pdo = $this->pdo;
+        $token = bin2hex(random_bytes(24));
+        $now = time();
+        if ($ttl === null) {
+            $ttl = self::IP_LOGIN_TOKEN_TTL;
+        }
+        $ins = $pdo->prepare('INSERT INTO ip_login_tokens (token, portal_user, member_uid, client_ip, next_url, created_at, expires_at, used) VALUES (?, ?, ?, ?, ?, ?, ?, 0)');
+        $ins->execute(array(
+            $token,
+            (string) $portalUser,
+            (string) $memberUid,
+            (string) self::normalizeClientIp($clientIp),
+            (string) $next,
+            date('Y-m-d H:i:s', $now),
+            date('Y-m-d H:i:s', $now + (int) $ttl),
+        ));
+        try {
+            $pdo->prepare('DELETE FROM ip_login_tokens WHERE expires_at < ?')->execute(array(date('Y-m-d H:i:s', $now - 3600)));
+        } catch (Exception $e) {
+            // 忽略清理失败
+        }
+        return $token;
+    }
+
+    public function getIpLoginToken($token, $clientIp)
+    {
+        $token = trim((string) $token);
+        if ($token === '') {
+            throw new ApiError('缺少确认令牌', 400);
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM ip_login_tokens WHERE token = ? LIMIT 1');
+        $stmt->execute(array($token));
+        $row = $stmt->fetch();
+        if (!$row) {
+            throw new ApiError('确认信息不存在，请重新进入', 401);
+        }
+        if ((int) $row['used'] === 1) {
+            throw new ApiError('确认信息已使用，请重新进入', 401);
+        }
+        if (strtotime($row['expires_at']) < time()) {
+            throw new ApiError('确认已过期，请重新进入', 401);
+        }
+        if ((string) $row['client_ip'] !== (string) self::normalizeClientIp($clientIp)) {
+            throw new ApiError('网络环境已变化，请重新进入', 401);
+        }
+        return $row;
+    }
+
+    public function consumeIpLoginToken($token, $clientIp)
+    {
+        $row = $this->getIpLoginToken($token, $clientIp);
+        $upd = $this->pdo->prepare('UPDATE ip_login_tokens SET used = 1 WHERE token = ? AND used = 0');
+        $upd->execute(array($row['token']));
+        if ($upd->rowCount() !== 1) {
+            throw new ApiError('确认信息已使用，请重新进入', 401);
+        }
+        return $row;
     }
 
     public function createSession($member, $portalAccount, $clientIp)

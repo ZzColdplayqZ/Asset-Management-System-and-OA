@@ -2078,6 +2078,24 @@
     .card.is-ledger .sheet-scroll { max-height: none; flex: 1 1 auto; min-height: 0; }
     #panel-approvals .card { flex: 1 1 auto; }
     #panel-dataForms .card, #panel-logs .card { flex: 1 1 auto; }
+    /* 07 系统配置（Portal 网段跳转 / H3C SSH 采集） */
+    #panel-config .cfg-stack { display: grid; gap: 14px; max-width: 1100px; }
+    .cfg-desc { color: var(--muted); font-size: 12.5px; line-height: 1.65; margin: 0 0 12px; }
+    .portal-rule-list { display: grid; gap: 8px; margin-bottom: 10px; }
+    .portal-rule-row { display: grid; grid-template-columns: 1.05fr 1.5fr 1fr auto; gap: 8px; align-items: center; }
+    .portal-rule-row .input { width: 100%; min-width: 0; }
+    .portal-rule-empty { color: var(--soft); font-size: 12.5px; margin: 0; padding: 8px 0; }
+    .portal-rule-actions { display: flex; gap: 8px; }
+    .portal-ssh-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-bottom: 10px; }
+    .portal-ssh-grid .field { margin-bottom: 0; }
+    .portal-ssh-grid label, .portal-ssh-extra label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+    .portal-ssh-grid .input, .portal-ssh-extra .input { width: 100%; }
+    .portal-ssh-extra { margin-bottom: 12px; }
+    .portal-ssh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    @media (max-width: 720px) {
+      .portal-rule-row { grid-template-columns: 1fr; }
+      .portal-ssh-grid { grid-template-columns: 1fr; }
+    }
     .table-approval-logs { width: 100%; min-width: 1180px; table-layout: fixed; }
     .table-approval-logs thead th:nth-child(1) { width: 118px; }
     .table-approval-logs thead th:nth-child(2) { width: 76px; }
@@ -3646,6 +3664,13 @@
               <span class="side-meta" id="side-meta-logs">0 条</span>
             </button>
           </li>
+          <li>
+            <button class="side-btn" type="button" data-panel="config" aria-current="false">
+              <span class="side-num">07</span>
+              <span class="side-label">系统配置</span>
+              <span class="side-meta" id="side-meta-config">Portal</span>
+            </button>
+          </li>
         </ul>
       </nav>
       <div class="header-actions">
@@ -3669,7 +3694,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.56</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.57</span>
       </div>
     </div>
   </header>
@@ -4141,6 +4166,80 @@
             <div class="sheet-foot">
               <span>记录所有已处理（同意 / 驳回 / 已撤销）的审批，点击任意行或「查看详情」可查看完整审批单</span>
               <span id="approval-log-info">共 0 条 · 显示 10 列</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= 7. 系统配置 ================= -->
+        <section class="panel" id="panel-config" data-panel-panel="config" aria-label="系统配置" hidden>
+          <div class="cfg-stack">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Portal 登录跳转规则</h2>
+                </div>
+                <span class="card-meta">按客户端 IP 匹配，未命中规则时使用默认地址</span>
+              </div>
+              <p class="cfg-desc">当当前内网 IP 在 Portal 在线表中未查到登录人时，AMS 会按以下 IP 网段匹配并跳转到对应的 Portal 登录页；多个网段同时命中时取掩码最长（最精确）的规则。Portal 认证成功后会跳回 <span class="mono">http://auth.qlcs.com</span> 重新检测登录人。</p>
+              <div class="portal-rule-list" id="portal-rule-list"></div>
+              <div class="portal-rule-actions">
+                <button class="btn btn-sm" type="button" id="portal-rule-add">＋ 添加网段规则</button>
+              </div>
+              <div class="field portal-ssh-extra" style="margin-top: 12px;">
+                <label for="portal-default-url">默认跳转地址（无匹配网段时）</label>
+                <input class="input" id="portal-default-url" type="text" placeholder="例如 http://auth12.qlcs.com/portal；留空则回到登录页" autocomplete="off">
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h2>H3C 防火墙 SSH 采集</h2>
+                </div>
+                <span class="card-meta">进入登录入口时执行 display portal user all 刷新在线表</span>
+              </div>
+              <p class="cfg-desc">在线表文件：<span class="mono">backend/storage/portal_online.json</span>，有效期为 2 分钟；每次进入登录入口时触发 SSH 刷新（最小间隔内复用上次结果，同一时刻只允许一个采集进程）。服务器需安装 <span class="mono">openssh-client</span> 与 <span class="mono">sshpass</span>（使用私钥时无需 sshpass）。</p>
+              <div class="portal-ssh-grid">
+                <div class="field">
+                  <label for="portal-ssh-host">防火墙地址</label>
+                  <input class="input" id="portal-ssh-host" type="text" placeholder="例如 10.20.1.1" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-port">SSH 端口</label>
+                  <input class="input" id="portal-ssh-port" type="number" min="1" max="65535" placeholder="22">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-user">SSH 用户名</label>
+                  <input class="input" id="portal-ssh-user" type="text" placeholder="例如 portal_reader" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-pass">SSH 密码</label>
+                  <input class="input" id="portal-ssh-pass" type="password" placeholder="未设置" autocomplete="new-password">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-key">私钥路径（可选，优先于密码）</label>
+                  <input class="input" id="portal-ssh-key" type="text" placeholder="/var/www/ams/backend/storage/portal_ssh_key" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-command">采集命令</label>
+                  <input class="input" id="portal-ssh-command" type="text" placeholder="display portal user all" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-timeout">超时（秒，2–30）</label>
+                  <input class="input" id="portal-ssh-timeout" type="number" min="2" max="30">
+                </div>
+                <div class="field">
+                  <label for="portal-ssh-interval">最小刷新间隔（秒，0–300）</label>
+                  <input class="input" id="portal-ssh-interval" type="number" min="0" max="300">
+                </div>
+              </div>
+              <div class="field portal-ssh-extra">
+                <label for="portal-ssh-options">额外 SSH 参数（可选）</label>
+                <input class="input" id="portal-ssh-options" type="text" placeholder="-o HostKeyAlgorithms=+ssh-rsa ..." autocomplete="off">
+              </div>
+              <div class="portal-ssh-foot">
+                <button class="btn btn-sm btn-primary" type="button" id="portal-ssh-test">保存配置并立即拉取在线表</button>
+                <span class="card-meta" id="portal-online-status">尚未刷新</span>
+              </div>
             </div>
           </div>
         </section>
@@ -4832,7 +4931,7 @@
     const __AUTH = (__AMS_S && __AMS_S.auth && typeof __AMS_S.auth === 'object') ? __AMS_S.auth : null;
     const ROLE_PERMISSIONS = (__AUTH && Array.isArray(__AUTH.permissions)) ? __AUTH.permissions : null;
     const hasPermission = (perm) => !ROLE_PERMISSIONS || ROLE_PERMISSIONS.indexOf(perm) >= 0;
-    const PANEL_PERMISSIONS = { org: 'org.manage', oa: 'oa.manage', approvals: 'approvals.manage', assets: 'assets.manage', dataForms: 'dataForms.manage', logs: 'logs.view' };
+    const PANEL_PERMISSIONS = { org: 'org.manage', oa: 'oa.manage', approvals: 'approvals.manage', assets: 'assets.manage', dataForms: 'dataForms.manage', logs: 'logs.view', config: 'config.manage' };
     if (__AMS_S && __AMS_S.session) {
       const logoutBtn = document.getElementById('logout-btn');
       if (logoutBtn) logoutBtn.hidden = false;
@@ -4904,7 +5003,7 @@
     /* ---------- Panel switching ---------- */
     const sideButtons = Array.from(document.querySelectorAll('.side-btn[data-panel]'));
     const panels = Array.from(document.querySelectorAll('.panel[data-panel-panel]'));
-    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'dataForms', 'logs'];
+    const PANEL_IDS = ['org', 'oa', 'approvals', 'assets', 'dataForms', 'logs', 'config'];
     const panelAllowed = (id) => hasPermission(PANEL_PERMISSIONS[id] || '');
     const allowedPanels = PANEL_IDS.filter(panelAllowed);
     sideButtons.forEach((btn) => { btn.hidden = !panelAllowed(btn.dataset.panel); });
@@ -4919,6 +5018,7 @@
       if (id === 'org') renderOrgAll();
       if (id === 'dataForms' && typeof renderDataFormsPanel === 'function') renderDataFormsPanel();
       if (id === 'logs' && typeof renderApprovalLogs === 'function') renderApprovalLogs();
+      if (id === 'config' && typeof renderPortalConfigPanel === 'function') renderPortalConfigPanel();
     };
     sideButtons.forEach((btn) => {
       btn.addEventListener('click', () => activatePanel(btn.dataset.panel));
@@ -15445,6 +15545,184 @@
     const approvalLogExportBtn = document.getElementById('approval-log-export');
     if (approvalLogExportBtn) approvalLogExportBtn.addEventListener('click', exportApprovalLogs);
 
+    /* =====================================================
+       7. 系统配置（Portal 网段跳转规则 + H3C SSH 采集）
+       ===================================================== */
+    const PORTAL_DEFAULT_RULES = [
+      { cidr: '10.21.0.0/16', url: 'http://auth12.qlcs.com/portal', note: '10.21 网段' },
+      { cidr: '10.20.0.0/16', url: 'http://auth21.qlcs.com/portal', note: '10.20 网段' }
+    ];
+    const __portalCfg = (__AMS_S && __AMS_S.config && typeof __AMS_S.config === 'object') ? __AMS_S.config : {};
+    let PORTAL_LOGIN_RULES = (Array.isArray(__portalCfg.portalLoginRules) ? __portalCfg.portalLoginRules : PORTAL_DEFAULT_RULES)
+      .filter((r) => r && typeof r === 'object')
+      .map((r) => ({ cidr: String(r.cidr || ''), url: String(r.url || ''), note: String(r.note || '') }));
+    let PORTAL_LOGIN_DEFAULT_URL = String(__portalCfg.portalLoginDefaultUrl || '');
+    const __portalSshInit = (__portalCfg.portalSsh && typeof __portalCfg.portalSsh === 'object') ? __portalCfg.portalSsh : {};
+    let PORTAL_SSH_CONFIG = {
+      host: String(__portalSshInit.host || ''),
+      port: Number(__portalSshInit.port) > 0 ? Number(__portalSshInit.port) : 22,
+      user: String(__portalSshInit.user || ''),
+      keyPath: String(__portalSshInit.keyPath || ''),
+      command: String(__portalSshInit.command || 'display portal user all'),
+      timeout: Number(__portalSshInit.timeout) > 0 ? Number(__portalSshInit.timeout) : 8,
+      minInterval: Number.isFinite(Number(__portalSshInit.minInterval)) ? Number(__portalSshInit.minInterval) : 3,
+      sshOptions: String(__portalSshInit.sshOptions || ''),
+      passwordSet: !!__portalSshInit.passwordSet
+    };
+    let PORTAL_SSH_PASSWORD_INPUT = '';
+    let PORTAL_ONLINE_STATUS = (__portalCfg.portalOnlineStatus && typeof __portalCfg.portalOnlineStatus === 'object') ? __portalCfg.portalOnlineStatus : null;
+
+    const portalOnlineStatusText = (st) => {
+      if (!st) return '尚未刷新';
+      const parts = [];
+      if (st.updatedAt) parts.push('上次更新：' + st.updatedAt);
+      if (typeof st.count === 'number') parts.push('在线 ' + st.count + ' 人');
+      if (st.totalReported !== null && st.totalReported !== undefined) parts.push('设备总数 ' + st.totalReported);
+      if (st.stale) parts.push('已过期');
+      if (st.sshConfigured === false) parts.push('未配置 SSH');
+      return parts.join(' · ') || '尚未刷新';
+    };
+    const updatePortalOnlineStatusEl = () => {
+      const el = document.getElementById('portal-online-status');
+      if (el) el.textContent = portalOnlineStatusText(PORTAL_ONLINE_STATUS);
+    };
+    const renderPortalRuleList = () => {
+      const listEl = document.getElementById('portal-rule-list');
+      if (!listEl) return;
+      if (!PORTAL_LOGIN_RULES.length) {
+        listEl.innerHTML = '<p class="portal-rule-empty">暂未配置跳转规则，未匹配到 Portal 登录人时将使用下方默认跳转地址。</p>';
+        return;
+      }
+      listEl.innerHTML = PORTAL_LOGIN_RULES.map((r, idx) =>
+        '<div class="portal-rule-row" data-portal-rule="' + idx + '">' +
+          '<input class="input" type="text" data-portal-rule-field="cidr" value="' + escapeHtml(r.cidr) + '" placeholder="IP 网段，如 10.21.0.0/16" aria-label="IP 网段">' +
+          '<input class="input" type="text" data-portal-rule-field="url" value="' + escapeHtml(r.url) + '" placeholder="Portal 登录页地址，如 http://auth12.qlcs.com/portal" aria-label="跳转地址">' +
+          '<input class="input" type="text" data-portal-rule-field="note" value="' + escapeHtml(r.note || '') + '" placeholder="备注（选填）" aria-label="备注">' +
+          '<button class="btn btn-sm portal-rule-del" type="button" data-portal-rule-del="' + idx + '" aria-label="删除该网段规则">删除</button>' +
+        '</div>'
+      ).join('');
+    };
+    const renderPortalSshForm = () => {
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = (v === undefined || v === null) ? '' : String(v);
+      };
+      setVal('portal-default-url', PORTAL_LOGIN_DEFAULT_URL);
+      setVal('portal-ssh-host', PORTAL_SSH_CONFIG.host);
+      setVal('portal-ssh-port', PORTAL_SSH_CONFIG.port);
+      setVal('portal-ssh-user', PORTAL_SSH_CONFIG.user);
+      const passEl = document.getElementById('portal-ssh-pass');
+      if (passEl) {
+        passEl.value = '';
+        passEl.placeholder = PORTAL_SSH_CONFIG.passwordSet ? '已设置（留空不修改）' : '未设置';
+      }
+      setVal('portal-ssh-key', PORTAL_SSH_CONFIG.keyPath);
+      setVal('portal-ssh-command', PORTAL_SSH_CONFIG.command);
+      setVal('portal-ssh-timeout', PORTAL_SSH_CONFIG.timeout);
+      setVal('portal-ssh-interval', PORTAL_SSH_CONFIG.minInterval);
+      setVal('portal-ssh-options', PORTAL_SSH_CONFIG.sshOptions);
+    };
+    const renderPortalConfigPanel = () => {
+      renderPortalRuleList();
+      renderPortalSshForm();
+      updatePortalOnlineStatusEl();
+    };
+    const portalConfigPayload = () => ({
+      portalLoginRules: PORTAL_LOGIN_RULES.map((r) => ({ cidr: r.cidr, url: r.url, note: r.note || '' })),
+      portalLoginDefaultUrl: PORTAL_LOGIN_DEFAULT_URL,
+      portalSsh: Object.assign({}, PORTAL_SSH_CONFIG, { password: PORTAL_SSH_PASSWORD_INPUT || '' })
+    });
+    const portalRuleListEl = document.getElementById('portal-rule-list');
+    if (portalRuleListEl) {
+      portalRuleListEl.addEventListener('input', (event) => {
+        const t = event.target;
+        const row = t && t.closest ? t.closest('[data-portal-rule]') : null;
+        const field = t && t.dataset ? t.dataset.portalRuleField : '';
+        if (!row || !field) return;
+        const idx = Number(row.dataset.portalRule);
+        if (!PORTAL_LOGIN_RULES[idx]) return;
+        PORTAL_LOGIN_RULES[idx][field] = t.value;
+      });
+      portalRuleListEl.addEventListener('click', (event) => {
+        const del = event.target && event.target.closest ? event.target.closest('[data-portal-rule-del]') : null;
+        if (!del) return;
+        const idx = Number(del.dataset.portalRuleDel);
+        if (!Number.isFinite(idx)) return;
+        PORTAL_LOGIN_RULES.splice(idx, 1);
+        renderPortalRuleList();
+      });
+    }
+    const portalRuleAddBtn = document.getElementById('portal-rule-add');
+    if (portalRuleAddBtn) {
+      portalRuleAddBtn.addEventListener('click', () => {
+        PORTAL_LOGIN_RULES.push({ cidr: '', url: '', note: '' });
+        renderPortalRuleList();
+        const rows = document.querySelectorAll('#portal-rule-list .portal-rule-row');
+        const last = rows[rows.length - 1];
+        if (last) {
+          const input = last.querySelector('input');
+          if (input) input.focus();
+        }
+      });
+    }
+    const bindPortalInput = (id, handler) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', () => handler(el.value));
+    };
+    bindPortalInput('portal-default-url', (v) => { PORTAL_LOGIN_DEFAULT_URL = v.trim(); });
+    bindPortalInput('portal-ssh-host', (v) => { PORTAL_SSH_CONFIG.host = v.trim(); });
+    bindPortalInput('portal-ssh-port', (v) => { PORTAL_SSH_CONFIG.port = Number(v) || 22; });
+    bindPortalInput('portal-ssh-user', (v) => { PORTAL_SSH_CONFIG.user = v.trim(); });
+    bindPortalInput('portal-ssh-pass', (v) => { PORTAL_SSH_PASSWORD_INPUT = v; });
+    bindPortalInput('portal-ssh-key', (v) => { PORTAL_SSH_CONFIG.keyPath = v.trim(); });
+    bindPortalInput('portal-ssh-command', (v) => { PORTAL_SSH_CONFIG.command = v.trim(); });
+    bindPortalInput('portal-ssh-timeout', (v) => { PORTAL_SSH_CONFIG.timeout = Number(v) || 8; });
+    bindPortalInput('portal-ssh-interval', (v) => { PORTAL_SSH_CONFIG.minInterval = Number.isFinite(Number(v)) ? Number(v) : 3; });
+    bindPortalInput('portal-ssh-options', (v) => { PORTAL_SSH_CONFIG.sshOptions = v.trim(); });
+    const portalSshTestBtn = document.getElementById('portal-ssh-test');
+    if (portalSshTestBtn) {
+      portalSshTestBtn.addEventListener('click', () => {
+        if (!(window.AMS && window.AMS.enabled)) {
+          showToast('原型演示：未连接后端，无法拉取 Portal 在线表');
+          return;
+        }
+        if (window.AMS && typeof window.AMS.flushNow === 'function') window.AMS.flushNow();
+        const oldText = portalSshTestBtn.textContent;
+        portalSshTestBtn.disabled = true;
+        portalSshTestBtn.textContent = '正在保存并拉取…';
+        const payload = portalConfigPayload();
+        window.AMS.post('config.save', { config: payload }).then(() => {
+          if (PORTAL_SSH_PASSWORD_INPUT) {
+            PORTAL_SSH_CONFIG.passwordSet = true;
+            PORTAL_SSH_PASSWORD_INPUT = '';
+            const p = document.getElementById('portal-ssh-pass');
+            if (p) {
+              p.value = '';
+              p.placeholder = '已设置（留空不修改）';
+            }
+          }
+          return window.AMS.post('portal.refresh', {});
+        }).then((res) => {
+          if (res && res.status) {
+            PORTAL_ONLINE_STATUS = res.status;
+            updatePortalOnlineStatusEl();
+          }
+          const rf = (res && res.refresh) ? res.refresh : {};
+          if (rf.ok) {
+            const extra = (rf.totalReported !== null && rf.totalReported !== undefined) ? '（设备总数 ' + rf.totalReported + '）' : '';
+            showToast('Portal 在线表已更新：在线 ' + (rf.count || 0) + ' 条' + extra + (rf.ms ? ' · ' + rf.ms + 'ms' : ''));
+          } else {
+            showToast('在线表刷新失败：' + (rf.error || '请检查 H3C SSH 配置与服务器 sshpass'));
+          }
+        }).catch((err) => {
+          showToast('操作失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        }).then(() => {
+          portalSshTestBtn.disabled = false;
+          portalSshTestBtn.textContent = oldText;
+        });
+      });
+    }
+
     /* ---------- Init ---------- */
     renderOrgAll();
     renderTemplates();
@@ -15473,6 +15751,7 @@
     if (typeof initRecordTableFilters === 'function') initRecordTableFilters();
     if (typeof renderDataFormsPanel === 'function') renderDataFormsPanel();
     if (typeof renderApprovalLogs === 'function') renderApprovalLogs();
+    if (typeof renderPortalConfigPanel === 'function') renderPortalConfigPanel();
 
     const hashPanel = (location.hash || '').replace('#', '');
     activatePanel(PANEL_IDS.includes(hashPanel) ? hashPanel : 'org');
@@ -15503,7 +15782,10 @@
           orgDepts: ORG_DEPTS,
           orgDeptOverrides: ORG_DEPT_OVERRIDES,
           orgHiddenDepts: ORG_HIDDEN_DEPTS,
-          customRoles: CUSTOM_ROLES.map((r) => ({ name: r.name, crossOrg: !!r.crossOrg }))
+          customRoles: CUSTOM_ROLES.map((r) => ({ name: r.name, crossOrg: !!r.crossOrg })),
+          portalLoginRules: PORTAL_LOGIN_RULES.map((r) => ({ cidr: r.cidr, url: r.url, note: r.note || '' })),
+          portalLoginDefaultUrl: PORTAL_LOGIN_DEFAULT_URL,
+          portalSsh: Object.assign({}, PORTAL_SSH_CONFIG, { password: PORTAL_SSH_PASSWORD_INPUT || '' })
         })
       });
     }

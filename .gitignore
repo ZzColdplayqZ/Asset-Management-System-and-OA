@@ -16,3 +16,7 @@ node_modules/
 backend/config.php
 backend/storage/uploads/*
 !backend/storage/uploads/.gitkeep
+backend/storage/portal_online.json
+backend/storage/portal_online.json.tmp.*
+backend/storage/portal_online.lock
+backend/storage/portal_ssh_key*

@@ -44,7 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 /** 当前请求来源 IP（真实部署在 Nginx/同机 PHP-FPM 后时 REMOTE_ADDR 即客户端 IP）。 */
 function ams_client_ip()
 {
-    return isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    return Store::normalizeClientIp($ip);
 }
 
 /** 当前会话成员（Cookie 中的 session_id 查库，过期/离职返回 null）。 */
@@ -54,6 +55,45 @@ function ams_current_member($store)
     $cookieName = $cfg['session_cookie'];
     $sid = isset($_COOKIE[$cookieName]) ? (string) $_COOKIE[$cookieName] : '';
     return $store->getSessionMember($sid);
+}
+
+/** 写入非会话标记 Cookie（不传 TTL 时为浏览器会话级 Cookie）。 */
+function ams_set_flag_cookie($name, $value, $ttl = 0)
+{
+    $expires = $ttl > 0 ? time() + (int) $ttl : 0;
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie($name, (string) $value, array(
+            'expires' => $expires,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Lax',
+            'secure' => $secure,
+        ));
+    } else {
+        setcookie($name, (string) $value, $expires, '/', '', $secure, true);
+    }
+    $_COOKIE[$name] = (string) $value;
+}
+
+function ams_clear_flag_cookie($name)
+{
+    if (PHP_VERSION_ID >= 70300) {
+        setcookie($name, '', array('expires' => time() - 3600, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax'));
+    } else {
+        setcookie($name, '', time() - 3600, '/');
+    }
+    unset($_COOKIE[$name]);
+}
+
+/** 当前 IP 未在 Portal 在线表时的跳转地址（按 IP 网段规则，无匹配用默认地址，再回退 config portal_login_url）。 */
+function ams_effective_portal_login_url($store, $cfg)
+{
+    $url = $store->portalLoginRedirectUrlForIp(ams_client_ip());
+    if ($url === '') {
+        $url = (string) $cfg['portal_login_url'];
+    }
+    return $url;
 }
 
 /** 强制登录（auth_required 开启时）。 */
@@ -142,11 +182,11 @@ try {
                     'ok' => true,
                     'authRequired' => true,
                     'session' => null,
-                    'portalLoginUrl' => (string) $amsCfg['portal_login_url'],
+                    'portalLoginUrl' => ams_effective_portal_login_url($store, $amsCfg),
                 ));
             }
             $state = $store->state($member, $authRequired, isset($_GET['view']) && $_GET['view'] === 'employee');
-            $state['portalLoginUrl'] = (string) $amsCfg['portal_login_url'];
+            $state['portalLoginUrl'] = ams_effective_portal_login_url($store, $amsCfg);
             ams_json_out($state);
             break;
 
@@ -174,6 +214,8 @@ try {
             $clientIp = ams_client_ip();
             $sid = $store->createSession($admin, 'admin', $clientIp);
             ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+            ams_clear_flag_cookie('ams_ip_deny_user');
+            ams_clear_flag_cookie('ams_ip_suppress');
             ams_json_out(array('ok' => true, 'user' => $admin));
             break;
 
@@ -207,6 +249,8 @@ try {
                 }
                 $sid = $store->createSession($member, $username, $clientIp);
                 ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+                ams_clear_flag_cookie('ams_ip_deny_user');
+                ams_clear_flag_cookie('ams_ip_suppress');
                 header('Cache-Control: no-store');
                 header('Location: ' . $next);
                 exit;
@@ -224,9 +268,155 @@ try {
                 $store->deleteSession((string) $_COOKIE[$cookieName]);
             }
             ams_clear_session_cookie();
+            ams_clear_flag_cookie('ams_ip_deny_user');
+            // 退出后本浏览器本次会话不再立即自动 IP 免登（重新进入入口 retry=1 或重新 Portal 登录后清除）
+            ams_set_flag_cookie('ams_ip_suppress', '1');
             header('Cache-Control: no-store');
             header('Location: ../prototype/login.html?logout=1');
             exit;
+
+        /* ---------- 内网 IP 匹配 Portal 在线表免登 ---------- */
+
+        case 'auth.ip_entry':
+            $nextRaw = isset($_GET['next']) ? (string) $_GET['next'] : '/prototype/index.html';
+            $next = ams_safe_next($nextRaw, '/prototype/index.html');
+            $member = ams_current_member($store);
+            if ($member) {
+                header('Cache-Control: no-store');
+                header('Location: ' . (strpos($next, '../') === 0 ? $next : $next));
+                exit;
+            }
+            $retry = isset($_GET['retry']) && (string) $_GET['retry'] === '1';
+            if ($retry) {
+                ams_clear_flag_cookie('ams_ip_deny_user');
+                ams_clear_flag_cookie('ams_ip_suppress');
+            }
+            if (!$retry && !empty($_COOKIE['ams_ip_suppress'])) {
+                header('Cache-Control: no-store');
+                header('Location: ../prototype/login.html?suppressed=1&next=' . rawurlencode($next));
+                exit;
+            }
+            $clientIp = ams_client_ip();
+            // 每次进入登录入口都刷新在线表（带最小间隔节流与文件锁）
+            $refresh = $store->refreshPortalOnlineTable(false);
+            $online = $store->portalOnlineUserByIp($clientIp, true);
+            if (!$online) {
+                $redirect = $store->portalLoginRedirectUrlForIp($clientIp);
+                if ($redirect === '') {
+                    $redirect = '../prototype/login.html?no_portal_rule=1&next=' . rawurlencode($next);
+                }
+                header('Cache-Control: no-store');
+                header('Location: ' . $redirect);
+                exit;
+            }
+            $portalUser = trim((string) $online['user']);
+            $denyUser = isset($_COOKIE['ams_ip_deny_user']) ? rawurldecode((string) $_COOKIE['ams_ip_deny_user']) : '';
+            if (!$retry && $denyUser !== '' && strcasecmp($denyUser, $portalUser) === 0) {
+                header('Cache-Control: no-store');
+                header('Location: ../prototype/login.html?ipdenied=1&next=' . rawurlencode($next));
+                exit;
+            }
+            $lookup = $store->findExistingMemberByPortalUsername($portalUser);
+            $memberUid = ($lookup['member'] && $lookup['member']['status'] !== '离职') ? (string) $lookup['member']['uid'] : '';
+            $token = $store->createIpLoginToken($portalUser, $memberUid, $clientIp, $next);
+            header('Cache-Control: no-store');
+            header('Location: ../prototype/ip-confirm.html?token=' . rawurlencode($token));
+            exit;
+
+        case 'auth.ip_candidate':
+            $token = isset($_GET['token']) ? (string) $_GET['token'] : '';
+            $clientIp = ams_client_ip();
+            try {
+                $row = $store->getIpLoginToken($token, $clientIp);
+            } catch (ApiError $e) {
+                ams_json_out(array('ok' => false, 'error' => $e->getMessage(), 'expired' => true), 401);
+            }
+            $online = $store->portalOnlineUserByIp($clientIp, true);
+            if (!$online || strcasecmp((string) $online['user'], (string) $row['portal_user']) !== 0) {
+                ams_json_out(array('ok' => false, 'error' => 'Portal 登录状态已变化，请重新进入', 'expired' => true), 409);
+            }
+            $lookup = $store->findExistingMemberByPortalUsername((string) $row['portal_user']);
+            $member = $lookup['member'];
+            $bound = ($member && $member['status'] !== '离职');
+            $notice = '';
+            if (!$bound) {
+                if ($lookup['matchedBy'] === 'ambiguous') {
+                    $notice = 'Portal 账号「' . $row['portal_user'] . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定 Portal 账号';
+                } elseif ($member && $member['status'] === '离职') {
+                    $notice = 'Portal 账号「' . $row['portal_user'] . '」绑定的成员已离职，请联系管理员';
+                } else {
+                    $notice = 'Portal 账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录';
+                }
+            }
+            ams_json_out(array(
+                'ok' => true,
+                'status' => $bound ? 'confirm' : 'unbound',
+                'token' => $row['token'],
+                'portalAccount' => (string) $row['portal_user'],
+                'displayName' => $bound ? Store::maskPersonName($member['name']) : '',
+                'dept' => $bound && isset($member['dept']) ? (string) $member['dept'] : '',
+                'title' => $bound && isset($member['title']) ? (string) $member['title'] : '',
+                'notice' => $notice,
+            ));
+            break;
+
+        case 'auth.ip_confirm':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 确认登录', 405);
+            }
+            $body = ams_read_json_body();
+            $token = isset($body['token']) ? (string) $body['token'] : '';
+            $clientIp = ams_client_ip();
+            $row = $store->consumeIpLoginToken($token, $clientIp);
+            $online = $store->portalOnlineUserByIp($clientIp, true);
+            if (!$online || strcasecmp((string) $online['user'], (string) $row['portal_user']) !== 0) {
+                throw new ApiError('Portal 登录状态已变化，请重新进入', 409);
+            }
+            $lookup = $store->findExistingMemberByPortalUsername((string) $row['portal_user']);
+            $member = $lookup['member'];
+            if (!$member) {
+                if ($lookup['matchedBy'] === 'ambiguous') {
+                    throw new ApiError('Portal 账号「' . $row['portal_user'] . '」匹配到多个 AMS 成员，请联系管理员绑定后再登录', 403);
+                }
+                throw new ApiError('Portal 账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员', 403);
+            }
+            if ($member['status'] === '离职') {
+                throw new ApiError('账号「' . $row['portal_user'] . '」对应成员已离职，无法登录', 403);
+            }
+            $sid = $store->createSession($member, (string) $row['portal_user'], $clientIp);
+            ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+            ams_clear_flag_cookie('ams_ip_deny_user');
+            ams_clear_flag_cookie('ams_ip_suppress');
+            $next = ams_safe_next(isset($row['next_url']) ? (string) $row['next_url'] : '', '/prototype/index.html');
+            ams_json_out(array('ok' => true, 'next' => $next, 'user' => $member));
+            break;
+
+        case 'auth.ip_reject':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 提交', 405);
+            }
+            $body = ams_read_json_body();
+            $token = isset($body['token']) ? (string) $body['token'] : '';
+            $clientIp = ams_client_ip();
+            $row = $store->consumeIpLoginToken($token, $clientIp);
+            ams_set_flag_cookie('ams_ip_deny_user', rawurlencode((string) $row['portal_user']));
+            ams_clear_flag_cookie('ams_ip_suppress');
+            $redirect = $store->portalLoginRedirectUrlForIp($clientIp);
+            if ($redirect === '') {
+                $next = ams_safe_next(isset($row['next_url']) ? (string) $row['next_url'] : '', '/prototype/index.html');
+                $redirect = '../prototype/login.html?ipdenied=1&next=' . rawurlencode($next);
+            }
+            ams_json_out(array('ok' => true, 'redirect' => $redirect, 'portalAccount' => (string) $row['portal_user']));
+            break;
+
+        case 'portal.refresh':
+            ams_require_permission($store, 'config.manage');
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 刷新在线表', 405);
+            }
+            $refresh = $store->refreshPortalOnlineTable(true);
+            ams_json_out(array('ok' => true, 'refresh' => $refresh, 'status' => $store->portalOnlineStatus()));
+            break;
 
         /* ---------- 业务数据（写入前校验登录） ---------- */
 

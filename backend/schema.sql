@@ -257,6 +257,21 @@ CREATE TABLE `portal_tickets` (
   KEY `idx_portal_tickets_expires` (`expires_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------- 内网 IP 免登确认令牌（进入入口时生成，确认/拒绝后一次性失效） ----------
+DROP TABLE IF EXISTS `ip_login_tokens`;
+CREATE TABLE `ip_login_tokens` (
+  `token` VARCHAR(64) NOT NULL,
+  `portal_user` VARCHAR(128) NOT NULL COMMENT 'Portal 在线账号',
+  `member_uid` VARCHAR(64) NOT NULL DEFAULT '' COMMENT '匹配到的成员 UID（未绑定为空）',
+  `client_ip` VARCHAR(64) NOT NULL,
+  `next_url` VARCHAR(255) NOT NULL DEFAULT '',
+  `created_at` DATETIME NOT NULL,
+  `expires_at` DATETIME NOT NULL,
+  `used` TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`token`),
+  KEY `idx_ip_login_expires` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------- 登录会话 ----------
 DROP TABLE IF EXISTS `sessions`;
 CREATE TABLE `sessions` (
