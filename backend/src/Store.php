@@ -1173,38 +1173,42 @@ class Store
             $saved = array();
         }
         $cfg = ams_config();
-        $pick = function ($key, $fallback = '') use ($saved, $cfg) {
-            if (isset($saved[$key]) && $saved[$key] !== '') {
-                return $saved[$key];
+        // 管理端保存的 portal_ssh_config 使用短键（host/port/user/...），config.php 使用 portal_ssh_* 键，两种都兼容。
+        $pick = function ($short, $cfgKey, $fallback = '') use ($saved, $cfg) {
+            if (isset($saved[$short]) && $saved[$short] !== '') {
+                return $saved[$short];
             }
-            return isset($cfg[$key]) ? $cfg[$key] : $fallback;
+            if (isset($saved[$cfgKey]) && $saved[$cfgKey] !== '') {
+                return $saved[$cfgKey];
+            }
+            return isset($cfg[$cfgKey]) ? $cfg[$cfgKey] : $fallback;
         };
-        $port = (int) $pick('portal_ssh_port', 22);
+        $port = (int) $pick('port', 'portal_ssh_port', 22);
         if ($port <= 0 || $port > 65535) {
             $port = 22;
         }
-        $timeout = (int) $pick('portal_ssh_timeout', 8);
+        $timeout = (int) $pick('timeout', 'portal_ssh_timeout', 8);
         if ($timeout < 2) {
             $timeout = 2;
         } elseif ($timeout > 30) {
             $timeout = 30;
         }
-        $interval = (int) $pick('portal_ssh_min_interval', 3);
+        $interval = (int) $pick('minInterval', 'portal_ssh_min_interval', 3);
         if ($interval < 0) {
             $interval = 0;
         } elseif ($interval > 300) {
             $interval = 300;
         }
         return array(
-            'host' => trim((string) $pick('portal_ssh_host', '')),
+            'host' => trim((string) $pick('host', 'portal_ssh_host', '')),
             'port' => $port,
-            'user' => trim((string) $pick('portal_ssh_user', '')),
-            'password' => (string) $pick('portal_ssh_password', ''),
-            'keyPath' => trim((string) $pick('portal_ssh_key_path', '')),
-            'command' => trim((string) $pick('portal_ssh_command', 'display portal user all')) ?: 'display portal user all',
+            'user' => trim((string) $pick('user', 'portal_ssh_user', '')),
+            'password' => (string) $pick('password', 'portal_ssh_password', ''),
+            'keyPath' => trim((string) $pick('keyPath', 'portal_ssh_key_path', '')),
+            'command' => trim((string) $pick('command', 'portal_ssh_command', 'display portal user all')) ?: 'display portal user all',
             'timeout' => $timeout,
             'minInterval' => $interval,
-            'sshOptions' => trim((string) $pick('portal_ssh_options', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1')),
+            'sshOptions' => trim((string) $pick('sshOptions', 'portal_ssh_options', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1')),
         );
     }
 
