@@ -183,6 +183,12 @@ try {
             break;
 
         case 'state':
+            // 默认每 refreshInterval 分钟（默认 60）到期自动刷新一次 Portal 在线表
+            try {
+                $store->portalAutoRefreshIfDue();
+            } catch (Exception $e) {
+                // 自动刷新失败不影响页面状态读取
+            }
             $member = ams_current_member($store);
             if ($authRequired && !$member) {
                 // 未登录时不返回业务数据，只告知前端去登录页
@@ -244,6 +250,8 @@ try {
             $next = ams_safe_next(isset($_GET['next']) ? $_GET['next'] : '', '../prototype/index.html');
             $clientIp = ams_client_ip();
             try {
+                // 通过 Portal 认证成功回跳时触发一次在线表更新（按最小间隔节流），再核验在线记录并直接进入主页
+                $store->refreshPortalOnlineTable(false, 'portal');
                 $cred = $store->consumePortalTicket($ticketValue, $clientIp);
                 $username = $cred['username'];
                 $phone = $cred['phone'];
@@ -305,8 +313,8 @@ try {
                 exit;
             }
             $clientIp = ams_client_ip();
-            // 每次进入登录入口都刷新在线表（带最小间隔节流与文件锁）
-            $refresh = $store->refreshPortalOnlineTable(false);
+            // 在线表超过刷新间隔（默认 60 分钟）时才自动采集刷新一次
+            $store->portalAutoRefreshIfDue();
             $online = $store->portalOnlineUserByIp($clientIp, true);
             if (!$online) {
                 $redirect = $store->portalLoginRedirectUrlForIp($clientIp);
@@ -494,6 +502,12 @@ try {
         case 'requests.poll':
             $pollMember = ams_require_login($store);
             $pollIsAdmin = Store::memberIsAdmin($pollMember);
+            // 前端每 5 秒轮询一次，在线表到期（默认每 60 分钟）时自动触发一次刷新
+            try {
+                $store->portalAutoRefreshIfDue();
+            } catch (Exception $e) {
+                // 自动刷新失败不影响轮询
+            }
             ams_json_out(array(
                 'ok' => true,
                 'approvals' => $store->fetchRequests(true, $pollMember),

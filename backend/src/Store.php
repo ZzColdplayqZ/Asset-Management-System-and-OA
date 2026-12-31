@@ -106,7 +106,13 @@ class Store
     }
 
     const PORTAL_ONLINE_TTL = 120;
+    const PORTAL_REFRESH_DEFAULT_MINUTES = 60;
     const IP_LOGIN_TOKEN_TTL = 120;
+
+    public static function defaultPortalSshOptions()
+    {
+        return '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1';
+    }
 
     /** Portal 未查到在线用户时按网段跳转的默认规则（管理员可在 07 系统配置中修改）。
      *  说明：H3C 在线表实际客户端地址形如 10.21.202.x / 10.21.206.x，需用 10.21.0.0/16、10.20.0.0/16 才能覆盖整个 10.21/10.20 段。 */
@@ -1165,7 +1171,46 @@ class Store
         return preg_match('#^https?://#i', $url) ? $url : '';
     }
 
-    /** H3C 防火墙 SSH 采集配置（含密码，仅后端使用；也兼容 backend/config.php / 环境变量）。 */
+    /** 规范化单台 H3C 防火墙 SSH 配置（缺省字段补全，数值夹取允许范围）。 */
+    public static function normalizePortalSshTarget($t, $index = 0)
+    {
+        $t = is_array($t) ? $t : array();
+        $id = trim((string) (isset($t['id']) ? $t['id'] : ''));
+        if ($id === '') {
+            $id = 'fw' . ($index + 1);
+        }
+        $port = (int) (isset($t['port']) ? $t['port'] : 22);
+        if ($port <= 0 || $port > 65535) {
+            $port = 22;
+        }
+        $timeout = (int) (isset($t['timeout']) ? $t['timeout'] : 8);
+        if ($timeout < 2) {
+            $timeout = 2;
+        } elseif ($timeout > 30) {
+            $timeout = 30;
+        }
+        $enabled = true;
+        if (array_key_exists('enabled', $t)) {
+            $enabled = !($t['enabled'] === false || $t['enabled'] === 0 || $t['enabled'] === '0' || $t['enabled'] === 'false');
+        }
+        return array(
+            'id' => $id,
+            'name' => trim((string) (isset($t['name']) ? $t['name'] : '')),
+            'host' => trim((string) (isset($t['host']) ? $t['host'] : '')),
+            'port' => $port,
+            'user' => trim((string) (isset($t['user']) ? $t['user'] : '')),
+            'password' => (string) (isset($t['password']) ? $t['password'] : ''),
+            'keyPath' => trim((string) (isset($t['keyPath']) ? $t['keyPath'] : '')),
+            'command' => trim((string) (isset($t['command']) ? $t['command'] : 'display portal user all')) ?: 'display portal user all',
+            'timeout' => $timeout,
+            'sshOptions' => trim((string) (isset($t['sshOptions']) ? $t['sshOptions'] : '')) !== ''
+                ? trim((string) $t['sshOptions'])
+                : self::defaultPortalSshOptions(),
+            'enabled' => $enabled,
+        );
+    }
+
+    /** H3C 防火墙 SSH 采集配置：支持多台防火墙 targets + 刷新策略；兼容旧版单防火墙配置与 config.php / 环境变量。 */
     public function portalSshSettings()
     {
         $saved = $this->getSetting('portal_ssh_config');
@@ -1173,52 +1218,106 @@ class Store
             $saved = array();
         }
         $cfg = ams_config();
-        // 管理端保存的 portal_ssh_config 使用短键（host/port/user/...），config.php 使用 portal_ssh_* 键，两种都兼容。
-        $pick = function ($short, $cfgKey, $fallback = '') use ($saved, $cfg) {
-            if (isset($saved[$short]) && $saved[$short] !== '') {
-                return $saved[$short];
-            }
-            if (isset($saved[$cfgKey]) && $saved[$cfgKey] !== '') {
-                return $saved[$cfgKey];
-            }
-            return isset($cfg[$cfgKey]) ? $cfg[$cfgKey] : $fallback;
-        };
-        $port = (int) $pick('port', 'portal_ssh_port', 22);
-        if ($port <= 0 || $port > 65535) {
-            $port = 22;
+        $minIntervalRaw = array_key_exists('minInterval', $saved) ? $saved['minInterval'] : (isset($cfg['portal_ssh_min_interval']) ? $cfg['portal_ssh_min_interval'] : 3);
+        $minInterval = (int) $minIntervalRaw;
+        if ($minInterval < 0) {
+            $minInterval = 0;
+        } elseif ($minInterval > 300) {
+            $minInterval = 300;
         }
-        $timeout = (int) $pick('timeout', 'portal_ssh_timeout', 8);
-        if ($timeout < 2) {
-            $timeout = 2;
-        } elseif ($timeout > 30) {
-            $timeout = 30;
+        $refreshRaw = array_key_exists('refreshInterval', $saved) ? $saved['refreshInterval'] : (isset($cfg['portal_ssh_refresh_interval']) ? $cfg['portal_ssh_refresh_interval'] : self::PORTAL_REFRESH_DEFAULT_MINUTES);
+        $refreshInterval = (int) $refreshRaw;
+        if ($refreshInterval < 1) {
+            $refreshInterval = self::PORTAL_REFRESH_DEFAULT_MINUTES;
+        } elseif ($refreshInterval > 1440) {
+            $refreshInterval = 1440;
         }
-        $interval = (int) $pick('minInterval', 'portal_ssh_min_interval', 3);
-        if ($interval < 0) {
-            $interval = 0;
-        } elseif ($interval > 300) {
-            $interval = 300;
+        $rawTargets = null;
+        if (isset($saved['targets']) && is_array($saved['targets'])) {
+            $rawTargets = $saved['targets'];
+        } elseif (isset($cfg['portal_ssh_targets']) && is_array($cfg['portal_ssh_targets'])) {
+            $rawTargets = $cfg['portal_ssh_targets'];
+        }
+        $targets = array();
+        if (is_array($rawTargets)) {
+            $seenIds = array();
+            foreach ($rawTargets as $i => $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $norm = self::normalizePortalSshTarget($t, $i);
+                if ($norm['host'] === '' && $norm['user'] === '') {
+                    continue;
+                }
+                if (isset($seenIds[$norm['id']])) {
+                    $norm['id'] = $norm['id'] . '_' . ($i + 1);
+                }
+                $seenIds[$norm['id']] = true;
+                $targets[] = $norm;
+            }
+        } else {
+            // 旧版单防火墙配置（管理端 portal_ssh_config 短键 或 config.php 的 portal_ssh_* 键）
+            $pick = function ($short, $cfgKey, $fallback = '') use ($saved, $cfg) {
+                if (isset($saved[$short]) && $saved[$short] !== '') {
+                    return $saved[$short];
+                }
+                if (isset($saved[$cfgKey]) && $saved[$cfgKey] !== '') {
+                    return $saved[$cfgKey];
+                }
+                return isset($cfg[$cfgKey]) ? $cfg[$cfgKey] : $fallback;
+            };
+            $host = trim((string) $pick('host', 'portal_ssh_host', ''));
+            $user = trim((string) $pick('user', 'portal_ssh_user', ''));
+            if ($host !== '' || $user !== '') {
+                $targets[] = self::normalizePortalSshTarget(array(
+                    'id' => 'default',
+                    'name' => '防火墙 1',
+                    'host' => $host,
+                    'port' => $pick('port', 'portal_ssh_port', 22),
+                    'user' => $user,
+                    'password' => $pick('password', 'portal_ssh_password', ''),
+                    'keyPath' => $pick('keyPath', 'portal_ssh_key_path', ''),
+                    'command' => $pick('command', 'portal_ssh_command', 'display portal user all'),
+                    'timeout' => $pick('timeout', 'portal_ssh_timeout', 8),
+                    'sshOptions' => $pick('sshOptions', 'portal_ssh_options', self::defaultPortalSshOptions()),
+                    'enabled' => true,
+                ), 0);
+            }
         }
         return array(
-            'host' => trim((string) $pick('host', 'portal_ssh_host', '')),
-            'port' => $port,
-            'user' => trim((string) $pick('user', 'portal_ssh_user', '')),
-            'password' => (string) $pick('password', 'portal_ssh_password', ''),
-            'keyPath' => trim((string) $pick('keyPath', 'portal_ssh_key_path', '')),
-            'command' => trim((string) $pick('command', 'portal_ssh_command', 'display portal user all')) ?: 'display portal user all',
-            'timeout' => $timeout,
-            'minInterval' => $interval,
-            'sshOptions' => trim((string) $pick('sshOptions', 'portal_ssh_options', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1')),
+            'targets' => $targets,
+            'minInterval' => $minInterval,
+            'refreshInterval' => $refreshInterval,
         );
     }
 
-    /** 下发给管理端的 SSH 配置（不含密码明文，只告知是否已设置）。 */
+    /** 下发给管理端的 SSH 配置（不含密码明文，只告知每台防火墙是否已设置密码；保留旧版单防火墙字段兼容旧前端）。 */
     public function portalSshPublicConfig()
     {
         $s = $this->portalSshSettings();
-        unset($s['password']);
-        $s['passwordSet'] = ($this->portalSshSettings()['password'] !== '');
-        return $s;
+        $out = array(
+            'targets' => array(),
+            'minInterval' => $s['minInterval'],
+            'refreshInterval' => $s['refreshInterval'],
+        );
+        foreach ($s['targets'] as $t) {
+            $passwordSet = ($t['password'] !== '');
+            unset($t['password']);
+            $t['passwordSet'] = $passwordSet;
+            $out['targets'][] = $t;
+        }
+        if (count($s['targets']) > 0) {
+            $first = $s['targets'][0];
+            $out['host'] = $first['host'];
+            $out['port'] = $first['port'];
+            $out['user'] = $first['user'];
+            $out['keyPath'] = $first['keyPath'];
+            $out['command'] = $first['command'];
+            $out['timeout'] = $first['timeout'];
+            $out['sshOptions'] = $first['sshOptions'];
+            $out['passwordSet'] = ($first['password'] !== '');
+        }
+        return $out;
     }
 
     /** 按客户端 IPv4 匹配跳转规则（最长前缀优先），无规则命中时返回默认跳转地址。 */
@@ -1748,38 +1847,68 @@ class Store
                 if (!is_array($existing)) {
                     $existing = array();
                 }
-                $strOr = function ($key, $default) use ($in, $existing) {
-                    if (array_key_exists($key, $in)) {
-                        return trim((string) $in[$key]);
+                // 已保存各防火墙的密码索引（按 target id；旧版单防火墙配置归到 default）
+                $existingById = array();
+                if (isset($existing['targets']) && is_array($existing['targets'])) {
+                    foreach ($existing['targets'] as $i => $et) {
+                        if (!is_array($et)) {
+                            continue;
+                        }
+                        $eid = trim((string) (isset($et['id']) ? $et['id'] : ''));
+                        if ($eid === '') {
+                            $eid = 'fw' . ($i + 1);
+                        }
+                        $existingById[$eid] = $et;
                     }
-                    return isset($existing[$key]) ? (string) $existing[$key] : $default;
-                };
-                $port = (int) (array_key_exists('port', $in) ? $in['port'] : (isset($existing['port']) ? $existing['port'] : 22));
-                if ($port <= 0 || $port > 65535) {
-                    $port = 22;
+                } elseif (!empty($existing)) {
+                    $existingById['default'] = $existing;
                 }
-                $timeout = (int) (array_key_exists('timeout', $in) ? $in['timeout'] : (isset($existing['timeout']) ? $existing['timeout'] : 8));
-                $timeout = max(2, min(30, $timeout));
+                $rawTargets = null;
+                if (array_key_exists('targets', $in) && is_array($in['targets'])) {
+                    $rawTargets = $in['targets'];
+                } elseif (array_key_exists('host', $in) || array_key_exists('user', $in)) {
+                    // 旧版单防火墙 payload 兼容
+                    $rawTargets = array($in + array('id' => 'default', 'name' => '防火墙 1'));
+                }
+                $targetsOut = array();
+                if ($rawTargets !== null) {
+                    $seenIds = array();
+                    foreach ($rawTargets as $i => $t) {
+                        if (!is_array($t)) {
+                            continue;
+                        }
+                        $norm = self::normalizePortalSshTarget($t, $i);
+                        $id = $norm['id'];
+                        if (isset($seenIds[$id])) {
+                            $id = $id . '_' . ($i + 1);
+                            $norm['id'] = $id;
+                        }
+                        $seenIds[$id] = true;
+                        $old = isset($existingById[$id]) ? $existingById[$id] : null;
+                        $incomingPass = isset($t['password']) ? (string) $t['password'] : '';
+                        if (!empty($t['clearPassword'])) {
+                            $norm['password'] = '';
+                        } elseif ($incomingPass !== '') {
+                            $norm['password'] = $incomingPass;
+                        } else {
+                            $norm['password'] = ($old && isset($old['password'])) ? (string) $old['password'] : '';
+                        }
+                        $targetsOut[] = $norm;
+                    }
+                }
                 $interval = (int) (array_key_exists('minInterval', $in) ? $in['minInterval'] : (isset($existing['minInterval']) ? $existing['minInterval'] : 3));
                 $interval = max(0, min(300, $interval));
-                $sshOut = array(
-                    'host' => $strOr('host', ''),
-                    'port' => $port,
-                    'user' => $strOr('user', ''),
-                    'keyPath' => $strOr('keyPath', ''),
-                    'command' => $strOr('command', 'display portal user all') ?: 'display portal user all',
-                    'timeout' => $timeout,
-                    'minInterval' => $interval,
-                    'sshOptions' => $strOr('sshOptions', '-o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group-exchange-sha1'),
-                );
-                $incomingPass = isset($in['password']) ? (string) $in['password'] : '';
-                if (!empty($in['clearPassword'])) {
-                    $sshOut['password'] = '';
-                } elseif ($incomingPass !== '') {
-                    $sshOut['password'] = $incomingPass;
-                } else {
-                    $sshOut['password'] = isset($existing['password']) ? (string) $existing['password'] : '';
+                $refreshInterval = (int) (array_key_exists('refreshInterval', $in) ? $in['refreshInterval'] : (isset($existing['refreshInterval']) ? $existing['refreshInterval'] : self::PORTAL_REFRESH_DEFAULT_MINUTES));
+                if ($refreshInterval < 1) {
+                    $refreshInterval = self::PORTAL_REFRESH_DEFAULT_MINUTES;
+                } elseif ($refreshInterval > 1440) {
+                    $refreshInterval = 1440;
                 }
+                $sshOut = array(
+                    'targets' => $targetsOut,
+                    'minInterval' => $interval,
+                    'refreshInterval' => $refreshInterval,
+                );
                 $setStmt->execute(array('portal_ssh_config', ams_jencode($sshOut)));
             }
             if (array_key_exists('customFields', $config)) {
@@ -4926,7 +5055,7 @@ class Store
     /** 读取在线表文件（兼容新格式 {_meta,users} 与旧格式 {IP: 账号}）。 */
     public function loadPortalOnlineTable()
     {
-        $result = array('users' => array(), 'updated_at' => '', 'updated_ts' => 0, 'total' => null, 'file_exists' => false, 'source' => '');
+        $result = array('users' => array(), 'updated_at' => '', 'updated_ts' => 0, 'total' => null, 'file_exists' => false, 'source' => '', 'targets' => array());
         $file = $this->portalOnlineFile();
         if ($file === '' || !is_file($file)) {
             return $result;
@@ -4949,6 +5078,7 @@ class Store
             $result['updated_ts'] = $updatedTs;
             $result['total'] = isset($meta['total']) ? (int) $meta['total'] : null;
             $result['source'] = isset($meta['source']) ? (string) $meta['source'] : '';
+            $result['targets'] = isset($meta['targets']) && is_array($meta['targets']) ? $meta['targets'] : array();
             $src = (isset($data['users']) && is_array($data['users'])) ? $data['users'] : array();
         } else {
             $ts = (int) @filemtime($file);
@@ -4994,7 +5124,7 @@ class Store
         $table = $this->loadPortalOnlineTable();
         if ($requireFresh) {
             $ts = (int) $table['updated_ts'];
-            if ($ts <= 0 || (time() - $ts) > self::PORTAL_ONLINE_TTL) {
+            if ($ts <= 0 || (time() - $ts) > $this->portalOnlineTtlSeconds()) {
                 return null;
             }
         }
@@ -5008,23 +5138,61 @@ class Store
         return $rec;
     }
 
+    /** 在线表有效期（秒）：随刷新间隔变化，默认 60 分钟 + 2 分钟宽限（至少 120 秒）。 */
+    public function portalOnlineTtlSeconds($refreshInterval = null)
+    {
+        if ($refreshInterval === null) {
+            $ssh = $this->portalSshSettings();
+            $refreshInterval = $ssh['refreshInterval'];
+        }
+        $minutes = max(1, (int) $refreshInterval);
+        return max(self::PORTAL_ONLINE_TTL, $minutes * 60 + 120);
+    }
+
+    /** 实际可用的采集目标：本地测试 mock 优先，否则取已启用且填了地址与用户的防火墙。 */
+    public function portalActiveSshTargets($settings = null)
+    {
+        if ($settings === null) {
+            $settings = $this->portalSshSettings();
+        }
+        $out = array();
+        foreach ($settings['targets'] as $t) {
+            if (empty($t['enabled'])) {
+                continue;
+            }
+            if ($t['host'] === '' || $t['user'] === '') {
+                continue;
+            }
+            $out[] = $t;
+        }
+        return $out;
+    }
+
     public function portalOnlineStatus()
     {
         $t = $this->loadPortalOnlineTable();
-        $fresh = $t['updated_ts'] > 0 && (time() - (int) $t['updated_ts']) <= self::PORTAL_ONLINE_TTL;
         $ssh = $this->portalSshSettings();
-        $mock = $this->portalSshMockFile();
+        $ttl = $this->portalOnlineTtlSeconds($ssh['refreshInterval']);
+        $fresh = $t['updated_ts'] > 0 && (time() - (int) $t['updated_ts']) <= $ttl;
+        $mocks = $this->portalSshMockTargets();
+        $targets = count($mocks) > 0 ? $mocks : $this->portalActiveSshTargets($ssh);
+        $age = $t['updated_ts'] > 0 ? max(0, time() - (int) $t['updated_ts']) : null;
+        $nextIn = ($t['updated_ts'] > 0) ? max(0, (int) $ssh['refreshInterval'] * 60 - $age) : 0;
         return array(
             'updatedAt' => $t['updated_at'],
             'updatedTs' => (int) $t['updated_ts'],
             'count' => count($t['users']),
             'totalReported' => $t['total'],
             'stale' => !$fresh,
-            'ttl' => self::PORTAL_ONLINE_TTL,
+            'ttl' => $ttl,
+            'refreshInterval' => $ssh['refreshInterval'],
+            'nextRefreshIn' => $nextIn,
             'fileExists' => $t['file_exists'],
             'source' => $t['source'],
-            'sshConfigured' => ($mock !== '' || ($ssh['host'] !== '' && $ssh['user'] !== '')),
-            'mock' => ($mock !== ''),
+            'sshConfigured' => (count($targets) > 0),
+            'mock' => (count($mocks) > 0),
+            'targetCount' => count($targets),
+            'targets' => $t['targets'],
             'refreshMinInterval' => $ssh['minInterval'],
         );
     }
@@ -5079,26 +5247,38 @@ class Store
         return array('users' => $users, 'total' => $total);
     }
 
-    /** 本地开发/测试用：config.php 配置 portal_ssh_mock_file 时用该文件内容模拟 H3C SSH 采集输出。 */
-    private function portalSshMockFile()
+    /** 本地开发/测试用：config.php 配置 portal_ssh_mock_targets（多台）或 portal_ssh_mock_file（单台）模拟 H3C SSH 采集输出。 */
+    private function portalSshMockTargets()
     {
         $cfg = ams_config();
-        $file = isset($cfg['portal_ssh_mock_file']) ? (string) $cfg['portal_ssh_mock_file'] : '';
-        return ($file !== '' && is_file($file) && is_readable($file)) ? $file : '';
+        $list = array();
+        if (isset($cfg['portal_ssh_mock_targets']) && is_array($cfg['portal_ssh_mock_targets'])) {
+            foreach ($cfg['portal_ssh_mock_targets'] as $i => $mt) {
+                if (is_array($mt)) {
+                    $file = isset($mt['file']) ? (string) $mt['file'] : '';
+                    $name = (isset($mt['name']) && trim((string) $mt['name']) !== '') ? trim((string) $mt['name']) : ('模拟防火墙 ' . ($i + 1));
+                } else {
+                    $file = (string) $mt;
+                    $name = '模拟防火墙 ' . ($i + 1);
+                }
+                if ($file !== '' && is_file($file) && is_readable($file)) {
+                    $list[] = array('name' => $name, 'file' => $file, 'host' => 'mock');
+                }
+            }
+        }
+        if (count($list) === 0) {
+            $file = isset($cfg['portal_ssh_mock_file']) ? (string) $cfg['portal_ssh_mock_file'] : '';
+            if ($file !== '' && is_file($file) && is_readable($file)) {
+                $list[] = array('name' => '本地模拟', 'file' => $file, 'host' => 'mock');
+            }
+        }
+        return $list;
     }
 
-    /** 通过 SSH 登录 H3C 防火墙执行 `display portal user all`（带超时与 pty 输入）。 */
+    /** 通过 SSH 登录单台 H3C 防火墙执行 `display portal user all`（带超时与 pty 输入）。 */
     private function runPortalSshFetch($settings)
     {
         $start = microtime(true);
-        $mockFile = $this->portalSshMockFile();
-        if ($mockFile !== '') {
-            $content = @file_get_contents($mockFile);
-            if ($content === false) {
-                return array('ok' => false, 'error' => '读取模拟在线表文件失败：' . $mockFile);
-            }
-            return array('ok' => true, 'output' => $content, 'stderr' => '', 'exit' => 0, 'ms' => (int) round((microtime(true) - $start) * 1000), 'mock' => true);
-        }
         if (!function_exists('proc_open')) {
             return array('ok' => false, 'error' => 'PHP 未启用 proc_open，无法执行 SSH 采集');
         }
@@ -5197,18 +5377,37 @@ class Store
         return array('ok' => true, 'output' => $stdout, 'stderr' => $stderr, 'exit' => $exit, 'ms' => $ms);
     }
 
-    /** 刷新 Portal 在线表：默认按最小间隔节流并加文件锁；成功后原子替换 JSON 文件。 */
-    public function refreshPortalOnlineTable($force = false)
+    /**
+     * 刷新 Portal 在线表（同时采集所有已启用的 H3C 防火墙并合并在线用户）。
+     * $force=true 忽略节流立即采集；$reason='portal' 表示 Portal 认证成功回跳触发（按最小间隔节流）；
+     * 其它情况（auto/entry）仅在在线表超过 refreshInterval 分钟（默认 60）未更新时采集。
+     */
+    public function refreshPortalOnlineTable($force = false, $reason = 'auto')
     {
         $settings = $this->portalSshSettings();
         $file = $this->portalOnlineFile();
+        $minInterval = max(0, (int) $settings['minInterval']);
+        $intervalSec = max(1, (int) $settings['refreshInterval']) * 60;
         $before = $this->portalOnlineStatus();
-        if (!$force && $before['updatedTs'] > 0 && $settings['minInterval'] > 0 && (time() - (int) $before['updatedTs']) < $settings['minInterval']) {
+        $isDue = function ($updatedTs) use ($force, $reason, $minInterval, $intervalSec) {
+            if ($force) {
+                return true;
+            }
+            $age = ($updatedTs > 0) ? (time() - (int) $updatedTs) : null;
+            if ($reason === 'portal') {
+                return $age === null || $age >= $minInterval;
+            }
+            return $age === null || $age >= $intervalSec;
+        };
+        if (!$isDue($before['updatedTs'])) {
             return array('ok' => true, 'cached' => true, 'count' => $before['count'], 'updatedAt' => $before['updatedAt'], 'status' => $before);
         }
-        if ($this->portalSshMockFile() === '' && ($settings['host'] === '' || $settings['user'] === '')) {
-            return array('ok' => false, 'error' => '未配置 H3C 防火墙 SSH 连接信息（请在管理员「07 系统配置」中填写）', 'status' => $before);
+        $mocks = $this->portalSshMockTargets();
+        $targets = count($mocks) > 0 ? $mocks : $this->portalActiveSshTargets($settings);
+        if (count($targets) === 0) {
+            return array('ok' => false, 'error' => '未配置 H3C 防火墙 SSH 连接信息（请在管理员「07 系统配置」中添加防火墙）', 'status' => $before);
         }
+        $mockMode = count($mocks) > 0;
         $dir = dirname($file);
         if (!is_dir($dir)) {
             @mkdir($dir, 0775, true);
@@ -5234,32 +5433,86 @@ class Store
         try {
             if (!$force) {
                 $st = $this->portalOnlineStatus();
-                if ($st['updatedTs'] > 0 && $settings['minInterval'] > 0 && (time() - (int) $st['updatedTs']) < $settings['minInterval']) {
+                if (!$isDue($st['updatedTs'])) {
                     return array('ok' => true, 'cached' => true, 'count' => $st['count'], 'updatedAt' => $st['updatedAt'], 'status' => $st);
                 }
             }
-            $res = $this->runPortalSshFetch($settings);
-            if (empty($res['ok'])) {
-                return array('ok' => false, 'error' => isset($res['error']) ? $res['error'] : 'SSH 采集失败', 'status' => $this->portalOnlineStatus());
+            $merged = array();
+            $results = array();
+            $errors = array();
+            $totalSum = 0;
+            $totalKnown = false;
+            $anyOk = false;
+            $msTotal = 0;
+            foreach ($targets as $t) {
+                $label = (isset($t['name']) && $t['name'] !== '') ? $t['name'] : (isset($t['host']) && $t['host'] !== '' ? $t['host'] : '防火墙');
+                if ($mockMode) {
+                    $t0 = microtime(true);
+                    $content = @file_get_contents($t['file']);
+                    if ($content === false) {
+                        $res = array('ok' => false, 'error' => '读取模拟在线表文件失败：' . $t['file']);
+                    } else {
+                        $res = array('ok' => true, 'output' => $content, 'stderr' => '', 'ms' => (int) round((microtime(true) - $t0) * 1000));
+                    }
+                } else {
+                    $res = $this->runPortalSshFetch($t);
+                }
+                $entry = array(
+                    'name' => $label,
+                    'host' => isset($t['host']) ? (string) $t['host'] : '',
+                    'ok' => false,
+                    'error' => '',
+                    'count' => 0,
+                    'total' => null,
+                    'ms' => isset($res['ms']) ? (int) $res['ms'] : 0,
+                );
+                $msTotal += $entry['ms'];
+                if (empty($res['ok'])) {
+                    $entry['error'] = isset($res['error']) ? (string) $res['error'] : 'SSH 采集失败';
+                    $errors[] = $label . '：' . $entry['error'];
+                    $results[] = $entry;
+                    continue;
+                }
+                $parsed = self::parsePortalUserOutput(isset($res['output']) ? $res['output'] : '');
+                $users = $parsed['users'];
+                $total = $parsed['total'];
+                if (count($users) === 0 && ($total === null || $total > 0)) {
+                    $hint = trim(isset($res['stderr']) ? (string) $res['stderr'] : '');
+                    $entry['error'] = '未解析到 Portal 在线用户' . ($hint !== '' ? '：' . $hint : '（请检查采集命令或返回内容）');
+                    $errors[] = $label . '：' . $entry['error'];
+                    $results[] = $entry;
+                    continue;
+                }
+                foreach ($users as $ip => $rec) {
+                    $rec['target'] = $label;
+                    $merged[$ip] = $rec;
+                }
+                $entry['ok'] = true;
+                $entry['count'] = count($users);
+                $entry['total'] = $total;
+                if ($total !== null) {
+                    $totalSum += (int) $total;
+                    $totalKnown = true;
+                }
+                $anyOk = true;
+                $results[] = $entry;
             }
-            $parsed = self::parsePortalUserOutput(isset($res['output']) ? $res['output'] : '');
-            $users = $parsed['users'];
-            $total = $parsed['total'];
-            if (count($users) === 0 && ($total === null || $total > 0)) {
-                $hint = trim(isset($res['stderr']) ? (string) $res['stderr'] : '');
-                return array('ok' => false, 'error' => '未解析到 Portal 在线用户' . ($hint !== '' ? '：' . $hint : '（请检查采集命令或返回内容）'), 'status' => $this->portalOnlineStatus());
+            if (!$anyOk) {
+                return array('ok' => false, 'error' => 'SSH 采集失败：' . implode('；', $errors), 'targets' => $results, 'status' => $this->portalOnlineStatus());
             }
             $now = time();
             $updatedAt = date('Y-m-d H:i:s', $now);
+            $totalOut = $totalKnown ? $totalSum : count($merged);
             $payload = array(
                 '_meta' => array(
                     'updated_at' => $updatedAt,
                     'updated_ts' => $now,
-                    'total' => $total !== null ? $total : count($users),
-                    'parsed' => count($users),
-                    'source' => 'ssh',
+                    'total' => $totalOut,
+                    'parsed' => count($merged),
+                    'source' => $mockMode ? 'mock' : 'ssh',
+                    'targets' => $results,
                 ),
-                'users' => $users,
+                'users' => $merged,
             );
             $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             $tmp = $file . '.tmp.' . getmypid();
@@ -5271,13 +5524,26 @@ class Store
                 @unlink($tmp);
                 return array('ok' => false, 'error' => '在线表替换失败', 'status' => $this->portalOnlineStatus());
             }
-            return array('ok' => true, 'cached' => false, 'count' => count($users), 'totalReported' => $total, 'updatedAt' => $updatedAt, 'ms' => isset($res['ms']) ? (int) $res['ms'] : 0, 'status' => $this->portalOnlineStatus());
+            return array('ok' => true, 'cached' => false, 'count' => count($merged), 'totalReported' => $totalOut, 'updatedAt' => $updatedAt, 'ms' => $msTotal, 'targets' => $results, 'failed' => count($errors), 'errors' => $errors, 'status' => $this->portalOnlineStatus());
         } finally {
             if ($lock) {
                 flock($lock, LOCK_UN);
                 fclose($lock);
             }
         }
+    }
+
+    /** 定时刷新入口：在线表超过 refreshInterval（默认 60 分钟）未更新时才触发采集。 */
+    public function portalAutoRefreshIfDue()
+    {
+        $t = $this->loadPortalOnlineTable();
+        $settings = $this->portalSshSettings();
+        $intervalSec = max(1, (int) $settings['refreshInterval']) * 60;
+        $ts = (int) $t['updated_ts'];
+        if ($ts > 0 && (time() - $ts) < $intervalSec) {
+            return array('ok' => true, 'cached' => true, 'count' => count($t['users']), 'updatedAt' => $t['updated_at']);
+        }
+        return $this->refreshPortalOnlineTable(false, 'auto');
     }
 
     /* ==================== 内网 IP 免登确认令牌 ==================== */
