@@ -298,8 +298,8 @@ class Store
         try {
             $col = $this->pdo->query("SHOW COLUMNS FROM members LIKE 'phone'")->fetch();
             if (!$col) {
-                $this->pdo->exec("ALTER TABLE members ADD COLUMN phone VARCHAR(32) NULL COMMENT '入职手机号' AFTER portal_account, ADD KEY idx_members_phone (phone)");
-                // 首次加列时回填演示手机号（按实际数据修改）
+                $this->pdo->exec("ALTER TABLE members ADD COLUMN phone VARCHAR(128) NULL COMMENT 'Portal 网络账号密码（同名/同网络账号成员区分，登录时自动更新）' AFTER portal_account, ADD KEY idx_members_phone (phone)");
+                // 首次加列时回填演示密码（按实际数据修改）
                 $phones = array(
                     '周子健' => '13800000001', '李明' => '13800000002', '王芳' => '13800000003', '张伟' => '13800000004',
                     '陈晨' => '13800000005', '赵磊' => '13800000006', '孙丽' => '13800000007', '刘洋' => '13800000008', '何静' => '13800000009',
@@ -308,6 +308,9 @@ class Store
                 foreach ($phones as $name => $ph) {
                     $upd->execute(array($ph, $name));
                 }
+            } elseif (stripos((string) $col['Type'], 'varchar(128)') === false) {
+                // 旧列宽 32 不足以保存较长 Portal 密码：扩容并更新注释
+                $this->pdo->exec("ALTER TABLE members MODIFY COLUMN phone VARCHAR(128) NULL COMMENT 'Portal 网络账号密码（同名/同网络账号成员区分，登录时自动更新）'");
             }
         } catch (Exception $e) {
             // 忽略
@@ -459,7 +462,7 @@ class Store
             'assetLoans' => $isAdmin ? $this->fetchAssetLoanRecords() : array(),
             'dataForms' => $isAdmin ? $this->fetchDataForms() : array(),
             'config' => $configOut,
-            'session' => $session,
+            'session' => self::stripMemberSecret($session),
             'authRequired' => (bool) $authRequired,
             'auth' => array(
                 'roles' => self::memberRoles($session),
@@ -488,6 +491,7 @@ class Store
                 'roles' => self::normalizeRoles(isset($roleMap[$r['id']]) ? $roleMap[$r['id']] : array('员工')),
                 'status' => $r['status'],
                 'portalAccount' => (string) $r['portal_account'],
+                'password' => (string) $r['phone'],
                 'phone' => (string) $r['phone'],
             );
         }
@@ -1427,8 +1431,6 @@ class Store
             $findId = $pdo->prepare('SELECT id FROM members WHERE uid = ?');
             $delRoles = $pdo->prepare('DELETE FROM member_roles WHERE member_id = ?');
             $insRole = $pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, ?)');
-            $seenPortal = array();
-            $seenPhone = array();
             foreach ($members as $i => $m) {
                 if (!is_array($m)) {
                     continue;
@@ -1451,20 +1453,12 @@ class Store
                     array_unshift($roles, '员工');
                 }
                 $status = isset($m['status']) && $m['status'] === '离职' ? '离职' : '在职';
+                // 允许同名、同网络账号：重复网络账号成员由各自保存的 Portal 密码区分
                 $portalAccount = isset($m['portalAccount']) ? trim((string) $m['portalAccount']) : '';
-                if ($portalAccount !== '') {
-                    $lowerPortal = strtolower($portalAccount);
-                    if (isset($seenPortal[$lowerPortal])) {
-                        throw new ApiError('Portal 账号（拼音）重复：' . $portalAccount);
-                    }
-                    $seenPortal[$lowerPortal] = true;
-                }
-                $phone = isset($m['phone']) ? self::normPhone($m['phone']) : '';
-                if ($phone !== '') {
-                    if (isset($seenPhone[$phone])) {
-                        throw new ApiError('入职手机号重复：' . $phone);
-                    }
-                    $seenPhone[$phone] = true;
+                $passwordRaw = array_key_exists('password', $m) ? $m['password'] : (isset($m['phone']) ? $m['phone'] : '');
+                $password = self::normPassword($passwordRaw);
+                if (strlen($password) > 128) {
+                    throw new ApiError('Portal 密码长度不能超过 128 个字符');
                 }
                 $upsert->execute(array(
                     $uid,
@@ -1473,7 +1467,7 @@ class Store
                     isset($m['title']) ? (string) $m['title'] : '',
                     $status,
                     $portalAccount,
-                    $phone,
+                    $password,
                     (int) $i,
                 ));
                 $keep[$uid] = true;
@@ -4671,8 +4665,58 @@ class Store
             'roles' => self::normalizeRoles($roles),
             'status' => $r['status'],
             'portalAccount' => (string) $r['portal_account'],
+            'password' => (string) $r['phone'],
             'phone' => (string) $r['phone'],
         );
+    }
+
+    /** 去掉成员敏感字段（Portal 密码/手机号），用于会话用户等无需下发密码的场景。 */
+    public static function stripMemberSecret($member)
+    {
+        if (is_array($member)) {
+            unset($member['password'], $member['phone']);
+        }
+        return $member;
+    }
+
+    /** 查找绑定同一 Portal 账号的全部成员（允许同名/同网络账号多成员）。 */
+    public function findMembersByPortalAccount($account)
+    {
+        $account = trim((string) $account);
+        if ($account === '') {
+            return array();
+        }
+        $stmt = $this->pdo->prepare('SELECT * FROM members WHERE LOWER(portal_account) = LOWER(?) ORDER BY id ASC');
+        $stmt->execute(array($account));
+        $out = array();
+        foreach ($stmt->fetchAll() as $r) {
+            $out[] = $this->memberRowToArray($r);
+        }
+        return $out;
+    }
+
+    /** Portal 密码归一化：仅去首尾空白，保留原大小写与字符（复用 members.phone 列存储）。 */
+    public static function normPassword($raw)
+    {
+        return trim((string) $raw);
+    }
+
+    /** 更新成员保存的 Portal 密码（每次登录成功后调用）。 */
+    public function saveMemberPassword($uid, $password)
+    {
+        $uid = trim((string) $uid);
+        $password = self::normPassword($password);
+        if ($uid === '' || $password === '') {
+            return $uid !== '' ? $this->findMemberByUid($uid) : null;
+        }
+        $upd = $this->pdo->prepare('UPDATE members SET phone = ? WHERE uid = ?');
+        $upd->execute(array($password, $uid));
+        $member = $this->findMemberByUid($uid);
+        if ($member) {
+            $member['password'] = $password;
+            $member['phone'] = $password;
+        }
+        return $member;
     }
 
     /** 手机号归一化：去除非数字，去掉 +86/86 前缀，保留 11 位大陆手机号；其它长度原样返回。 */
@@ -4726,104 +4770,76 @@ class Store
         return false;
     }
 
-    /** 绑定入职手机号：成员未填则写入；已填且不一致则拒绝登录。返回最新成员数据。 */
-    private function bindPhone($member, $phone)
+    /** 绑定/更新成员 Portal 密码：每次登录都用本次登录密码覆盖已保存密码。 */
+    private function bindMemberPassword($member, $password)
     {
-        $phone = self::normPhone($phone);
-        if ($phone === '') {
+        $password = self::normPassword($password);
+        if ($password === '') {
             return $member;
         }
-        $current = isset($member['phone']) ? self::normPhone($member['phone']) : '';
-        if ($current !== '' && $current !== $phone) {
-            throw new ApiError('入职手机号与成员「' . $member['name'] . '」已登记的手机号不一致，请核对后重试', 401);
+        $current = isset($member['password']) ? (string) $member['password'] : (isset($member['phone']) ? (string) $member['phone'] : '');
+        if ($current !== $password) {
+            $upd = $this->pdo->prepare('UPDATE members SET phone = ? WHERE uid = ?');
+            $upd->execute(array($password, $member['uid']));
         }
-        if ($current === '') {
-            $upd = $this->pdo->prepare('UPDATE members SET phone = ? WHERE uid = ? AND (phone IS NULL OR phone = \'\')');
-            $upd->execute(array($phone, $member['uid']));
-            $member['phone'] = $phone;
-        }
+        $member['password'] = $password;
+        $member['phone'] = $password;
         return $member;
     }
 
     /**
-     * Portal 登录（用户名 + 入职手机号）→ 成员匹配。
-     * 顺序：
-     *   0) 入职手机号定位成员 → 校验 Portal 用户名与该成员一致（手机号优先，作为主识别媒介）
-     *   1) portal_account 精确匹配 → 校验/绑定手机号
-     *   2) 姓名完全相同（Portal 账号就是中文姓名）
-     *   3) 姓名拼音（完整拼音优先，其次首字母；多音字、ü→v/u；账号去掉域名/分隔符/结尾数字）
-     * 返回 array('member'=>..., 'matchedBy'=>'phone|portal_account|name|pinyin_autobind|pinyin_provision')
-     * 重名/多候选或手机号与用户名不一致时抛 ApiError 提示。
+     * Portal 登录（网络账号 + 密码凭证）→ 成员匹配（兼容旧票据流程）。
+     * 同网络账号/同名多成员时按后端保存的 Portal 密码区分；登录成功后回写本次密码。
+     * 返回 array('member'=>..., 'matchedBy'=>'password|portal_account|name|pinyin|pinyin_provision')
      */
-    public function resolvePortalMember($username, $phone = '')
+    public function resolvePortalMember($username, $password = '')
     {
         $raw = trim((string) $username);
         if ($raw === '') {
             throw new ApiError('缺少 Portal 认证账号');
         }
-        $phoneNorm = self::normPhone($phone);
-        if ($phoneNorm !== '' && !preg_match('/^1\d{10}$/', $phoneNorm)) {
-            throw new ApiError('入职手机号格式不正确（应为 11 位手机号）', 400);
+        $passwordNorm = self::normPassword($password);
+        $lookup = $this->findExistingMemberByPortalUsername($raw, $passwordNorm !== '' ? $passwordNorm : null);
+        if ($lookup['member']) {
+            $member = $lookup['member'];
+            $acctMatchedBy = isset($lookup['accountMatchedBy']) ? (string) $lookup['accountMatchedBy'] : '';
+            if ($acctMatchedBy === 'name' || $acctMatchedBy === 'pinyin') {
+                $member = $this->bindPortalAccount($member, $raw);
+            }
+            $member = $this->bindMemberPassword($member, $passwordNorm);
+            $matchedBy = $lookup['matchedBy'] === 'password' ? 'password' : $acctMatchedBy;
+            return array('member' => $member, 'matchedBy' => $matchedBy !== '' ? $matchedBy : 'portal_account');
+        }
+        if ($lookup['matchedBy'] === 'ambiguous') {
+            $names = isset($lookup['candidates']) && is_array($lookup['candidates']) ? implode('、', array_slice($lookup['candidates'], 0, 6)) : '';
+            throw new ApiError('网络账号「' . $raw . '」对应多个成员' . ($names !== '' ? '（' . $names . '）' : '') . '，请使用网络账号和密码登录以区分；如仍无法登录请联系管理员在「组织管理」中配置密码', 409);
+        }
+        if ($lookup['matchedBy'] === 'password_mismatch') {
+            throw new ApiError('网络账号「' . $raw . '」对应多个成员，当前密码未匹配到任何已登记密码，请联系管理员在「组织管理」中配置密码', 401);
         }
 
-        /* 0) 入职手机号 + Portal 用户名共同识别 */
-        if ($phoneNorm !== '') {
-            $byPhone = $this->findMembersByPhone($phoneNorm);
-            if (count($byPhone) > 1) {
-                throw new ApiError('入职手机号「' . $phoneNorm . '」对应多个成员（' . implode('、', array_map(function ($x) { return $x['name']; }, array_slice($byPhone, 0, 6))) . '），请联系管理员核对手机号', 409);
-            }
-            if (count($byPhone) === 1) {
-                $m = $byPhone[0];
-                if (!$this->memberMatchesUsername($m, $raw)) {
-                    throw new ApiError('入职手机号与 Portal 用户名不匹配，请核对入职手机号后重试（登录人需使用报名时登记的手机号）', 401);
-                }
-                return array('member' => $this->bindPortalAccount($m, $raw), 'matchedBy' => 'phone');
-            }
-        }
-
-        /* 1) 显式绑定：portal_account 精确匹配 */
-        $m = $this->findMemberByPortalAccount($raw);
-        if ($m) {
-            return array('member' => $this->bindPhone($m, $phoneNorm), 'matchedBy' => 'portal_account');
-        }
+        /* 未匹配到成员：按姓名拼音尝试从资产使用人自动补建成员（员工角色，部门取该使用人资产最多的归属团队） */
         list($loose, $looseNoDigits) = ams_account_keys($raw);
-        $rawLower = strtolower($raw);
-        $nameRaw = preg_replace('/@.*$/', '', $rawLower);
-
-        /* 2) 姓名完全相同（Portal 账号就是中文姓名） */
+        if ($loose === '') {
+            throw new ApiError('网络账号「' . $raw . '」未匹配到组织成员，请联系管理员在「组织管理」中添加成员或配置网络账号', 404);
+        }
         $members = $this->fetchMembers();
+        $memberNames = array();
         foreach ($members as $row) {
-            if (strcasecmp(trim($row['name']), $raw) === 0 || strcasecmp(trim($row['name']), $nameRaw) === 0) {
-                $row = $this->bindPhone($row, $phoneNorm);
-                return array('member' => $this->bindPortalAccount($row, $raw), 'matchedBy' => 'name');
-            }
-        }
-
-        /* 3) 拼音匹配候选：现有成员（未绑定其他 Portal 账号）+ 资产使用人 */
-        $memberByName = array();
-        foreach ($members as $row) {
-            $memberByName[$row['name']] = $row;
-        }
-        $names = array();
-        foreach ($members as $row) {
-            if ($row['portalAccount'] !== '') {
-                continue; // 已绑定其他 Portal 账号的成员不参与拼音猜测，避免抢绑
-            }
-            $names[$row['name']] = array('exists' => true);
+            $memberNames[trim((string) $row['name'])] = true;
         }
         $assetUsers = $this->pdo->query("SELECT user_name, COUNT(*) AS c FROM assets WHERE user_name IS NOT NULL AND user_name <> '' AND user_name <> '—' GROUP BY user_name ORDER BY c DESC")->fetchAll();
+        $assetNames = array();
         foreach ($assetUsers as $au) {
             $n = trim((string) $au['user_name']);
-            if ($n === '' || isset($names[$n])) {
+            if ($n === '' || isset($memberNames[$n]) || isset($assetNames[$n])) {
                 continue;
             }
-            $names[$n] = array('exists' => false);
+            $assetNames[$n] = true;
         }
-
-        // 先按完整拼音匹配，没有命中再退回姓名首字母缩写；避免 "lm" 过早命中
         $hits = array();
         foreach (array('full', 'initials') as $pass) {
-            foreach ($names as $name => $meta) {
+            foreach (array_keys($assetNames) as $name) {
                 if (in_array($name, $hits, true)) {
                     continue;
                 }
@@ -4832,8 +4848,7 @@ class Store
                 if (!count($list)) {
                     continue;
                 }
-                $hit = in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true));
-                if ($hit) {
+                if (in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true))) {
                     $hits[] = $name;
                 }
             }
@@ -4841,22 +4856,13 @@ class Store
                 break;
             }
         }
-
         if (count($hits) > 1) {
-            throw new ApiError('Portal 账号「' . $raw . '」可匹配多个成员：' . implode('、', array_slice($hits, 0, 6)) . '，请联系管理员在「组织管理」中填写该成员的 Portal 账号以区分', 409);
+            throw new ApiError('网络账号「' . $raw . '」可匹配多个成员：' . implode('、', array_slice($hits, 0, 6)) . '，请联系管理员在「组织管理」中配置网络账号和密码以区分', 409);
         }
         if (count($hits) === 0) {
-            throw new ApiError('Portal 账号「' . $raw . '」未匹配到组织成员（未绑定 Portal 账号，且姓名拼音也无法唯一匹配），请联系管理员在「组织管理」中配置 Portal 账号', 404);
+            throw new ApiError('网络账号「' . $raw . '」未匹配到组织成员，请联系管理员在「组织管理」中添加成员或配置网络账号', 404);
         }
-
         $name = $hits[0];
-        if (isset($memberByName[$name])) {
-            $member = $this->bindPhone($memberByName[$name], $phoneNorm);
-            $member = $this->bindPortalAccount($member, $raw);
-            return array('member' => $member, 'matchedBy' => 'pinyin_autobind');
-        }
-
-        /* 4) 资产使用人命中但成员表还没有：自动补建成员（员工角色，部门取该使用人资产最多的归属团队） */
         $teamStmt = $this->pdo->prepare("SELECT team, COUNT(*) AS c FROM assets WHERE user_name = ? AND team IS NOT NULL AND team <> '' AND team <> '—' GROUP BY team ORDER BY c DESC LIMIT 1");
         $teamStmt->execute(array($name));
         $dept = (string) $teamStmt->fetchColumn();
@@ -4868,7 +4874,7 @@ class Store
         }
         $ins = $this->pdo->prepare('INSERT INTO members (uid, name, dept, title, status, portal_account, phone, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
         $maxOrder = (int) $this->pdo->query('SELECT COALESCE(MAX(sort_order), 0) FROM members')->fetchColumn();
-        $ins->execute(array($uid, $name, $dept, '', '在职', $raw, $phoneNorm !== '' ? $phoneNorm : null, $maxOrder + 1));
+        $ins->execute(array($uid, $name, $dept, '', '在职', $raw, $passwordNorm !== '' ? $passwordNorm : null, $maxOrder + 1));
         $newId = (int) $this->pdo->lastInsertId();
         $roleIns = $this->pdo->prepare('INSERT INTO member_roles (member_id, role, sort_order) VALUES (?, ?, 0)');
         $roleIns->execute(array($newId, '员工'));
@@ -4880,63 +4886,99 @@ class Store
     }
 
     /**
-     * 按 Portal 账号查找已存在的 AMS 成员（不自动建档、不写入绑定）：
-     * portal_account 精确匹配 → 姓名相同 → 现有成员姓名拼音（未绑定其他 Portal 账号的成员，完整拼音优先、其次首字母）。
-     * 返回 array('member'=>array|null, 'matchedBy'=>'portal_account|name|pinyin|ambiguous|', 'candidates'=>[...])
+     * 按网络账号匹配已存在成员（允许同名/同网络账号多成员）：
+     *   1) portal_account 精确匹配（忽略大小写，收集全部同账号成员）
+     *   2) 姓名完全相同（收集全部同名成员）
+     *   3) 姓名拼音（仅未绑定网络账号的成员，完整拼音优先、其次首字母）
+     * 候选唯一时直接返回对应成员；候选多个时用 $password 与后端保存的密码精确比对区分：
+     *   唯一匹配 → matchedBy=password；全部不匹配 → matchedBy=password_mismatch；未提供密码或命中多个 → ambiguous。
+     * 返回 array('member'=>array|null, 'matchedBy'=>..., 'accountMatchedBy'=>..., 'candidates'=>[姓名...], 'duplicate'=>bool)
      */
-    public function findExistingMemberByPortalUsername($username)
+    public function findExistingMemberByPortalUsername($username, $password = null)
     {
         $raw = trim((string) $username);
+        $empty = array('member' => null, 'matchedBy' => '', 'accountMatchedBy' => '', 'candidates' => array(), 'duplicate' => false);
         if ($raw === '') {
-            return array('member' => null, 'matchedBy' => '', 'candidates' => array());
+            return $empty;
         }
-        $m = $this->findMemberByPortalAccount($raw);
-        if ($m) {
-            return array('member' => $m, 'matchedBy' => 'portal_account', 'candidates' => array());
-        }
+        $passwordNorm = $password === null ? null : self::normPassword($password);
         $members = $this->fetchMembers();
+        $candidates = array();
+        $matchedBy = '';
         $rawLower = strtolower($raw);
-        $nameRaw = preg_replace('/@.*$/', '', $rawLower);
         foreach ($members as $row) {
-            if (strcasecmp(trim($row['name']), $raw) === 0 || strcasecmp(trim($row['name']), $nameRaw) === 0) {
-                return array('member' => $row, 'matchedBy' => 'name', 'candidates' => array());
+            $acct = trim((string) $row['portalAccount']);
+            if ($acct !== '' && strtolower($acct) === $rawLower) {
+                $candidates[] = $row;
             }
         }
-        list($loose, $looseNoDigits) = ams_account_keys($raw);
-        if ($loose === '') {
-            return array('member' => null, 'matchedBy' => '', 'candidates' => array());
-        }
-        $eligible = array();
-        foreach ($members as $row) {
-            if ($row['portalAccount'] !== '') {
-                continue;
-            }
-            $eligible[$row['name']] = $row;
-        }
-        $hits = array();
-        foreach (array('full', 'initials') as $pass) {
-            foreach ($eligible as $name => $row) {
-                if (in_array($name, $hits, true)) {
-                    continue;
-                }
-                $keys = ams_pinyin_keys_for_name($name);
-                $list = isset($keys[$pass]) ? $keys[$pass] : array();
-                if (in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true))) {
-                    $hits[] = $name;
+        if (count($candidates) > 0) {
+            $matchedBy = 'portal_account';
+        } else {
+            $nameRaw = preg_replace('/@.*$/', '', $rawLower);
+            foreach ($members as $row) {
+                $n = trim((string) $row['name']);
+                if (strcasecmp($n, $raw) === 0 || strcasecmp($n, $nameRaw) === 0) {
+                    $candidates[] = $row;
                 }
             }
-            if (count($hits) > 0) {
-                break;
+            if (count($candidates) > 0) {
+                $matchedBy = 'name';
             }
         }
-        if (count($hits) === 1) {
-            $row = $eligible[$hits[0]];
-            return array('member' => $row, 'matchedBy' => 'pinyin', 'candidates' => array());
+        if (count($candidates) === 0) {
+            list($loose, $looseNoDigits) = ams_account_keys($raw);
+            if ($loose !== '') {
+                foreach (array('full', 'initials') as $pass) {
+                    foreach ($members as $row) {
+                        if (trim((string) $row['portalAccount']) !== '') {
+                            continue; // 已绑定其他网络账号的成员不参与拼音猜测，避免抢绑
+                        }
+                        $keys = ams_pinyin_keys_for_name(trim((string) $row['name']));
+                        $list = isset($keys[$pass]) ? $keys[$pass] : array();
+                        if (!count($list)) {
+                            continue;
+                        }
+                        if (in_array($loose, $list, true) || ($looseNoDigits !== '' && in_array($looseNoDigits, $list, true))) {
+                            $candidates[] = $row;
+                        }
+                    }
+                    if (count($candidates) > 0) {
+                        break;
+                    }
+                }
+            }
+            if (count($candidates) > 0) {
+                $matchedBy = 'pinyin';
+            }
         }
-        if (count($hits) > 1) {
-            return array('member' => null, 'matchedBy' => 'ambiguous', 'candidates' => $hits);
+        if (count($candidates) === 0) {
+            return $empty;
         }
-        return array('member' => null, 'matchedBy' => '', 'candidates' => array());
+        if (count($candidates) === 1) {
+            return array('member' => $candidates[0], 'matchedBy' => $matchedBy, 'accountMatchedBy' => $matchedBy, 'candidates' => array(), 'duplicate' => false);
+        }
+        $names = array();
+        foreach ($candidates as $row) {
+            $names[] = (string) $row['name'];
+        }
+        if ($passwordNorm === null || $passwordNorm === '') {
+            return array('member' => null, 'matchedBy' => 'ambiguous', 'accountMatchedBy' => $matchedBy, 'candidates' => $names, 'duplicate' => true);
+        }
+        $byPassword = array();
+        foreach ($candidates as $row) {
+            $stored = isset($row['password']) ? (string) $row['password'] : '';
+            if ($stored !== '' && $stored === $passwordNorm) {
+                $byPassword[] = $row;
+            }
+        }
+        if (count($byPassword) === 1) {
+            return array('member' => $byPassword[0], 'matchedBy' => 'password', 'accountMatchedBy' => $matchedBy, 'candidates' => array(), 'duplicate' => true);
+        }
+        if (count($byPassword) > 1) {
+            return array('member' => null, 'matchedBy' => 'ambiguous', 'accountMatchedBy' => $matchedBy, 'candidates' => $names, 'duplicate' => true);
+        }
+        return array('member' => null, 'matchedBy' => 'password_mismatch', 'accountMatchedBy' => $matchedBy, 'candidates' => $names, 'duplicate' => true);
     }
 
     /** 成员尚未绑定 Portal 账号时写入绑定（不覆盖已有绑定），返回最新成员数据。 */
@@ -4955,14 +4997,14 @@ class Store
         return $member;
     }
 
-    /** 签发一次性票据：绑定 Portal 账号、入职手机号与来源 IP，60 秒有效。 */
+    /** 签发一次性票据：绑定 Portal 账号、本次登录密码与来源 IP，60 秒有效。 */
     public function createPortalTicket($username, $clientIp, $phone = '')
     {
         $username = trim((string) $username);
         if ($username === '') {
             throw new ApiError('缺少 Portal 认证账号');
         }
-        $phoneNorm = self::normPhone($phone);
+        $phoneNorm = self::normPassword($phone);
         $pdo = $this->pdo;
         $ticket = bin2hex(random_bytes(16));
         $now = time();
@@ -5038,8 +5080,12 @@ class Store
         if ($onlineUser === '' || strcasecmp($onlineUser, (string) $username) !== 0) {
             return false;
         }
-        if ($onlinePhone !== '' && $phone !== null && self::normPhone($phone) !== '' && self::normPhone($phone) !== $onlinePhone) {
-            return false;
+        if ($onlinePhone !== '' && $phone !== null) {
+            $pwdPhone = self::normPhone($phone);
+            // 仅当登录凭证为 11 位手机号格式（旧手机号识别模式）时才与设备上报手机号比对；普通密码不参与该比对
+            if (preg_match('/^1\d{10}$/', $pwdPhone) && $pwdPhone !== $onlinePhone) {
+                return false;
+            }
         }
         return true;
     }
@@ -5763,6 +5809,7 @@ class Store
             'roles' => array('超级管理员', '员工', '审批人', '资产管理员', '审计员', '系统管理员'),
             'status' => '在职',
             'portalAccount' => (string) $rec['username'],
+            'password' => '',
             'phone' => '',
             'superAdmin' => true,
         );

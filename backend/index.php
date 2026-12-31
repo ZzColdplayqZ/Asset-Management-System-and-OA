@@ -279,7 +279,7 @@ try {
             if (!$member) {
                 ams_json_out(array('ok' => false, 'error' => '未登录', 'authRequired' => $authRequired), 401);
             }
-            ams_json_out(array('ok' => true, 'user' => $member));
+            ams_json_out(array('ok' => true, 'user' => Store::stripMemberSecret($member)));
             break;
 
         case 'auth.local_login':
@@ -402,6 +402,12 @@ try {
                 exit;
             }
             $lookup = $store->findExistingMemberByPortalUsername($portalUser);
+            if ($lookup['matchedBy'] === 'ambiguous' || $lookup['matchedBy'] === 'password_mismatch') {
+                // 同网络账号/同名多成员需用密码区分：转到登录页输入网络账号和密码（已在线时会先断开再重新认证）
+                header('Cache-Control: no-store');
+                header('Location: ../prototype/login.html?multi_account=1&next=' . rawurlencode($next));
+                exit;
+            }
             $memberUid = ($lookup['member'] && $lookup['member']['status'] !== '离职') ? (string) $lookup['member']['uid'] : '';
             $token = $store->createIpLoginToken($portalUser, $memberUid, $clientIp, $next);
             header('Cache-Control: no-store');
@@ -425,12 +431,12 @@ try {
             $bound = ($member && $member['status'] !== '离职');
             $notice = '';
             if (!$bound) {
-                if ($lookup['matchedBy'] === 'ambiguous') {
-                    $notice = 'Portal 账号「' . $row['portal_user'] . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定 Portal 账号';
+                if ($lookup['matchedBy'] === 'ambiguous' || $lookup['matchedBy'] === 'password_mismatch') {
+                    $notice = '网络账号「' . $row['portal_user'] . '」对应多个 AMS 成员，请返回登录页输入网络账号和密码登录以区分；如仍无法登录请联系管理员在「组织管理」中配置密码';
                 } elseif ($member && $member['status'] === '离职') {
-                    $notice = 'Portal 账号「' . $row['portal_user'] . '」绑定的成员已离职，请联系管理员';
+                    $notice = '网络账号「' . $row['portal_user'] . '」绑定的成员已离职，请联系管理员';
                 } else {
-                    $notice = 'Portal 账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录';
+                    $notice = '网络账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录';
                 }
             }
             ams_json_out(array(
@@ -460,10 +466,10 @@ try {
             $lookup = $store->findExistingMemberByPortalUsername((string) $row['portal_user']);
             $member = $lookup['member'];
             if (!$member) {
-                if ($lookup['matchedBy'] === 'ambiguous') {
-                    throw new ApiError('Portal 账号「' . $row['portal_user'] . '」匹配到多个 AMS 成员，请联系管理员绑定后再登录', 403);
+                if ($lookup['matchedBy'] === 'ambiguous' || $lookup['matchedBy'] === 'password_mismatch') {
+                    throw new ApiError('网络账号「' . $row['portal_user'] . '」对应多个 AMS 成员，请返回登录页输入网络账号和密码登录以区分；如仍无法登录请联系管理员在「组织管理」中配置密码', 403);
                 }
-                throw new ApiError('Portal 账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员', 403);
+                throw new ApiError('网络账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员', 403);
             }
             if ($member['status'] === '离职') {
                 throw new ApiError('账号「' . $row['portal_user'] . '」对应成员已离职，无法登录', 403);
@@ -473,7 +479,7 @@ try {
             ams_clear_flag_cookie('ams_ip_deny_user');
             ams_clear_flag_cookie('ams_ip_suppress');
             $next = ams_safe_next(isset($row['next_url']) ? (string) $row['next_url'] : '', '/prototype/index.html');
-            ams_json_out(array('ok' => true, 'next' => $next, 'user' => $member));
+            ams_json_out(array('ok' => true, 'next' => $next, 'user' => Store::stripMemberSecret($member)));
             break;
 
         case 'auth.ip_reject':
@@ -524,6 +530,7 @@ try {
             }
             $body = ams_read_json_body();
             $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            $password = isset($body['password']) ? Store::normPassword($body['password']) : '';
             if ($username === '') {
                 throw new ApiError('请输入网络账号', 400);
             }
@@ -552,22 +559,34 @@ try {
             if (strcasecmp($onlineUser, $username) !== 0) {
                 throw new ApiError('当前设备已通过网络账号「' . $onlineUser . '」在线，请使用该账号登录或先在防火墙断开原网络认证', 409);
             }
-            $lookup = $store->findExistingMemberByPortalUsername($username);
+            if ($password === '') {
+                throw new ApiError('请输入网络密码', 400);
+            }
+            // 同名/同网络账号多成员：用后端保存的密码与本次登录密码比对区分
+            $lookup = $store->findExistingMemberByPortalUsername($username, $password);
             $member = $lookup['member'];
             if (!$member) {
+                if ($lookup['matchedBy'] === 'password_mismatch') {
+                    throw new ApiError('网络账号「' . $username . '」对应多个 AMS 成员，当前密码未匹配到任何已登记密码，请联系管理员在「组织管理」中配置密码后再登录', 403);
+                }
                 if ($lookup['matchedBy'] === 'ambiguous') {
-                    throw new ApiError('网络账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定网络账号', 403);
+                    throw new ApiError('网络账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中配置密码以区分', 403);
                 }
                 throw new ApiError('网络账号「' . $username . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录', 403);
             }
             if ($member['status'] === '离职') {
                 throw new ApiError('账号「' . $username . '」对应成员已离职，无法登录', 403);
             }
+            // 每次登录成功后更新该成员保存的 Portal 密码（后续重复账号据此区分）
+            $updated = $store->saveMemberPassword($member['uid'], $password);
+            if ($updated) {
+                $member = $updated;
+            }
             $sid = $store->createSession($member, $username, $clientIp);
             ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
             ams_clear_flag_cookie('ams_ip_deny_user');
             ams_clear_flag_cookie('ams_ip_suppress');
-            ams_json_out(array('ok' => true, 'next' => $next, 'user' => $member));
+            ams_json_out(array('ok' => true, 'next' => $next, 'user' => Store::stripMemberSecret($member)));
             break;
 
         case 'auth.portal_change_password':

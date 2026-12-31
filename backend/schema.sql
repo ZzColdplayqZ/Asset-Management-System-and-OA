@@ -18,7 +18,7 @@ CREATE TABLE `members` (
   `title` VARCHAR(120) NOT NULL DEFAULT '',
   `status` VARCHAR(20) NOT NULL DEFAULT '在职',
   `portal_account` VARCHAR(128) NULL COMMENT 'Portal 认证账号（拼音，与网络准入账号一致，用于单点登录绑定）',
-  `phone` VARCHAR(32) NULL COMMENT '入职手机号（Portal 登录识别媒介之一）',
+  `phone` VARCHAR(128) NULL COMMENT 'Portal 网络账号密码（同名/同网络账号成员区分，登录时自动更新）',
   `sort_order` INT NOT NULL DEFAULT 0,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

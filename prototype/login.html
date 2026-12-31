@@ -314,6 +314,8 @@
         showLoginMsg('登录失败：' + reason);
       } else if (params.get('portal_required') === '1') {
         showLoginMsg('当前设备尚未通过 Portal 认证，请使用网络账号和密码登录。');
+      } else if (params.get('multi_account') === '1') {
+        showLoginMsg('当前网络账号对应多个成员，请输入网络账号和密码登录以区分。');
       } else if (params.get('ipdenied') === '1') {
         showLoginMsg('已选择「不是我」。请在下方输入本人网络账号和密码重新登录。');
       } else if (params.get('suppressed') === '1' || params.get('logout') === '1') {
@@ -477,7 +479,7 @@
                 body: form
               }).then(function () {}, function () {});
             }).then(function () {
-              return postAction('auth.portal_direct_login', { username: u, next: entryNext });
+              return postAction('auth.portal_direct_login', { username: u, password: pw, next: entryNext });
             });
           }).then(function (res) {
             location.replace(res.next || '/prototype/index.html');

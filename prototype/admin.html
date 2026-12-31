@@ -3754,7 +3754,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.64</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.65</span>
       </div>
     </div>
   </header>
@@ -3809,14 +3809,14 @@
                 <div class="search-wrap">
                   <label class="visually-hidden" for="member-query">搜索成员</label>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、手机号、拼音、部门…" autocomplete="off">
+                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、密码、拼音、部门…" autocomplete="off">
                 </div>
-                <button class="btn btn-sm" type="button" id="download-member-template" title="下载导入模板（姓名、拼音、手机号、部门）">
+                <button class="btn btn-sm" type="button" id="download-member-template" title="下载导入模板（姓名、拼音、密码、部门）">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                   下载导入模板
                 </button>
                 <button class="btn btn-sm btn-primary" type="button" id="add-member-btn">添加成员</button>
-                <button class="btn btn-sm" type="button" id="import-member-btn" title="导入成员（CSV / TSV：姓名、拼音、手机号、部门）">
+                <button class="btn btn-sm" type="button" id="import-member-btn" title="导入成员（CSV / TSV：姓名、拼音、密码、部门）">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
                   导入成员
                 </button>
@@ -3831,11 +3831,11 @@
               </div>
               <div class="table-scroll">
                 <table class="table-members">
-                  <caption class="visually-hidden">成员列表，包含勾选、姓名、入职手机号、拼音（Portal 账号）、部门、系统角色与状态</caption>
+                  <caption class="visually-hidden">成员列表，包含勾选、姓名、密码、拼音（Portal 账号）、部门、系统角色与状态</caption>
                   <thead>
                     <tr>
                       <th scope="col" class="col-check"><input type="checkbox" id="member-select-all" aria-label="全选成员"></th>
-                      <th scope="col">成员 / 入职手机号</th>
+                      <th scope="col">成员 / 密码</th>
                       <th scope="col">拼音（Portal 账号）</th>
                       <th scope="col">部门</th>
                       <th scope="col">系统角色</th>
@@ -4366,8 +4366,8 @@
         <input class="input" id="role-portal-account" type="text" style="width: 100%;" placeholder="如 liming / zhangwei" autocomplete="off">
       </div>
       <div style="margin-bottom: 14px;">
-        <label for="role-phone" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">入职手机号（11 位手机号，Portal 登录时可作为识别媒介）</label>
-        <input class="input" id="role-phone" type="tel" style="width: 100%;" placeholder="如 13800000002" autocomplete="off">
+        <label for="role-password" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">密码（Portal 网络账号密码；同名或同网络账号多成员时用于区分，登录后自动更新）</label>
+        <input class="input" id="role-password" type="text" style="width: 100%;" placeholder="如 13800000002 或自定义密码" autocomplete="off" maxlength="128">
       </div>
       <fieldset style="border: 0;">
         <legend class="visually-hidden">选择系统角色</legend>
@@ -4561,8 +4561,8 @@
         <input class="input" id="add-member-portal" type="text" style="width: 100%;" placeholder="如 liming / zhangwei" autocomplete="off">
       </div>
       <div style="margin-bottom: 12px;">
-        <label for="add-member-phone" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">入职手机号</label>
-        <input class="input" id="add-member-phone" type="tel" style="width: 100%;" placeholder="如 13800000002" autocomplete="off">
+        <label for="add-member-password" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">密码（Portal 网络账号密码，可留空）</label>
+        <input class="input" id="add-member-password" type="text" style="width: 100%;" placeholder="如 13800000002 或自定义密码" autocomplete="off" maxlength="128">
       </div>
       <div class="dlg-field">
         <label for="add-member-dept">部门</label>
@@ -5145,7 +5145,11 @@
       { name: '何静', uid: 'ou_4c38f1e9a6b2', dept: '审计部', title: '审计专员', roles: ['员工', '审计员'], status: '在职' }
     ];
 
-    MEMBERS.forEach((m) => { m.roles = normalizeRoles(m.roles); });
+    MEMBERS.forEach((m) => {
+      m.roles = normalizeRoles(m.roles);
+      if (m.password === undefined || m.password === null) m.password = m.phone || '';
+      delete m.phone;
+    });
     const __ORG_CFG = (__AMS_S && __AMS_S.config) ? __AMS_S.config : {};
     let ORG_DEPTS = Array.isArray(__ORG_CFG.orgDepts) ? __ORG_CFG.orgDepts.filter((d) => typeof d === 'string' && d.trim()) : [];
     let ORG_HIDDEN_DEPTS = Array.isArray(__ORG_CFG.orgHiddenDepts) ? __ORG_CFG.orgHiddenDepts.filter((d) => typeof d === 'string' && d.trim()) : [];
@@ -5256,22 +5260,36 @@
       };
       const rows = [];
       const knownNames = new Set();
+      /* 同名成员允许存在：同名时部门覆盖按 uid 区分（uid:xxx），避免修改一人部门影响另一人 */
+      const memberNameCounts = new Map();
+      MEMBERS.forEach((m) => {
+        const n = String(m.name || '').trim();
+        if (n) memberNameCounts.set(n, (memberNameCounts.get(n) || 0) + 1);
+      });
       MEMBERS.forEach((m, i) => {
         const name = String(m.name || '').trim();
         if (!name) return;
         knownNames.add(name);
-        let dept = ORG_DEPT_OVERRIDES[name] || primaryTeam(name) || String(m.dept || '').trim() || '未分配';
+        const uid = m.uid || '';
+        const isDupName = (memberNameCounts.get(name) || 0) > 1;
+        let dept;
+        if (isDupName) {
+          dept = (uid && ORG_DEPT_OVERRIDES['uid:' + uid]) || String(m.dept || '').trim() || primaryTeam(name) || '未分配';
+        } else {
+          dept = ORG_DEPT_OVERRIDES[name] || primaryTeam(name) || String(m.dept || '').trim() || '未分配';
+        }
         if (ORG_HIDDEN_DEPTS.indexOf(dept) >= 0) dept = '未分配';
         rows.push({
+          key: 'm:' + (uid || ('idx' + i)),
           memberIndex: i,
           name: name,
-          uid: m.uid || '',
+          uid: uid,
           dept: dept,
           title: m.title || '—',
           roles: normalizeRoles(m.roles),
           status: m.status || '在职',
           portalAccount: m.portalAccount || '',
-          phone: m.phone || '',
+          password: m.password || '',
           derived: false,
           assetCount: userAssetCount.get(name) || 0
         });
@@ -5284,6 +5302,7 @@
           let derivedDept = ORG_DEPT_OVERRIDES[name] || primaryTeam(name) || '未分配';
           if (ORG_HIDDEN_DEPTS.indexOf(derivedDept) >= 0) derivedDept = '未分配';
           const row = {
+            key: 'd:' + name,
             memberIndex: -1,
             name: name,
             uid: '',
@@ -5292,7 +5311,7 @@
             roles: ['员工'],
             status: '在职',
             portalAccount: '',
-            phone: '',
+            password: '',
             derived: true,
             assetCount: userAssetCount.get(name)
           };
@@ -5366,18 +5385,18 @@
         li.addEventListener('drop', (e) => {
           e.preventDefault();
           li.classList.remove('is-drag-over');
-          let memberName = '';
-          try { memberName = e.dataTransfer ? e.dataTransfer.getData('text/plain') : ''; } catch (err) {}
-          if (!memberName) memberName = dragMemberName;
-          if (memberName) setMemberDept(memberName, name);
+          let memberKey = '';
+          try { memberKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : ''; } catch (err) {}
+          if (!memberKey) memberKey = dragMemberKey;
+          if (memberKey) setMemberDept(memberKey, name);
         });
       });
       updateDeptBatchUi();
     };
 
-    /* 成员勾选状态（按姓名记录，供批量改部门/改角色/删除使用） */
+    /* 成员勾选状态（按行 key 记录，避免同名成员冲突，供批量改部门/改角色/删除使用） */
     const memberSelection = new Set();
-    let dragMemberName = '';
+    let dragMemberKey = '';
     const memberSelectAll = document.getElementById('member-select-all');
 
     const renderMembers = (view) => {
@@ -5385,7 +5404,7 @@
       const q = memberQueryText;
       const filtered = view.rows.filter((m) => {
         if (activeDept !== 'all' && m.dept !== activeDept) return false;
-        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
+        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.password || '')).toLowerCase().includes(q)) return false;
         return true;
       });
       memberCountEl.textContent = '共 ' + filtered.length + ' 人';
@@ -5394,11 +5413,11 @@
         const statusPill = m.status === '在职'
           ? '<span class="pill pill-ok">在职</span>'
           : '<span class="pill pill-soft">离职</span>';
-        const phoneText = m.phone ? '手机：' + m.phone : '未登记入职手机号';
-        const checked = memberSelection.has(m.name) ? ' checked' : '';
-        return '<tr draggable="true" data-drag-member="' + escapeHtml(m.name) + '">' +
-          '<td class="col-check"><input class="member-check" type="checkbox" data-select-member="' + escapeHtml(m.name) + '" aria-label="选择成员 ' + escapeHtml(m.name) + '"' + checked + '></td>' +
-          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub member-cell-phone">' + escapeHtml(phoneText) + '</div></td>' +
+        const passwordText = m.password ? '密码：' + m.password : '未配置密码';
+        const checked = memberSelection.has(m.key) ? ' checked' : '';
+        return '<tr draggable="true" data-drag-member="' + escapeHtml(m.key) + '">' +
+          '<td class="col-check"><input class="member-check" type="checkbox" data-select-member="' + escapeHtml(m.key) + '" aria-label="选择成员 ' + escapeHtml(m.name) + '"' + checked + '></td>' +
+          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub member-cell-phone">' + escapeHtml(passwordText) + '</div></td>' +
           '<td class="cell-mono">' + (m.portalAccount ? escapeHtml(m.portalAccount) : '<span class="cell-muted">—</span>') + '</td>' +
           '<td>' + escapeHtml(m.dept) + '</td>' +
           '<td><div class="role-pills">' + rolePills(m.roles) + '</div></td>' +
@@ -5411,18 +5430,18 @@
       });
       memberTbody.querySelectorAll('[data-select-member]').forEach((box) => {
         box.addEventListener('change', () => {
-          const name = box.dataset.selectMember;
-          if (box.checked) memberSelection.add(name); else memberSelection.delete(name);
+          const key = box.dataset.selectMember;
+          if (box.checked) memberSelection.add(key); else memberSelection.delete(key);
           updateMemberBatchUi(filtered);
         });
       });
       memberTbody.querySelectorAll('tr[data-drag-member]').forEach((tr) => {
         tr.addEventListener('dragstart', (e) => {
-          dragMemberName = tr.dataset.dragMember;
-          try { e.dataTransfer.setData('text/plain', dragMemberName); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
+          dragMemberKey = tr.dataset.dragMember;
+          try { e.dataTransfer.setData('text/plain', dragMemberKey); e.dataTransfer.effectAllowed = 'move'; } catch (err) {}
           tr.classList.add('is-dragging');
         });
-        tr.addEventListener('dragend', () => { tr.classList.remove('is-dragging'); dragMemberName = ''; });
+        tr.addEventListener('dragend', () => { tr.classList.remove('is-dragging'); dragMemberKey = ''; });
       });
       updateMemberBatchUi(filtered);
     };
@@ -5433,7 +5452,7 @@
       if (bar) bar.hidden = memberSelection.size === 0;
       if (countEl) countEl.textContent = '已选 ' + memberSelection.size + ' 人';
       if (memberSelectAll) {
-        const rows = (filteredRows || []).filter((r) => memberSelection.has(r.name));
+        const rows = (filteredRows || []).filter((r) => memberSelection.has(r.key));
         const total = (filteredRows || []).length;
         memberSelectAll.checked = total > 0 && rows.length === total;
         memberSelectAll.indeterminate = rows.length > 0 && rows.length < total;
@@ -5446,11 +5465,11 @@
         const q = memberQueryText;
         const visible = view.rows.filter((m) => {
           if (activeDept !== 'all' && m.dept !== activeDept) return false;
-          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.phone || '')).toLowerCase().includes(q)) return false;
+          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.password || '')).toLowerCase().includes(q)) return false;
           return true;
         });
-        if (memberSelectAll.checked) visible.forEach((m) => memberSelection.add(m.name));
-        else visible.forEach((m) => memberSelection.delete(m.name));
+        if (memberSelectAll.checked) visible.forEach((m) => memberSelection.add(m.key));
+        else visible.forEach((m) => memberSelection.delete(m.key));
         renderMembers(view);
       });
     }
@@ -5594,14 +5613,8 @@
     const roleSubjectEl = document.getElementById('role-dialog-subject');
     const roleCountEl = document.getElementById('role-count');
     const rolePortalInput = document.getElementById('role-portal-account');
-    const rolePhoneInput = document.getElementById('role-phone');
+    const rolePasswordInput = document.getElementById('role-password');
     let editingOrgRow = null;
-
-    const normPhoneDigits = (raw) => {
-      let digits = String(raw || '').replace(/\D/g, '');
-      if (digits.length === 13 && digits.indexOf('86') === 0) digits = digits.slice(2);
-      return digits;
-    };
 
     const updateRoleCount = () => {
       const checked = roleOptionsEl.querySelectorAll('input[name="member-role"]:checked').length;
@@ -5629,7 +5642,7 @@
         '<span class="mono">' + escapeHtml(row.portalAccount ? 'Portal：' + row.portalAccount : '未配置 Portal 账号') + '</span>' +
         '<span class="cell-muted">' + escapeHtml(row.dept) + '</span>';
       if (rolePortalInput) rolePortalInput.value = row.portalAccount || '';
-      if (rolePhoneInput) rolePhoneInput.value = row.phone || '';
+      if (rolePasswordInput) rolePasswordInput.value = row.password || '';
       renderRoleOptions(row.roles);
       roleDialog.showModal();
     };
@@ -5652,32 +5665,15 @@
         if (rolePortalInput) rolePortalInput.focus();
         return;
       }
-      if (portalAccount) {
-        const lower = portalAccount.toLowerCase();
-        const clash = MEMBERS.find((x) => x.name !== editingOrgRow.name && String(x.portalAccount || '').toLowerCase() === lower);
-        if (clash) {
-          showToast('拼音 / Portal 账号「' + portalAccount + '」已被成员 ' + clash.name + ' 使用');
-          if (rolePortalInput) rolePortalInput.focus();
-          return;
-        }
-      }
-      const phone = rolePhoneInput ? normPhoneDigits(rolePhoneInput.value) : '';
-      if (rolePhoneInput && rolePhoneInput.value.trim() && !/^1\d{10}$/.test(phone)) {
-        showToast('入职手机号格式不正确（应为 11 位手机号）');
-        rolePhoneInput.focus();
+      const password = rolePasswordInput ? rolePasswordInput.value.trim() : '';
+      if (password.length > 128) {
+        showToast('密码长度不能超过 128 个字符');
+        if (rolePasswordInput) rolePasswordInput.focus();
         return;
       }
-      if (phone) {
-        const clashPhone = MEMBERS.find((x) => x.name !== editingOrgRow.name && normPhoneDigits(x.phone) === phone);
-        if (clashPhone) {
-          showToast('入职手机号「' + phone + '」已被成员 ' + clashPhone.name + ' 使用');
-          if (rolePhoneInput) rolePhoneInput.focus();
-          return;
-        }
-      }
       let m = null;
-      if (!editingOrgRow.derived && editingOrgRow.memberIndex >= 0) m = MEMBERS[editingOrgRow.memberIndex];
-      if (!m) m = MEMBERS.find((x) => x.name === editingOrgRow.name) || null;
+      if (!editingOrgRow.derived && editingOrgRow.memberIndex >= 0) m = MEMBERS[editingOrgRow.memberIndex] || null;
+      if (!m && editingOrgRow.uid) m = MEMBERS.find((x) => x.uid === editingOrgRow.uid) || null;
       if (!m) {
         /* 源自资产「使用人」的成员首次编辑时，才落入组织成员表 */
         m = {
@@ -5688,28 +5684,36 @@
           roles: roles,
           status: editingOrgRow.status || '在职',
           portalAccount: portalAccount,
-          phone: phone
+          password: password
         };
         MEMBERS.push(m);
         if (m.dept && !memberDeptOrder.includes(m.dept)) memberDeptOrder.push(m.dept);
       } else {
         m.roles = roles;
         m.portalAccount = portalAccount;
-        m.phone = phone;
+        m.password = password;
       }
       roleDialog.close();
       renderOrgAll();
-      showToast('已更新 ' + m.name + (portalAccount ? '（拼音：' + portalAccount + '）' : '') + (phone ? '（手机：' + phone + '）' : '') + '的角色：' + m.roles.join(' / '));
+      showToast('已更新 ' + m.name + (portalAccount ? '（拼音：' + portalAccount + '）' : '') + (password ? '（已配置密码）' : '') + '的角色：' + m.roles.join(' / '));
     });
 
     /* ================= 组织管理：批量修改 / 导入导出 ================= */
 
     /** 勾选的成员若源自资产使用人（尚未落入 MEMBERS），批量操作时先落成正式成员。 */
-    const materializeMember = (view, name) => {
-      let m = MEMBERS.find((x) => x.name === name) || null;
-      if (m) return m;
-      const row = (view && view.rows || []).find((r) => r.name === name);
+    const materializeMember = (view, key) => {
+      const row = (view && view.rows || []).find((r) => r.key === key);
       if (!row) return null;
+      if (!row.derived) {
+        if (row.memberIndex >= 0 && MEMBERS[row.memberIndex]) return MEMBERS[row.memberIndex];
+        if (row.uid) {
+          const byUid = MEMBERS.find((x) => x.uid === row.uid);
+          if (byUid) return byUid;
+        }
+      }
+      let m = MEMBERS.find((x) => x.uid === 'asset:' + row.name) || null;
+      if (m) return m;
+      if (!row.derived) return null;
       m = {
         name: row.name,
         uid: 'asset:' + row.name,
@@ -5718,7 +5722,7 @@
         roles: ['员工'],
         status: row.status || '在职',
         portalAccount: '',
-        phone: ''
+        password: ''
       };
       MEMBERS.push(m);
       return m;
@@ -5732,21 +5736,34 @@
       if (!ORG_DEPTS.includes(d)) ORG_DEPTS.push(d);
     };
 
-    const setMemberDept = (name, dept) => {
+    /* 成员部门覆盖键：同名成员用 uid:xxx 区分，避免影响同名另一人 */
+    const deptOverrideKey = (m) => {
+      const name = String(m && m.name || '').trim();
+      const dup = MEMBERS.some((x) => x !== m && String(x.name || '').trim() === name);
+      return (dup && m && m.uid) ? 'uid:' + m.uid : name;
+    };
+
+    const setMemberDept = (key, dept) => {
       const view = buildOrgIndex();
-      const m = materializeMember(view, name);
+      const row = (view.rows || []).find((r) => r.key === key);
+      if (!row) return;
+      const m = materializeMember(view, key);
       if (!m) return;
+      const memberName = m.name || row.name;
+      const overrideKey = deptOverrideKey(m);
       if (dept === '未分配') {
         m.dept = '';
-        delete ORG_DEPT_OVERRIDES[name];
+        delete ORG_DEPT_OVERRIDES[overrideKey];
+        if (overrideKey !== memberName) delete ORG_DEPT_OVERRIDES[memberName];
       } else {
         m.dept = dept;
-        ORG_DEPT_OVERRIDES[name] = dept;
+        ORG_DEPT_OVERRIDES[overrideKey] = dept;
+        if (overrideKey !== memberName) delete ORG_DEPT_OVERRIDES[memberName];
         ensureOrgDept(dept);
       }
-      const teamChanged = syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健');
+      const teamChanged = syncAssetTeamsForMember(memberName, dept === '未分配' ? '未分配' : dept, '周子健');
       renderOrgAll();
-      showToast('已将 ' + name + ' 移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的组织' : ''));
+      showToast('已将 ' + memberName + ' 移动到部门「' + dept + '」' + (teamChanged ? '，并同步更新 ' + teamChanged + ' 项资产的组织' : ''));
     };
 
     /* 自定义部门下拉（可输入筛选，也可直接输入新部门名称） */
@@ -5943,7 +5960,7 @@
     const addMemberDialog = document.getElementById('add-member-dialog');
     const addMemberName = document.getElementById('add-member-name');
     const addMemberPortal = document.getElementById('add-member-portal');
-    const addMemberPhone = document.getElementById('add-member-phone');
+    const addMemberPassword = document.getElementById('add-member-password');
     const addMemberDept = document.getElementById('add-member-dept');
     const addMemberDeptPicker = setupDeptPicker(document.getElementById('add-member-dept-picker'));
     const addMemberAdmin = document.getElementById('add-member-admin');
@@ -5952,7 +5969,7 @@
       addMemberDeptPicker.setOptions(view.depts.filter((d) => d !== '未分配'));
       if (addMemberName) addMemberName.value = '';
       if (addMemberPortal) addMemberPortal.value = '';
-      if (addMemberPhone) addMemberPhone.value = '';
+      if (addMemberPassword) addMemberPassword.value = '';
       if (addMemberDept) addMemberDept.value = activeDept !== 'all' ? activeDept : '';
       if (addMemberAdmin) addMemberAdmin.checked = false;
       addMemberDeptPicker.close();
@@ -5963,13 +5980,10 @@
     document.getElementById('add-member-save').addEventListener('click', () => {
       const name = addMemberName ? addMemberName.value.trim() : '';
       if (!name) { showToast('请输入姓名'); if (addMemberName) addMemberName.focus(); return; }
-      if (MEMBERS.some((m) => m.name === name)) { showToast('成员「' + name + '」已存在'); if (addMemberName) addMemberName.focus(); return; }
       const portalAccount = addMemberPortal ? addMemberPortal.value.trim() : '';
       if (portalAccount && !/^[A-Za-z0-9_.@\-]{1,128}$/.test(portalAccount)) { showToast('拼音 / Portal 账号只能包含字母、数字、下划线、点、@、中划线'); if (addMemberPortal) addMemberPortal.focus(); return; }
-      if (portalAccount && MEMBERS.some((x) => String(x.portalAccount || '').toLowerCase() === portalAccount.toLowerCase())) { showToast('拼音 / Portal 账号「' + portalAccount + '」已被使用'); if (addMemberPortal) addMemberPortal.focus(); return; }
-      const phone = addMemberPhone ? normPhoneDigits(addMemberPhone.value) : '';
-      if (addMemberPhone && addMemberPhone.value.trim() && !/^1\d{10}$/.test(phone)) { showToast('入职手机号格式不正确（应为 11 位手机号）'); addMemberPhone.focus(); return; }
-      if (phone && MEMBERS.some((x) => normPhoneDigits(x.phone) === phone)) { showToast('入职手机号「' + phone + '」已被使用'); if (addMemberPhone) addMemberPhone.focus(); return; }
+      const password = addMemberPassword ? addMemberPassword.value.trim() : '';
+      if (password.length > 128) { showToast('密码长度不能超过 128 个字符'); addMemberPassword.focus(); return; }
       const dept = addMemberDept ? addMemberDept.value.trim() : '';
       const roles = addMemberAdmin && addMemberAdmin.checked ? ['员工', '管理员'] : ['员工'];
       const member = {
@@ -5980,11 +5994,12 @@
         roles: roles,
         status: '在职',
         portalAccount: portalAccount,
-        phone: phone
+        password: password
       };
       MEMBERS.push(member);
       if (dept && dept !== '未分配') {
-        ORG_DEPT_OVERRIDES[name] = dept;
+        ORG_DEPT_OVERRIDES[deptOverrideKey(member)] = dept;
+        if (deptOverrideKey(member) !== name) delete ORG_DEPT_OVERRIDES[name];
         ensureOrgDept(dept);
       }
       const teamChanged = syncAssetTeamsForMember(name, dept && dept !== '未分配' ? dept : undefined, '周子健');
@@ -6015,14 +6030,22 @@
       const view = buildOrgIndex();
       let n = 0;
       let teamChanged = 0;
-      Array.from(memberSelection).forEach((name) => {
-        const m = materializeMember(view, name);
+      Array.from(memberSelection).forEach((key) => {
+        const m = materializeMember(view, key);
         if (!m) return;
+        const memberName = String(m.name || '').trim();
+        const overrideKey = deptOverrideKey(m);
         m.dept = dept === '未分配' ? '' : dept;
-        if (dept === '未分配') delete ORG_DEPT_OVERRIDES[name];
-        else { ORG_DEPT_OVERRIDES[name] = dept; ensureOrgDept(dept); }
+        if (dept === '未分配') {
+          delete ORG_DEPT_OVERRIDES[overrideKey];
+          if (overrideKey !== memberName) delete ORG_DEPT_OVERRIDES[memberName];
+        } else {
+          ORG_DEPT_OVERRIDES[overrideKey] = dept;
+          if (overrideKey !== memberName) delete ORG_DEPT_OVERRIDES[memberName];
+          ensureOrgDept(dept);
+        }
         n += 1;
-        teamChanged += syncAssetTeamsForMember(name, dept === '未分配' ? '未分配' : dept, '周子健', true);
+        teamChanged += syncAssetTeamsForMember(memberName, dept === '未分配' ? '未分配' : dept, '周子健', true);
       });
       batchDeptDialog.close();
       renderOrgAll();
@@ -6064,8 +6087,8 @@
       const roles = allRoleNames().filter((r) => selected.includes(r));
       const view = buildOrgIndex();
       let n = 0;
-      Array.from(memberSelection).forEach((name) => {
-        const m = materializeMember(view, name);
+      Array.from(memberSelection).forEach((key) => {
+        const m = materializeMember(view, key);
         if (m) { m.roles = roles.slice(); n += 1; }
       });
       batchRoleDialog.close();
@@ -6075,30 +6098,33 @@
 
     /* 批量删除 */
     document.getElementById('batch-delete-member').addEventListener('click', () => {
-      const names = Array.from(memberSelection);
-      if (!names.length) return;
+      const keys = Array.from(memberSelection);
+      if (!keys.length) return;
       const view = buildOrgIndex();
       const removable = [];
       const derivedOnly = [];
-      names.forEach((name) => {
-        const m = MEMBERS.find((x) => x.name === name);
-        if (m) removable.push(name);
-        else {
-          const row = (view.rows || []).find((r) => r.name === name);
-          if (row && row.derived) derivedOnly.push(name);
-        }
+      keys.forEach((key) => {
+        const row = (view.rows || []).find((r) => r.key === key);
+        if (!row) return;
+        let m = null;
+        if (!row.derived && row.memberIndex >= 0) m = MEMBERS[row.memberIndex] || null;
+        if (!m && !row.derived && row.uid) m = MEMBERS.find((x) => x.uid === row.uid) || null;
+        if (m) removable.push({ key: key, member: m });
+        else if (row.derived) derivedOnly.push(key);
       });
       if (!removable.length) {
         showToast('选中的成员均来自资产「使用人」，不在组织成员表中，无法删除');
         return;
       }
-      const msg = '确认删除选中的 ' + removable.length + ' 名成员？' + removable.slice(0, 5).join('、') + (removable.length > 5 ? ' 等' : '') + (derivedOnly.length ? '（另有 ' + derivedOnly.length + ' 名来自资产使用人，不在成员表中，将跳过）' : '');
+      const names = removable.map((x) => x.member.name);
+      const msg = '确认删除选中的 ' + removable.length + ' 名成员？' + names.slice(0, 5).join('、') + (removable.length > 5 ? ' 等' : '') + (derivedOnly.length ? '（另有 ' + derivedOnly.length + ' 名来自资产使用人，不在成员表中，将跳过）' : '');
       if (!window.confirm(msg)) return;
+      const removeSet = new Set(removable.map((x) => x.member));
       for (let i = MEMBERS.length - 1; i >= 0; i -= 1) {
-        if (removable.includes(MEMBERS[i].name)) MEMBERS.splice(i, 1);
+        if (removeSet.has(MEMBERS[i])) MEMBERS.splice(i, 1);
       }
-      removable.forEach((n) => memberSelection.delete(n));
-      derivedOnly.forEach((n) => memberSelection.delete(n));
+      removable.forEach((x) => memberSelection.delete(x.key));
+      derivedOnly.forEach((k) => memberSelection.delete(k));
       renderOrgAll();
       showToast('已删除 ' + removable.length + ' 名成员');
     });
@@ -6120,15 +6146,15 @@
     };
     document.getElementById('download-member-template').addEventListener('click', () => {
       const lines = [
-        '姓名,拼音,手机号,部门',
+        '姓名,拼音,密码,部门',
         '张三,zhangsan,13800000001,研发中心',
         '李四,lisi,13800000002,行政部'
       ];
       downloadTextFile('AMS_审批_成员导入模板.csv', '\uFEFF' + lines.join('\r\n') + '\r\n');
-      showToast('已下载成员导入模板（姓名、拼音、手机号、部门）');
+      showToast('已下载成员导入模板（姓名、拼音、密码、部门）');
     });
 
-    /* 导入成员：按 手机号 → 姓名 → 拼音 优先级匹配并覆盖已有成员，未命中则新增 */
+    /* 导入成员：按 姓名+拼音 → 密码区分 匹配并覆盖已有成员，未命中或同名同账号不同密码则新增 */
     const parseTableText = (text) => {
       const clean = String(text || '').replace(/^\uFEFF/, '');
       const firstLine = clean.split(/\r?\n/).find((l) => l.trim() !== '') || '';
@@ -6171,9 +6197,9 @@
       };
       const idxName = find(['姓名', 'name'], 0);
       const idxPinyin = find(['拼音', 'pinyin', 'portal账号', 'portalaccount', 'portal'], 1);
-      const idxPhone = find(['手机号', '入职手机号', '手机', 'phone', 'mobile'], 2);
+      const idxPassword = find(['密码', 'password', '手机号', '入职手机号', '手机', 'phone', 'mobile'], 2);
       const idxDept = find(['部门', 'dept', 'department', '归属团队', '团队'], 3);
-      const hasHeader = header.some((h) => ['姓名', '拼音', '手机号', '入职手机号', '部门', 'name', 'phone'].includes(h));
+      const hasHeader = header.some((h) => ['姓名', '拼音', '密码', 'password', '手机号', '入职手机号', '手机', '部门', 'name', 'phone'].includes(h));
       const dataRows = hasHeader ? table.slice(1) : table;
 
       const view = buildOrgIndex();
@@ -6185,57 +6211,82 @@
       dataRows.forEach((cells, rowIdx) => {
         const name = String(cells[idxName] || '').trim();
         const pinyin = String(cells[idxPinyin] || '').trim();
-        const phone = normPhoneDigits(cells[idxPhone]);
+        const password = String(cells[idxPassword] || '').trim();
         const dept = String(cells[idxDept] || '').trim();
-        if (!name && !pinyin && !phone) { skipped += 1; return; }
-        if (phone && !/^1\d{10}$/.test(phone)) {
+        if (!name && !pinyin && !password) { skipped += 1; return; }
+        if (password.length > 128) {
           skipped += 1;
-          notes.push('第 ' + (rowIdx + (hasHeader ? 2 : 1)) + ' 行手机号格式不正确：' + cells[idxPhone]);
+          notes.push('第 ' + (rowIdx + (hasHeader ? 2 : 1)) + ' 行密码长度超过 128 个字符');
           return;
         }
         let target = null;
-        let matchedBy = '';
-        if (phone) {
-          target = MEMBERS.find((m) => normPhoneDigits(m.phone) === phone) || null;
-          if (target) matchedBy = '手机号';
-        }
-        if (!target && name) {
-          target = MEMBERS.find((m) => m.name === name) || null;
-          if (target) matchedBy = '姓名';
-        }
-        if (!target && pinyin) {
-          const low = pinyin.toLowerCase();
-          target = MEMBERS.find((m) => String(m.portalAccount || '').toLowerCase() === low) || null;
-          if (target) matchedBy = '拼音';
+        if (name || pinyin) {
+          const nameLow = name.toLowerCase();
+          const pinyinLow = pinyin.toLowerCase();
+          const candidates = MEMBERS.filter((m) => {
+            if (name && String(m.name || '').trim().toLowerCase() !== nameLow) return false;
+            if (pinyin && String(m.portalAccount || '').trim().toLowerCase() !== pinyinLow) return false;
+            return true;
+          });
+          if (candidates.length === 1) {
+            target = candidates[0];
+          } else if (candidates.length > 1) {
+            if (password) {
+              const byPwd = candidates.filter((m) => String(m.password || '') === password);
+              if (byPwd.length === 1) target = byPwd[0];
+              else if (byPwd.length > 1) {
+                skipped += 1;
+                notes.push('第 ' + (rowIdx + (hasHeader ? 2 : 1)) + ' 行存在多个同名/同网络账号且密码相同的成员：' + (name || pinyin));
+                return;
+              }
+            } else {
+              skipped += 1;
+              notes.push('第 ' + (rowIdx + (hasHeader ? 2 : 1)) + ' 行存在多个同名/同网络账号成员，请填写密码以区分：' + (name || pinyin));
+              return;
+            }
+          }
         }
         if (target) {
           if (name) target.name = name;
           if (pinyin) target.portalAccount = pinyin;
-          if (phone) target.phone = phone;
-          if (dept) { target.dept = dept; ORG_DEPT_OVERRIDES[target.name] = dept; ensureOrgDept(dept); syncAssetTeamsForMember(target.name, dept, '周子健', true); }
+          if (password) target.password = password;
+          if (dept) {
+            target.dept = dept;
+            const overrideKey = deptOverrideKey(target);
+            ORG_DEPT_OVERRIDES[overrideKey] = dept;
+            if (overrideKey !== target.name) delete ORG_DEPT_OVERRIDES[target.name];
+            ensureOrgDept(dept);
+            syncAssetTeamsForMember(target.name, dept, '周子健', true);
+          }
           updated += 1;
           return;
         }
         if (!name && !pinyin) { skipped += 1; return; }
         const newName = name || pinyin;
-        if (MEMBERS.some((m) => m.name === newName)) { skipped += 1; notes.push('第 ' + (rowIdx + (hasHeader ? 2 : 1)) + ' 行姓名重复：' + newName); return; }
-        MEMBERS.push({
+        const newMember = {
           name: newName,
-          uid: 'import:' + (phone || pinyin || (Date.now() + '_' + rowIdx)),
+          uid: 'import:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '_' + rowIdx,
           dept: dept,
           title: '',
           roles: ['员工'],
           status: '在职',
           portalAccount: pinyin || '',
-          phone: phone || ''
-        });
-        if (dept) { ORG_DEPT_OVERRIDES[newName] = dept; ensureOrgDept(dept); syncAssetTeamsForMember(newName, dept, '周子健', true); }
+          password: password || ''
+        };
+        MEMBERS.push(newMember);
+        if (dept) {
+          const overrideKey = deptOverrideKey(newMember);
+          ORG_DEPT_OVERRIDES[overrideKey] = dept;
+          if (overrideKey !== newName) delete ORG_DEPT_OVERRIDES[newName];
+          ensureOrgDept(dept);
+          syncAssetTeamsForMember(newName, dept, '周子健', true);
+        }
         added += 1;
       });
       renderOrgAll();
       const summary = '导入完成：更新 ' + updated + ' 人，新增 ' + added + ' 人' + (skipped ? '，跳过 ' + skipped + ' 行' : '') + (notes.length ? '（' + notes[0] + '）' : '');
       showToast(summary);
-      if (updated + added === 0) showToast('未导入任何成员：请检查模板列（姓名、拼音、手机号、部门）');
+      if (updated + added === 0) showToast('未导入任何成员：请检查模板列（姓名、拼音、密码、部门）');
     };
 
     const importMemberBtn = document.getElementById('import-member-btn');
@@ -15224,7 +15275,7 @@
     const memberBindLabel = (m) => {
       const parts = [m.name];
       if (m.dept) parts.push(m.dept);
-      if (m.phone) parts.push(m.phone);
+      if (m.password) parts.push('密码：' + m.password);
       if (m.portalAccount) parts.push(m.portalAccount);
       else if (m.uid && m.uid.indexOf('asset:') !== 0 && m.uid.indexOf('portal:') !== 0) parts.push(m.uid);
       return parts.join(' · ');
