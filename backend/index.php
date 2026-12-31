@@ -491,6 +491,25 @@ try {
             ams_json_out(array('ok' => true, 'redirect' => $redirect, 'portalAccount' => (string) $row['portal_user']));
             break;
 
+        case 'auth.portal_login_precheck':
+            // 登录页提交密码前先检测当前设备是否已通过 Portal 在线：已在线时无法用密码校验身份（任意密码都能通过），需拒绝并提示
+            $clientIp = ams_client_ip();
+            try {
+                $store->portalAutoRefreshIfDue();
+            } catch (Exception $e) {
+                // 自动刷新失败时仍按现有在线表判断
+            }
+            $onlinePre = $store->portalOnlineUserByIp($clientIp, true);
+            $portalLoginUrl = ams_effective_portal_login_url($store, $amsCfg);
+            ams_json_out(array(
+                'ok' => true,
+                'online' => (bool) $onlinePre,
+                'portalAccount' => $onlinePre ? trim((string) $onlinePre['user']) : '',
+                'portalLoginUrl' => $portalLoginUrl,
+                'portalLogonUrl' => ams_portal_logon_url($portalLoginUrl),
+            ));
+            break;
+
         case 'auth.portal_direct_login':
             if ($method !== 'POST') {
                 throw new ApiError('请使用 POST 登录', 405);
@@ -502,6 +521,15 @@ try {
             }
             $next = ams_safe_next(isset($body['next']) ? (string) $body['next'] : '', '/prototype/index.html');
             $clientIp = ams_client_ip();
+            // 登录前已在在线表中的设备不能用密码二次校验（防火墙对已在线 IP 的任意密码提交都会保持在线），直接拒绝
+            $preOnline = $store->portalOnlineUserByIp($clientIp, false);
+            if ($preOnline) {
+                $preUser = trim((string) $preOnline['user']);
+                if (strcasecmp($preUser, $username) === 0) {
+                    throw new ApiError('当前设备已通过网络账号「' . $preUser . '」在线，无需输入密码登录；请重新打开 AMS 入口在登录人确认页进入，或先在防火墙断开网络认证后再使用密码登录', 409);
+                }
+                throw new ApiError('当前设备已通过网络账号「' . $preUser . '」在线，请使用该账号登录或先在防火墙断开原网络认证', 409);
+            }
             // 浏览器已向当前网段对应的 Portal 服务器提交认证，这里强制刷新在线表并核验本机 IP 是否在线
             $refresh = $store->refreshPortalOnlineTable(true);
             if (empty($refresh['ok'])) {
