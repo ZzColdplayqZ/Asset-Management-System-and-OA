@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>确认登录 · AMS·OA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
   <script>
     (function () {
       try {
@@ -26,17 +27,21 @@
       --muted: light-dark(#4f5d75, #c3c6d1);
       --soft: light-dark(#63708a, #98a2b8);
       --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
-      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --rule-solid: light-dark(#7b8499, rgba(245, 245, 245, 0.42));
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
       --on-accent: light-dark(#ffffff, #1c2029);
+      --ring: 2px solid var(--accent);
     }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -97,14 +102,14 @@
     .person-main { flex: 1 1 auto; min-width: 0; }
     .person-name { font-size: 16px; font-weight: 600; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
     .person-meta { margin-top: 3px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
-    .person-account { margin-top: 3px; font-family: var(--font-mono); font-size: 11px; color: var(--soft); }
+    .person-account { margin-top: 3px; font-family: var(--font-mono); font-size: 11px; color: var(--soft); overflow-wrap: anywhere; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 40px;
+      min-height: 44px;
       padding: 8px 16px;
       border: 1px solid var(--rule-solid);
       border-radius: 8px;
@@ -115,26 +120,36 @@
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
-      transition: border-color .15s ease, background-color .15s ease;
+      transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .12s ease;
     }
-    .btn:hover { border-color: var(--ink); background: var(--surface); }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btn-primary:hover { border-color: var(--ink); color: var(--on-accent); }
-    .btn[disabled] { opacity: .55; cursor: not-allowed; }
+    .btn:not(.btn-primary):hover { border-color: var(--ink); background: var(--surface); }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: var(--ring); outline-offset: 2px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 90%, #000); border-color: var(--accent); color: var(--on-accent); }
+    .btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; }
     .btn[hidden] { display: none; }
     .loading { color: var(--muted); font-size: 13px; padding: 8px 0 2px; }
     .loading[hidden] { display: none; }
+    .msg:focus { outline: var(--ring); outline-offset: 2px; }
     .foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); line-height: 1.6; }
     .foot .mono { font-family: var(--font-mono); }
+    @media (max-width: 420px) {
+      body { padding: 16px; }
+      .card { padding: 24px 18px 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
   <main class="card" aria-labelledby="confirm-title">
     <div class="brand">AMS<span>·</span>OA</div>
     <h1 id="confirm-title">确认登录</h1>
-    <p id="confirm-desc">正在确认当前网络的 Portal 登录信息…</p>
-    <p class="msg" id="confirm-msg" hidden></p>
-    <div class="loading" id="confirm-loading">正在刷新 Portal 在线表并检测登录人，请稍候…</div>
+    <p id="confirm-desc" role="status" aria-live="polite">正在确认当前网络的 Portal 登录信息…</p>
+    <p class="msg" id="confirm-msg" role="alert" aria-live="assertive" tabindex="-1" hidden></p>
+    <div class="loading" id="confirm-loading" role="status" aria-live="polite">正在刷新 Portal 在线表并检测登录人，请稍候…</div>
     <div class="person" id="confirm-person" hidden>
       <span class="avatar" id="confirm-avatar" aria-hidden="true">用</span>
       <div class="person-main">
@@ -180,6 +195,9 @@
       var showMsg = function (text) {
         msgEl.textContent = text || '';
         msgEl.hidden = !text;
+        if (text) {
+          try { msgEl.focus(); } catch (e) {}
+        }
       };
       var showRetry = function (text) {
         loadingEl.hidden = true;
@@ -248,26 +266,33 @@
         enterBtn.disabled = busy;
         rejectBtn.disabled = busy;
         retryBtn.disabled = busy;
+        actionsEl.setAttribute('aria-busy', busy ? 'true' : 'false');
+        retryActionsEl.setAttribute('aria-busy', busy ? 'true' : 'false');
       };
 
       enterBtn.addEventListener('click', function () {
         if (busy || candidateStatus !== 'confirm') return;
         setBusy(true);
+        enterBtn.textContent = '正在进入…';
         postJson('auth.ip_confirm', { token: token }).then(function (res) {
           location.replace(res.next || '/prototype/index.html');
         }).catch(function (err) {
           setBusy(false);
+          enterBtn.textContent = '进入工作台';
           showMsg('登录失败：' + (err && err.message ? err.message : '请重新进入'));
         });
       });
 
       rejectBtn.addEventListener('click', function () {
         if (busy) return;
+        var oldLabel = rejectBtn.textContent;
         setBusy(true);
+        rejectBtn.textContent = '正在切换…';
         postJson('auth.ip_reject', { token: token }).then(function (res) {
           location.replace(res.redirect || '../backend/index.php?action=auth.ip_entry&retry=1');
         }).catch(function (err) {
           setBusy(false);
+          rejectBtn.textContent = oldLabel;
           showMsg('操作失败：' + (err && err.message ? err.message : '请重新进入'));
         });
       });
@@ -275,6 +300,7 @@
       retryBtn.addEventListener('click', function () {
         if (busy) return;
         setBusy(true);
+        retryBtn.textContent = '正在检测…';
         location.replace('../backend/index.php?action=auth.ip_entry&retry=1');
       });
     })();

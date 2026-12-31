@@ -28,7 +28,7 @@
       --muted: light-dark(#4f5d75, #bfc0c0);
       --soft: light-dark(#5a6580, #949eb2);
       --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
-      --rule-solid: light-dark(#bfc0c0, rgba(191, 192, 192, 0.32));
+      --rule-solid: light-dark(#7b8499, rgba(245, 245, 245, 0.42));
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.14));
       --link: light-dark(#2e5aa8, #739fdf);
@@ -64,7 +64,7 @@
       border-radius: 4px;
     }
 
-    .visually-hidden:where(:not(:focus-within, :active)) {
+    .visually-hidden {
       position: absolute !important;
       clip-path: inset(50%) !important;
       overflow: hidden !important;
@@ -130,12 +130,15 @@
     .site-nav ul::-webkit-scrollbar { display: none; }
     .site-nav a {
       position: relative;
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
       padding: 18px 12px;
       font-size: 13px;
       color: var(--muted);
       text-decoration: none;
       white-space: nowrap;
+      scroll-margin: 0 48px;
     }
     .site-nav a:hover { color: var(--ink); }
     .site-nav a[aria-current="true"] { color: var(--ink); }
@@ -602,7 +605,12 @@
       border: 1px solid var(--rule);
       border-radius: 8px;
       padding: 22px 24px;
+      scroll-margin-top: 76px;
     }
+    .phase-detail:focus { outline: none; }
+    .phase-detail:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .roadmap-save-status { font-size: 12px; color: var(--soft); white-space: nowrap; }
+    .roadmap-save-status.is-err { color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
     .phase-detail[hidden] { display: none; }
     .phase-detail h3 { font-size: 21px; margin-bottom: 2px; }
     .phase-window {
@@ -834,7 +842,15 @@
       .header-inner { padding: 0 16px; gap: 10px; }
       .wrap { padding: 0 16px; }
       .brand { font-size: 21px; }
-      .site-nav a { padding: 18px 9px; font-size: 12px; }
+      .site-nav { flex: 1 1 auto; }
+      .site-nav ul {
+        padding: 0 14px;
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 18px), transparent 100%);
+      }
+      .site-nav a { padding: 14px 9px; font-size: 12px; }
+      .theme-toggle { width: 44px; height: 44px; }
+      .chip, .step-btn, .phase-btn { min-height: 44px; }
       .hero { padding: 44px 0 36px; }
       .hero h1 { font-size: clamp(2rem, 9vw, 2.6rem); }
       .block { padding: 36px 0; }
@@ -1320,6 +1336,7 @@
             <p class="progress-copy">已完成 <strong id="done-count">3</strong> / 8 阶段 · 总进度 <span class="progress-pct" id="done-pct">51%</span></p>
           </div>
           <progress id="roadmap-progress" max="100" value="51" aria-label="路线图完成进度">51%</progress>
+          <span class="roadmap-save-status" id="roadmap-save-status" role="status" aria-live="polite"></span>
           <button class="btn" type="button" id="reset-progress" disabled>重置进度</button>
         </div>
         <p class="phase-status-note"><strong>状态说明：</strong>P0 立项与设计、P1 基础平台与 Portal 认证、P2 资产台账与组织联动已交付；P3 工作流与 OA 审批（设计器与单据落库已完成，审批流自动流转待做）、P7 测试与上线（本地端到端验证与内网部署已完成，UAT 待做）进行中；P4 / P5 / P6 计划中。每项阶段详情底部均可用滑块调整完成进度：<strong>0% 计划中 → 进行中显示完成进度 → 100% 已完成</strong>。</p>
@@ -1618,8 +1635,9 @@
 
         <figure class="gantt-figure">
           <figcaption class="gantt-caption">各阶段周次分布（共 14 周，后段并行推进；颜色深浅表示勾选完成状态）</figcaption>
+          <p class="visually-hidden" id="gantt-desc">阶段周次：P0 第1周；P1 第2–3周；P2 第4–6周；P3 第7–9周；P4 第10–11周；P5 第11–12周；P6 第12–13周；P7 第13–14周。当前完成进度见路线图进度滑块。</p>
           <div class="gantt-scroll">
-            <div class="gantt" role="list" aria-label="开发阶段周次甘特图">
+            <div class="gantt" role="group" aria-label="开发阶段周次甘特图" aria-describedby="gantt-desc">
               <div class="gantt-header" aria-hidden="true">
                 <span class="gantt-label-cell">阶段</span>
                 <div class="gantt-weeks">
@@ -1764,8 +1782,13 @@
       .filter(Boolean);
     const setCurrentNav = (id) => {
       navLinks.forEach((link) => {
-        if (link.getAttribute('href') === '#' + id) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
+        if (link.getAttribute('href') === '#' + id) {
+          link.setAttribute('aria-current', 'true');
+          /* 窄屏横滑导航：把当前章节滚动到可见区域并提供渐隐提示 */
+          try { link.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+        } else {
+          link.removeAttribute('aria-current');
+        }
       });
     };
     if ('IntersectionObserver' in window && navSections.length) {
@@ -1991,6 +2014,9 @@
     const donePct = document.getElementById('done-pct');
     const resetProgress = document.getElementById('reset-progress');
     const ganttBars = Array.from(document.querySelectorAll('.gantt-bar[data-phase]'));
+    const ganttDescEl = document.getElementById('gantt-desc');
+    const saveStatusEl = document.getElementById('roadmap-save-status');
+    const GANTT_WEEKS = { p0: '第1周', p1: '第2–3周', p2: '第4–6周', p3: '第7–9周', p4: '第10–11周', p5: '第11–12周', p6: '第12–13周', p7: '第13–14周' };
     const PROGRESS_KEY = 'ams-oa-roadmap-progress-v1';
     const OLD_DONE_KEY = 'ams-oa-roadmap-done-v2';
     const PHASE_IDS = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
@@ -2008,19 +2034,32 @@
       if (weeksEl) button.dataset.baseWeeks = weeksEl.textContent.split(' · ')[0].trim();
       button.addEventListener('click', () => {
         const id = button.dataset.phase;
+        const wasExpanded = button.getAttribute('aria-expanded') === 'true';
+        const nextExpanded = !wasExpanded;
         phaseButtons.forEach((b) => {
-          const active = b === button;
+          const active = nextExpanded && b === button;
           b.setAttribute('aria-expanded', String(active));
           if (active) b.setAttribute('aria-current', 'true');
           else b.removeAttribute('aria-current');
         });
         phasePanels.forEach((panel) => {
-          panel.hidden = panel.dataset.phasePanel !== id;
+          panel.hidden = !nextExpanded || panel.dataset.phasePanel !== id;
         });
         ganttBars.forEach((bar) => {
-          if (bar.dataset.phase === id) bar.setAttribute('data-active', 'true');
+          if (nextExpanded && bar.dataset.phase === id) bar.setAttribute('data-active', 'true');
           else bar.removeAttribute('data-active');
         });
+        if (nextExpanded) {
+          const panel = phasePanels.find((p) => p.dataset.phasePanel === id);
+          if (panel && window.matchMedia && window.matchMedia('(max-width: 1040px)').matches) {
+            panel.setAttribute('tabindex', '-1');
+            try {
+              const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              panel.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+            } catch (e) {}
+            try { panel.focus({ preventScroll: true }); } catch (e) {}
+          }
+        }
       });
     });
 
@@ -2042,27 +2081,61 @@
     };
     /* 进度跨用户共享：以服务端 app_settings.roadmap_progress 为准，本地 localStorage 仅作离线缓存 */
     const ROADMAP_API = '../backend/index.php';
-    const saveProgress = (map) => {
-      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); } catch (e) {}
-      try {
-        fetch(ROADMAP_API + '?action=roadmap.save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ progress: map })
-        }).catch(() => {});
-      } catch (e) {}
+    const setRoadmapSaveStatus = (text, isErr) => {
+      if (!saveStatusEl) return;
+      saveStatusEl.textContent = text || '';
+      saveStatusEl.className = 'roadmap-save-status' + (isErr ? ' is-err' : '');
     };
+    let roadmapSaveTimer = null;
+    let roadmapSaveSeq = 0;
+    const saveProgress = (map, immediate) => {
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(map)); } catch (e) {}
+      setRoadmapSaveStatus('正在保存…');
+      if (roadmapSaveTimer) { clearTimeout(roadmapSaveTimer); roadmapSaveTimer = null; }
+      const seq = ++roadmapSaveSeq;
+      const run = () => {
+        roadmapSaveTimer = null;
+        try {
+          fetch(ROADMAP_API + '?action=roadmap.save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ progress: map })
+          }).then((res) => {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json().catch(() => ({}));
+          }).then((data) => {
+            if (seq !== roadmapSaveSeq) return;
+            if (data && data.ok === false) throw new Error(data.error || '保存失败');
+            setRoadmapSaveStatus('已保存');
+          }).catch((err) => {
+            if (seq !== roadmapSaveSeq) return;
+            setRoadmapSaveStatus('保存失败，点击重试' + (err && err.message ? '（' + err.message + '）' : ''), true);
+          });
+        } catch (e) {
+          if (seq === roadmapSaveSeq) setRoadmapSaveStatus('保存失败，点击重试', true);
+        }
+      };
+      if (immediate) run();
+      else roadmapSaveTimer = setTimeout(run, 350);
+    };
+    if (saveStatusEl) {
+      saveStatusEl.addEventListener('click', () => {
+        if (saveStatusEl.classList.contains('is-err')) saveProgress(progressMap, true);
+      });
+    }
     let progressMap = loadProgress();
     let roadmapFromServer = false;
 
     const syncRoadmapUI = () => {
       let done = 0;
       let sum = 0;
+      const descParts = [];
       PHASE_IDS.forEach((id) => {
         const value = clampPct(progressMap[id]);
         const status = statusOf(value);
         if (status === 'done') done += 1;
         sum += value;
+        descParts.push('P' + id.slice(1) + ' ' + value + '%（' + STATUS_LABEL[status] + '）');
 
         const slider = progressSliders.find((el) => el.dataset.progressPhase === id);
         if (slider && String(slider.value) !== String(value)) slider.value = String(value);
@@ -2108,24 +2181,27 @@
       if (doneCount) doneCount.textContent = String(done);
       if (donePct) donePct.textContent = totalPct + '%';
       if (resetProgress) resetProgress.disabled = !PHASE_IDS.some((id) => clampPct(progressMap[id]) !== DEFAULT_PROGRESS[id]);
+      if (ganttDescEl) {
+        ganttDescEl.textContent = '阶段周次：' + PHASE_IDS.map((id) => 'P' + id.slice(1) + ' ' + GANTT_WEEKS[id]).join('；') +
+          '。当前进度：' + descParts.join('、') + '。';
+      }
     };
 
-    const updatePhaseProgress = (id, rawValue) => {
+    const updatePhaseProgress = (id, rawValue, immediate) => {
       progressMap[id] = clampPct(rawValue);
-      saveProgress(progressMap);
       syncRoadmapUI();
+      saveProgress(progressMap, immediate);
     };
     progressSliders.forEach((slider) => {
-      slider.addEventListener('input', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value));
-      slider.addEventListener('change', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value));
+      slider.addEventListener('input', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value, false));
+      slider.addEventListener('change', () => updatePhaseProgress(slider.dataset.progressPhase, slider.value, true));
     });
 
     if (resetProgress) {
       resetProgress.addEventListener('click', () => {
         progressMap = Object.assign({}, DEFAULT_PROGRESS);
-        try { localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
-        saveProgress(progressMap);
         syncRoadmapUI();
+        saveProgress(progressMap, true);
       });
     }
 

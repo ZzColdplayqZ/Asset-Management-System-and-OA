@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>登录 · AMS·OA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
   <script>
     (function () {
       try {
@@ -26,19 +27,23 @@
       --muted: light-dark(#4f5d75, #c3c6d1);
       --soft: light-dark(#63708a, #98a2b8);
       --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
-      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --rule-solid: light-dark(#7b8499, rgba(245, 245, 245, 0.42));
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
       --on-accent: light-dark(#ffffff, #1c2029);
       --ok: light-dark(#2f7d4f, #7fc49a);
       --ok-tint: light-dark(rgba(47, 125, 79, 0.08), rgba(127, 196, 154, 0.14));
+      --ring: 2px solid var(--accent);
     }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -115,7 +120,8 @@
       transition: border-color .15s ease, box-shadow .15s ease;
     }
     .field input:hover { border-color: var(--muted); }
-    .field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .field input:focus { border-color: var(--accent); outline: var(--ring); outline-offset: 2px; box-shadow: 0 0 0 4px var(--accent-tint); }
+    .field input[aria-invalid="true"] { border-color: var(--accent); }
     .field input::placeholder { color: var(--soft); }
     .form-msg {
       margin: 0 0 12px;
@@ -139,6 +145,7 @@
       padding: 14px 6px 6px;
     }
     .portal-result[hidden] { display: none; }
+    .portal-result-status { display: flex; flex-direction: column; align-items: center; gap: 10px; }
     .portal-result-icon {
       width: 56px;
       height: 56px;
@@ -153,6 +160,7 @@
     .portal-result-icon svg { width: 28px; height: 28px; display: block; }
     .portal-result-title {
       display: block;
+      margin: 0;
       font-size: 26px;
       font-weight: 700;
       line-height: 1.25;
@@ -172,7 +180,7 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 40px;
+      min-height: 44px;
       padding: 8px 16px;
       border: 1px solid var(--rule-solid);
       border-radius: 8px;
@@ -185,17 +193,20 @@
       white-space: nowrap;
       transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .12s ease;
     }
-    .btn:hover { border-color: var(--ink); background: var(--surface); }
+    .btn:not(.btn-primary):hover { border-color: var(--ink); background: var(--surface); }
     .btn:active { transform: translateY(1px); }
-    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn:focus-visible { outline: var(--ring); outline-offset: 2px; }
     .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
     .btn-primary:hover { background: color-mix(in srgb, var(--accent) 90%, #000); border-color: var(--accent); color: var(--on-accent); }
     .btn-block { width: 100%; }
     .btn[hidden] { display: none; }
-    .auth-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .auth-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
     .link-btn {
-      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 8px 2px;
       border: 0;
       background: transparent;
       color: var(--accent);
@@ -204,9 +215,9 @@
       cursor: pointer;
     }
     .link-btn:hover { text-decoration: underline; }
-    .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-    .admin-login { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule-solid); }
-    .admin-login summary { font-size: 12.5px; font-weight: 500; color: var(--soft); cursor: pointer; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 5px; }
+    .link-btn:focus-visible { outline: var(--ring); outline-offset: 2px; border-radius: 4px; }
+    .admin-login { margin-top: 16px; padding-top: 8px; border-top: 1px dashed var(--rule-solid); }
+    .admin-login summary { min-height: 44px; font-size: 12.5px; font-weight: 500; color: var(--soft); cursor: pointer; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 5px; }
     .admin-login summary::-webkit-details-marker { display: none; }
     .admin-login summary::before { content: '▸'; font-size: 10px; transition: transform .15s ease; }
     .admin-login[open] summary::before { transform: rotate(90deg); }
@@ -214,21 +225,31 @@
     .admin-login .btn { width: 100%; margin-top: 6px; }
     .admin-login .err { margin: 8px 0 0; color: var(--accent); font-size: 12.5px; }
     .admin-login .err[hidden] { display: none; }
+    @media (max-width: 420px) {
+      body { padding: 16px; }
+      .card { padding: 24px 18px 20px; }
+      .portal-result-title { font-size: 23px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <main class="card" aria-labelledby="login-title">
+  <main class="card" id="login-card" aria-labelledby="login-title">
     <div class="brand">AMS<span>·</span>OA</div>
     <h1 id="login-title">登录</h1>
-    <p class="msg" id="login-msg" hidden></p>
+    <p class="msg" id="login-msg" role="status" aria-live="polite" hidden></p>
 
     <!-- 网络成功登录但未绑定 AMS 成员：隐藏网络账号登录卡片，突出成功提示 -->
-    <div class="portal-result" id="portal-result" hidden role="status" aria-live="polite">
-      <div class="portal-result-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+    <div class="portal-result" id="portal-result" hidden>
+      <div class="portal-result-status" role="status" aria-live="polite">
+        <div class="portal-result-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+        </div>
+        <h2 class="portal-result-title" id="portal-result-title">网络成功登录</h2>
+        <p class="portal-result-desc" id="portal-result-desc"></p>
       </div>
-      <strong class="portal-result-title" id="portal-result-title">网络成功登录</strong>
-      <p class="portal-result-desc" id="portal-result-desc"></p>
       <button class="btn btn-block portal-result-back" type="button" id="portal-result-back">返回登录</button>
     </div>
 
@@ -246,13 +267,12 @@
         <label for="portal-password">网络密码</label>
         <input id="portal-password" name="password" type="password" placeholder="默认为入职手机号码" autocomplete="current-password" maxlength="63">
       </div>
-      <p class="form-msg" id="portal-msg" hidden></p>
+      <p class="form-msg" id="portal-msg" role="alert" aria-live="assertive" hidden></p>
       <div class="actions">
         <button class="btn btn-primary btn-block" type="submit" id="portal-login-btn">登录</button>
       </div>
       <div class="auth-links">
         <button class="link-btn" type="button" id="to-change-pwd">修改网络密码</button>
-        <span class="portal-target" id="portal-target-inline" hidden></span>
       </div>
     </form>
 
@@ -278,7 +298,7 @@
         <label for="cp-confirm">确认新密码</label>
         <input id="cp-confirm" type="password" placeholder="请再次输入新密码" autocomplete="new-password" maxlength="63">
       </div>
-      <p class="form-msg" id="cp-msg" hidden></p>
+      <p class="form-msg" id="cp-msg" role="alert" aria-live="assertive" hidden></p>
       <div class="actions">
         <button class="btn btn-primary btn-block" type="submit" id="cp-submit">修改密码</button>
         <button class="btn btn-block" type="button" id="cp-back">返回登录</button>
@@ -298,7 +318,7 @@
             <input id="admin-password" name="password" type="password" placeholder="密码" autocomplete="current-password">
           </div>
           <button class="btn btn-primary" type="submit" id="admin-login-btn">登录</button>
-          <p class="err" id="admin-login-err" hidden></p>
+          <p class="err" id="admin-login-err" role="alert" aria-live="assertive" hidden></p>
         </form>
       </div>
     </details>
@@ -374,9 +394,9 @@
       var portalLogonUrl = '';
       var portalTargetEls = [
         document.getElementById('portal-target'),
-        document.getElementById('portal-target-inline'),
         document.getElementById('portal-target-pwd')
       ];
+      var loginCardEl = document.getElementById('login-card');
       var portalLoginForm = document.getElementById('portal-login-form');
       var portalPwdForm = document.getElementById('portal-pwd-form');
       var portalResultEl = document.getElementById('portal-result');
@@ -401,13 +421,32 @@
       var showPortalMsg = function (text, kind) {
         portalMsgEl.textContent = text || '';
         portalMsgEl.className = 'form-msg' + (kind === 'ok' ? ' is-ok' : (kind === 'info' ? ' is-info' : ''));
+        portalMsgEl.setAttribute('role', (kind === 'ok' || kind === 'info') ? 'status' : 'alert');
+        portalMsgEl.setAttribute('aria-live', (kind === 'ok' || kind === 'info') ? 'polite' : 'assertive');
         portalMsgEl.hidden = !text;
       };
       var showCpMsg = function (text, kind) {
         cpMsgEl.textContent = text || '';
         cpMsgEl.className = 'form-msg' + (kind === 'ok' ? ' is-ok' : (kind === 'info' ? ' is-info' : ''));
+        cpMsgEl.setAttribute('role', (kind === 'ok' || kind === 'info') ? 'status' : 'alert');
+        cpMsgEl.setAttribute('aria-live', (kind === 'ok' || kind === 'info') ? 'polite' : 'assertive');
         cpMsgEl.hidden = !text;
       };
+      var clearInvalidOnInput = function (input) {
+        if (!input) return;
+        input.addEventListener('input', function () {
+          if (input.getAttribute('aria-invalid') === 'true') {
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+          }
+        });
+      };
+      clearInvalidOnInput(portalUserInput);
+      clearInvalidOnInput(portalPassInput);
+      clearInvalidOnInput(cpUserInput);
+      clearInvalidOnInput(cpOldInput);
+      clearInvalidOnInput(cpNewInput);
+      clearInvalidOnInput(cpConfirmInput);
       var postAction = function (action, payload) {
         return fetch(API + '?action=' + encodeURIComponent(action), {
           method: 'POST',
@@ -478,7 +517,20 @@
         if (portalBusy) return;
         var u = portalUserInput.value.trim();
         var pw = portalPassInput.value;
-        if (!u || !pw) { showPortalMsg('请输入网络账号和密码'); return; }
+        if (!u) {
+          showPortalMsg('请输入网络账号');
+          portalUserInput.setAttribute('aria-invalid', 'true');
+          portalUserInput.setAttribute('aria-describedby', 'portal-msg');
+          portalUserInput.focus();
+          return;
+        }
+        if (!pw) {
+          showPortalMsg('请输入网络密码');
+          portalPassInput.setAttribute('aria-invalid', 'true');
+          portalPassInput.setAttribute('aria-describedby', 'portal-msg');
+          portalPassInput.focus();
+          return;
+        }
         if (!portalLogonUrl) {
           showPortalMsg('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
           return;
@@ -555,6 +607,7 @@
               if (adminLoginDetails) adminLoginDetails.hidden = true;
               if (portalResultDesc) portalResultDesc.textContent = unboundDesc;
               if (portalResultEl) portalResultEl.hidden = false;
+              if (loginCardEl) loginCardEl.setAttribute('aria-labelledby', 'portal-result-title');
               if (portalResultBack) portalResultBack.focus();
               return;
             }
@@ -573,6 +626,7 @@
           portalLoginForm.hidden = false;
           if (loginTitleEl) loginTitleEl.hidden = false;
           if (adminLoginDetails) adminLoginDetails.hidden = false;
+          if (loginCardEl) loginCardEl.setAttribute('aria-labelledby', 'login-title');
           showPortalMsg('');
           portalPassInput.value = '';
           portalUserInput.focus();
@@ -603,8 +657,11 @@
         var oldPwd = cpOldInput.value;
         var newPwd = cpNewInput.value;
         var confirmPwd = cpConfirmInput.value;
-        if (!u || !oldPwd || !newPwd || !confirmPwd) { showCpMsg('请填写完整的账号、原密码和新密码'); return; }
-        if (newPwd !== confirmPwd) { showCpMsg('两次输入的新密码不一致'); return; }
+        if (!u) { showCpMsg('请输入网络账号'); cpUserInput.setAttribute('aria-invalid', 'true'); cpUserInput.focus(); return; }
+        if (!oldPwd) { showCpMsg('请输入原密码'); cpOldInput.setAttribute('aria-invalid', 'true'); cpOldInput.focus(); return; }
+        if (!newPwd) { showCpMsg('请输入新密码'); cpNewInput.setAttribute('aria-invalid', 'true'); cpNewInput.focus(); return; }
+        if (!confirmPwd) { showCpMsg('请再次输入新密码'); cpConfirmInput.setAttribute('aria-invalid', 'true'); cpConfirmInput.focus(); return; }
+        if (newPwd !== confirmPwd) { showCpMsg('两次输入的新密码不一致'); cpConfirmInput.setAttribute('aria-invalid', 'true'); cpConfirmInput.focus(); return; }
         portalBusy = true;
         cpSubmitBtn.disabled = true;
         cpSubmitBtn.textContent = '正在修改…';

@@ -27,7 +27,7 @@
       --muted: light-dark(#4f5d75, #c3c6d1);
       --soft: light-dark(#63708a, #98a2b8);
       --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
-      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --rule-solid: light-dark(#7b8499, rgba(245, 245, 245, 0.42));
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
       --on-accent: light-dark(#ffffff, #1c2029);
@@ -59,7 +59,7 @@
       border-radius: 6px;
     }
 
-    .visually-hidden:where(:not(:focus-within, :active)) {
+    .visually-hidden {
       position: absolute !important;
       clip-path: inset(50%) !important;
       overflow: hidden !important;
@@ -259,9 +259,10 @@
 
     /* ---------- Layout ---------- */
     .wrap {
-      max-width: none;
-      margin: 0;
-      padding: 22px 32px 40px;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 28px 14px;
+      width: 100%;
     }
 
     .eyebrow {
@@ -640,6 +641,9 @@
       padding: 0;
       background: var(--paper);
       color: var(--ink);
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
     }
     .req-dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
     .req-body { padding: 22px 24px 20px; }
@@ -651,7 +655,7 @@
     .req-asset .mono { font-size: 11.5px; color: var(--soft); }
     .req-tpls { display: grid; gap: 6px; }
     .req-tpl {
-      display: flex; align-items: center; gap: 9px; padding: 8px 11px;
+      display: flex; align-items: center; gap: 9px; padding: 10px 11px; min-height: 44px;
       border: 1px solid var(--rule); border-radius: 8px; background: var(--surface);
       font-size: 13px; cursor: pointer;
     }
@@ -807,43 +811,60 @@
     .toast {
       position: fixed;
       left: 50%;
+      right: auto;
+      top: auto;
       bottom: 26px;
+      margin: 0;
       transform: translateX(-50%);
       z-index: 80;
       max-width: min(520px, calc(100vw - 32px));
       padding: 11px 16px;
       background: var(--ink);
       color: var(--paper);
+      border: 0;
       border-radius: 8px;
       font-size: 13px;
       line-height: 1.5;
+      box-shadow: 0 10px 28px rgba(15, 18, 28, 0.24);
+      overflow: visible;
     }
+    .toast:popover-open { display: block; }
     .toast[hidden] { display: none; }
-
-    /* ---------- Footer ---------- */
-    .page-foot {
-      margin-top: 26px;
-      padding-top: 16px;
-      border-top: 1px solid var(--rule);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 20px;
-      font-size: 12px;
-      color: var(--soft);
-    }
 
     /* ---------- Responsive ---------- */
     @media (max-width: 760px) {
-      .wrap { padding: 24px 16px 32px; }
+      .wrap { padding: 16px 16px 12px; }
       .header-inner { padding: 0 16px; gap: 8px; }
       .crumb, .crumb-current, .feishu-badge, .back-link { display: none; }
-      .mode-switch a { padding: 3px 8px; font-size: 11.5px; }
+      .mode-switch a { padding: 4px 8px; font-size: 11.5px; min-height: 44px; }
       .user-chip { padding-left: 8px; }
       .user-text { display: none; }
+      .icon-btn { width: 44px; height: 44px; }
+      .logout-btn { height: auto; min-height: 44px; padding: 0 10px; }
       .sheet-top, .fields-bar, .filter-bar, .sheet-foot { padding-left: 16px; padding-right: 16px; }
       .sheet-hint { display: none; }
       .cell-wrap { min-width: 170px; max-width: 200px; }
+      .sheet th.is-sticky-right, .sheet td.is-sticky-right { position: static; border-left: 0; box-shadow: none; }
+      .th-filter { width: 36px; height: 36px; }
+      .filter-close { width: 40px; height: 40px; }
+      .filter-chip-x { width: 32px; height: 32px; }
+      .filter-all, .filter-value { min-height: 44px; }
+      .btn-sm { min-height: 36px; }
+      .sheet td.is-actions .btn-sm { padding: 6px 12px; }
+      .ctx-item { min-height: 44px; }
+      .filter-panel { max-width: calc(100vw - 16px); }
+    }
+    @media (max-width: 480px) {
+      .header-inner { flex-wrap: wrap; padding: 8px 12px 6px; min-height: 0; row-gap: 4px; }
+      .header-spacer { display: none; }
+      .header-actions { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+      .brand { font-size: 21px; }
+      .avatar { width: 30px; height: 30px; font-size: 12px; }
+      .user-chip { padding-left: 6px; gap: 4px; }
+      .sheet-card { height: auto; min-height: 0; }
+      .sheet-scroll { max-height: 62dvh; }
+      .req-body { padding: 20px 16px 18px; }
+      .req-head h2 { font-size: 1.55rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .btn, .icon-btn, .back-link, .th-filter, .th-sort, .filter-chip-x, .mode-switch a { transition: none; }
@@ -897,7 +918,7 @@
         </search>
         <div class="sheet-meta">
           <span class="sheet-count" id="results-count" aria-live="polite">共 10 条结果</span>
-          <span class="sheet-hint">点击表头排序 · 点击漏斗筛选列值 · 拖动选择区域 · Ctrl+C 复制</span>
+          <span class="sheet-hint" id="sheet-hint">点击表头排序 · 点击漏斗筛选列值 · 点击单元格选择区域 · Ctrl+C 复制</span>
         </div>
       </div>
 
@@ -917,7 +938,7 @@
       </div>
 
       <div class="sheet-foot">
-        <span class="name-box" id="emp-name-box" aria-live="polite">A1</span>
+        <span class="name-box" id="emp-name-box">A1</span>
         <span class="grid-status" id="emp-sel-status">点击 / 拖动选择单元格区域 · Ctrl+C 复制选中内容 · Ctrl+A 全选</span>
         <span id="sheet-foot-info">共 10 条 · 显示 10 列</span>
       </div>
@@ -949,7 +970,7 @@
   <div class="ctx-menu" id="asset-ctx-menu" role="menu" aria-label="资产操作" hidden></div>
 
   <!-- 申请使用对话框 -->
-  <dialog class="req-dialog" id="req-dialog" aria-labelledby="req-dialog-title" closedby="any">
+  <dialog class="req-dialog" id="req-dialog" aria-labelledby="req-dialog-title" closedby="none">
     <form class="req-body" id="req-form">
       <div class="req-head">
         <div>
@@ -969,7 +990,7 @@
     </form>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <script src="api.js?v=1.39"></script>
   <script>
@@ -1114,15 +1135,41 @@
     /* ---------- Helpers ---------- */
     const toast = document.getElementById('toast');
     let toastTimer = null;
-    const showToast = (message) => {
+    const hideToast = () => {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      try {
+        if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) toast.hidePopover();
+      } catch (e) {}
+      toast.hidden = true;
+      if (toast.parentElement !== document.body) document.body.appendChild(toast);
+    };
+    const showToast = (message, options) => {
+      const opts = (options && typeof options === 'object') ? options : {};
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       toast.textContent = message;
       toast.hidden = false;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+      toast.setAttribute('role', opts.error ? 'alert' : 'status');
+      toast.setAttribute('aria-live', opts.error ? 'assertive' : 'polite');
+      let shown = false;
+      try {
+        if (typeof toast.showPopover === 'function') {
+          if (!toast.matches(':popover-open')) toast.showPopover();
+          shown = toast.matches(':popover-open');
+        }
+      } catch (e) { shown = false; }
+      if (!shown) {
+        const openDlg = document.querySelector('dialog[open]');
+        if (openDlg) openDlg.appendChild(toast);
+        else if (toast.parentElement !== document.body) document.body.appendChild(toast);
+      }
+      toastTimer = setTimeout(hideToast, opts.error ? 5000 : 2800);
     };
     window.addEventListener('ams-api-error', (event) => {
-      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'), { error: true });
     });
+    const IS_MAC = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+    const COPY_SHORTCUT = IS_MAC ? '⌘C' : 'Ctrl+C';
+    const SELECT_ALL_SHORTCUT = IS_MAC ? '⌘A' : 'Ctrl+A';
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
@@ -1738,7 +1785,7 @@
     document.addEventListener('pointerdown', (event) => {
       if (!filterCtx) return;
       if (filterPanel.contains(event.target) || filterCtx.button.contains(event.target)) return;
-      closeFilterPanel(false);
+      closeFilterPanel(true);
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && filterCtx) {
@@ -1764,7 +1811,17 @@
     /* ---------- Right-click context menu on asset rows ---------- */
     const assetCtxMenu = document.getElementById('asset-ctx-menu');
     let assetCtxId = null;
-    const hideAssetCtxMenu = () => { assetCtxMenu.hidden = true; assetCtxId = null; };
+    let assetCtxTrigger = null;
+    const hideAssetCtxMenu = (restoreFocus) => {
+      const wasOpen = !assetCtxMenu.hidden;
+      assetCtxMenu.hidden = true;
+      assetCtxId = null;
+      if (wasOpen && restoreFocus) {
+        const target = assetCtxTrigger && document.contains(assetCtxTrigger) ? assetCtxTrigger : sheetScroll;
+        if (target && target.focus) target.focus({ preventScroll: true });
+      }
+      assetCtxTrigger = null;
+    };
 
     const copyAssetText = (text, label) => {
       const done = () => showToast('已复制' + label + '：' + text);
@@ -1802,6 +1859,8 @@
       const rect = assetCtxMenu.getBoundingClientRect();
       assetCtxMenu.style.left = Math.max(8, Math.min(x, window.innerWidth - rect.width - 10)) + 'px';
       assetCtxMenu.style.top = Math.max(8, Math.min(y, window.innerHeight - rect.height - 10)) + 'px';
+      const firstItem = assetCtxMenu.querySelector('[data-ctx-act]');
+      if (firstItem) firstItem.focus({ preventScroll: true });
       assetCtxMenu.querySelectorAll('[data-ctx-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.dataset.ctxAct;
@@ -1830,17 +1889,37 @@
       const tr = event.target.closest ? event.target.closest('tr[data-asset]') : null;
       if (!tr) return;
       event.preventDefault();
+      assetCtxTrigger = sheetScroll;
       showAssetCtxMenu(event.clientX, event.clientY, tr.dataset.asset);
     });
     document.addEventListener('pointerdown', (event) => {
       if (assetCtxMenu.hidden) return;
-      if (!assetCtxMenu.contains(event.target)) hideAssetCtxMenu();
+      if (!assetCtxMenu.contains(event.target)) hideAssetCtxMenu(false);
     });
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !assetCtxMenu.hidden) hideAssetCtxMenu();
+      if (assetCtxMenu.hidden) return;
+      const items = Array.from(assetCtxMenu.querySelectorAll('[data-ctx-act]'));
+      const idx = items.indexOf(document.activeElement);
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!items.length) return;
+        event.preventDefault();
+        const delta = event.key === 'ArrowDown' ? 1 : -1;
+        items[(idx + delta + items.length) % items.length].focus({ preventScroll: true });
+        return;
+      }
+      if (event.key === 'Home' || event.key === 'End') {
+        if (!items.length) return;
+        event.preventDefault();
+        items[event.key === 'Home' ? 0 : items.length - 1].focus({ preventScroll: true });
+        return;
+      }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        hideAssetCtxMenu(true);
+      }
     });
-    window.addEventListener('resize', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(); });
-    window.addEventListener('blur', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(); });
+    window.addEventListener('resize', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(false); });
+    window.addEventListener('blur', () => { if (!assetCtxMenu.hidden) hideAssetCtxMenu(false); });
 
     /* ---------- Excel-like read-only grid: range selection, keyboard nav, copy TSV, export ---------- */
     const colLetter = (idx) => {
@@ -1900,7 +1979,7 @@
       const status = document.getElementById('emp-sel-status');
       if (!rect) {
         if (nameBox) nameBox.textContent = '—';
-        if (status) status.textContent = '点击 / 拖动选择单元格区域 · Ctrl+C 复制选中内容 · Ctrl+A 全选';
+        if (status) status.textContent = '点击 / 拖动选择单元格区域 · ' + COPY_SHORTCUT + ' 复制选中内容 · ' + SELECT_ALL_SHORTCUT + ' 全选';
         return;
       }
       for (let r = rect.r1; r <= rect.r2; r += 1) {
@@ -2003,6 +2082,7 @@
       if (!tr) return;
       empCellSel.dragging = true;
       setEmpSel(tr.dataset.asset, td.dataset.sheetCell, e.shiftKey);
+      try { sheetScroll.focus({ preventScroll: true }); } catch (err) {}
       if (window.getSelection) window.getSelection().removeAllRanges();
     });
     sheetBody.addEventListener('mouseover', (e) => {
@@ -2018,10 +2098,13 @@
     document.addEventListener('mouseup', () => { empCellSel.dragging = false; });
 
     document.addEventListener('keydown', (e) => {
-      const activePanel = document.querySelector('.panel');
       if (document.querySelector('dialog[open]')) return;
       const el = e.target;
       if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+      /* 仅当焦点在表格滚动区域（或其单元格）内时接管键盘，避免劫持顶栏/排序/筛选按钮的 Tab 与方向键 */
+      const inGrid = el === sheetScroll || (el && el.closest && !!el.closest('#sheet-body'));
+      if (!inGrid) return;
+      if (el && el.closest && el.closest('button, a, input, select, textarea') && el !== sheetScroll) return;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && (e.key === 'a' || e.key === 'A')) {
         if (!empCellSel.current) return;
@@ -2037,13 +2120,16 @@
         e.preventDefault(); copyEmpSelection(); return;
       }
       if (!empCellSel.current) {
-        if (e.key.startsWith('Arrow')) { e.preventDefault(); moveEmpFocus(e.key, false); }
+        if (e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === 'F2') {
+          e.preventDefault();
+          moveEmpFocus(e.key.startsWith('Arrow') ? e.key : 'ArrowRight', false);
+        }
         return;
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault(); moveEmpFocus(e.key, e.shiftKey); return;
       }
-      if (e.key === 'Tab') { e.preventDefault(); moveEmpFocus(e.shiftKey ? 'ArrowLeft' : 'ArrowRight', false); return; }
+      if (e.key === 'Tab') return; /* 保留浏览器默认 Tab 顺序，可离开表格 */
       if (e.key === 'Escape') { empCellSel.current = null; applyEmpCellSelection(); return; }
     });
 
@@ -2054,7 +2140,16 @@
     const reqForm = document.getElementById('req-form');
     const reqAssetEl = document.getElementById('req-asset');
     const reqTplsEl = document.getElementById('req-tpls');
+    const reqSubmitBtn = reqForm ? reqForm.querySelector('button[type="submit"]') : null;
     let reqAssetId = null;
+    let reqSubmitting = false;
+    const resetReqButton = () => {
+      reqSubmitting = false;
+      if (reqSubmitBtn) {
+        reqSubmitBtn.disabled = false;
+        reqSubmitBtn.textContent = '提交申请';
+      }
+    };
 
     const readRequestableTpls = () => {
       const hiddenNames = (__AMS_S && Array.isArray(__AMS_S.hiddenTemplateNames)) ? __AMS_S.hiddenTemplateNames.map(String) : [];
@@ -2096,19 +2191,34 @@
             '<label class="req-tpl"><input type="radio" name="req-tpl" value="' + escapeHtml(name) + '"' + (i === checkedIdx ? ' checked' : '') + '><span>' + escapeHtml(name) + '</span></label>'
           ).join('')
         : '<p class="req-empty">管理员尚未配置可申请的审批模板。</p>';
+      resetReqButton();
       reqDialog.showModal();
+      const firstRadio = reqForm.querySelector('input[name="req-tpl"]:checked');
+      if (firstRadio) firstRadio.focus({ preventScroll: true });
     }
     reqDialog.querySelectorAll('[data-close-req]').forEach((btn) => {
-      btn.addEventListener('click', () => reqDialog.close());
+      btn.addEventListener('click', () => { if (!reqSubmitting) reqDialog.close(); });
+    });
+    reqDialog.addEventListener('cancel', (event) => {
+      if (reqSubmitting) event.preventDefault();
     });
     reqForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (reqSubmitting) return;
       const picked = reqForm.querySelector('input[name="req-tpl"]:checked');
-      if (!picked) { showToast('管理员尚未配置可申请的审批模板'); return; }
+      if (!picked) { showToast('管理员尚未配置可申请的审批模板', { error: true }); return; }
       const asset = ASSETS.find((a) => a.id === reqAssetId);
       const tplName = picked.value;
       const assetLabel = asset ? asset.id : reqAssetId;
-      reqDialog.close();
+      const resetDialog = () => {
+        resetReqButton();
+        reqDialog.close();
+      };
+      reqSubmitting = true;
+      if (reqSubmitBtn) {
+        reqSubmitBtn.disabled = true;
+        reqSubmitBtn.textContent = '正在提交…';
+      }
       if (window.AMS && window.AMS.enabled) {
         const typeLabel = tplName.replace(/申请$/, '');
         const subject = '申请使用资产 ' + (asset ? asset.name : '') + '（' + assetLabel + '）';
@@ -2123,11 +2233,14 @@
           applicantUid: SESSION_USER ? SESSION_USER.uid : 'ou_7f3c2b9e8a41',
           applicantDept: SESSION_USER ? SESSION_USER.dept : '研发中心'
         }).then((ticket) => {
+          resetDialog();
           showToast('已发起「' + tplName + '」：' + assetLabel + ' · 单号 ' + (ticket && ticket.id ? ticket.id : ''));
         }).catch((err) => {
-          showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'));
+          resetReqButton();
+          showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'), { error: true });
         });
       } else {
+        resetDialog();
         showToast('已发起「' + tplName + '」：' + assetLabel + '（原型演示）');
       }
     });
@@ -2155,6 +2268,10 @@
     applyUrlPresetFilters();
 
     /* ---------- Init ---------- */
+    const sheetHintEl = document.getElementById('sheet-hint');
+    const empSelStatusEl = document.getElementById('emp-sel-status');
+    if (sheetHintEl) sheetHintEl.textContent = '点击表头排序 · 点击漏斗筛选列值 · 点击单元格选择区域 · ' + COPY_SHORTCUT + ' 复制';
+    if (empSelStatusEl) empSelStatusEl.textContent = '点击 / 拖动选择单元格区域 · ' + COPY_SHORTCUT + ' 复制选中内容 · ' + SELECT_ALL_SHORTCUT + ' 全选';
     renderAll();
 
     /* ---------- 卡片高度适应一屏，表格在卡片内滚动 ---------- */
@@ -2163,14 +2280,8 @@
       if (!card) return;
       const wrapEl = document.querySelector('main.wrap');
       const wrapPadBottom = wrapEl ? (parseFloat(getComputedStyle(wrapEl).paddingBottom) || 0) : 0;
-      const footer = document.querySelector('.page-foot');
-      let footerSpace = 0;
-      if (footer) {
-        const fs = getComputedStyle(footer);
-        footerSpace = footer.offsetHeight + (parseFloat(fs.marginTop) || 0);
-      }
       const cardTop = card.getBoundingClientRect().top + window.scrollY;
-      const avail = window.innerHeight - cardTop - footerSpace - wrapPadBottom - 6;
+      const avail = window.innerHeight - cardTop - wrapPadBottom - 6;
       card.style.setProperty('--sheet-card-h', Math.max(320, Math.floor(avail)) + 'px');
     }
     let sheetFitRaf = 0;

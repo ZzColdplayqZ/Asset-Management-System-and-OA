@@ -27,7 +27,7 @@
       --muted: light-dark(#4f5d75, #c3c6d1);
       --soft: light-dark(#63708a, #98a2b8);
       --rule: light-dark(rgba(45, 49, 66, 0.12), rgba(245, 245, 245, 0.14));
-      --rule-solid: light-dark(rgba(45, 49, 66, 0.26), rgba(245, 245, 245, 0.30));
+      --rule-solid: light-dark(#7b8499, rgba(245, 245, 245, 0.42));
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
       --on-accent: light-dark(#ffffff, #1c2029);
@@ -64,7 +64,7 @@
       border-radius: 6px;
     }
 
-    .visually-hidden:where(:not(:focus-within, :active)) {
+    .visually-hidden {
       position: absolute !important;
       clip-path: inset(50%) !important;
       overflow: hidden !important;
@@ -563,7 +563,15 @@
     .batch-count { font-size: 12px; font-weight: 600; color: var(--ink); margin-right: 4px; white-space: nowrap; }
     .table-members .col-check { width: 36px; text-align: center; }
     .member-check { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
-    .member-cell-phone { font-family: var(--font-mono); font-size: 11px; color: var(--soft); }
+    .member-cell-phone { font-family: var(--font-mono); font-size: 11px; color: var(--soft); display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+    .pw-reveal-btn { border: 0; background: transparent; padding: 2px 6px; border-radius: 5px; color: var(--link); font-size: 11px; line-height: 1.4; cursor: pointer; }
+    .pw-reveal-btn:hover { background: var(--surface-2); text-decoration: underline; }
+    .pw-reveal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .pw-field { position: relative; display: flex; align-items: center; }
+    .pw-field .input { width: 100%; padding-right: 56px; }
+    .pw-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); min-width: 44px; height: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--link); font-size: 12px; cursor: pointer; }
+    .pw-toggle:hover { background: var(--surface-2); text-decoration: underline; }
+    .pw-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     /* ---------- Tables ---------- */
     .table-scroll {
@@ -799,6 +807,7 @@
     .approver-row.is-selected { border-color: var(--accent); background: var(--accent-tint); }
     .approver-row.is-left { opacity: .45; cursor: not-allowed; }
     .approver-row input { width: 16px; height: 16px; accent-color: var(--accent); flex: none; cursor: pointer; }
+    .approver-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .approver-avatar { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
     .approver-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
     .approver-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; }
@@ -2144,6 +2153,7 @@
     .fw-adv[open] summary::before { transform: rotate(90deg); }
     .fw-adv .fw-grid { margin-top: 10px; grid-template-columns: minmax(0, 1fr); }
     .portal-ssh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .portal-cfg-dirty.is-dirty { color: var(--accent); font-weight: 600; }
     .cfg-ops-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     .cfg-op-block { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .cfg-op-block.is-danger { border-color: color-mix(in srgb, var(--accent) 30%, var(--rule)); background: color-mix(in srgb, var(--accent-tint) 35%, var(--surface-2)); }
@@ -2171,6 +2181,9 @@
       .portal-rule-preview { grid-column: 1 / -1; }
       .fw-grid { grid-template-columns: 1fr; }
       .fw-grid .span-2 { grid-column: auto; }
+      .cfg-op-actions .btn, .portal-ssh-foot .btn, .portal-rule-actions .btn { flex: 1 1 140px; min-height: 44px; }
+      .portal-rule-del { min-height: 44px; }
+      .approver-row input, .cfg-clear-ack input { width: 20px; height: 20px; }
     }
     .table-approval-logs { width: 100%; min-width: 1180px; table-layout: fixed; }
     .table-approval-logs thead th:nth-child(1) { width: 118px; }
@@ -2204,6 +2217,7 @@
     .df-empty-hint { padding: 26px 12px; text-align: center; color: var(--soft); font-size: 13px; border: 1px dashed var(--rule-solid); border-radius: 10px; background: var(--surface); }
     .sheet td[data-df-cell] { cursor: cell; }
     .sheet td[data-df-cell]:hover { box-shadow: inset 0 0 0 1px var(--rule-solid); }
+    .sheet td[data-df-cell]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .sheet td[data-df-cell].is-editing { overflow: visible; white-space: normal; }
     .df-th-actions { display: inline-flex; align-items: center; gap: 1px; margin-left: 1px; }
     .df-th-btn { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--soft); font-size: 11px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -2258,19 +2272,7 @@
     .log-timeline-action { margin-top: 3px; font-size: 12.5px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
     .log-detail-empty { padding: 14px; text-align: center; font-size: 12.5px; color: var(--soft); border: 1px dashed var(--rule-solid); border-radius: 8px; }
     @media (max-width: 1280px) {
-      .table-approval-logs { min-width: 0; }
-      .table-approval-logs th:nth-child(2), .table-approval-logs td:nth-child(2),
-      .table-approval-logs th:nth-child(5), .table-approval-logs td:nth-child(5),
-      .table-approval-logs th:nth-child(6), .table-approval-logs td:nth-child(6),
-      .table-approval-logs th:nth-child(8), .table-approval-logs td:nth-child(8),
-      .table-approval-logs th:nth-child(9), .table-approval-logs td:nth-child(9) { display: none; }
-      .table-approval-logs thead th:nth-child(1) { width: 122px; }
-      .table-approval-logs thead th:nth-child(3) { width: auto; }
-      .table-approval-logs thead th:nth-child(4) { width: 78px; }
-      .table-approval-logs thead th:nth-child(7) { width: 92px; }
-      .table-approval-logs thead th:nth-child(10) { width: 92px; }
-      .sheet.table-approval-logs th.is-sticky, .sheet.table-approval-logs td.is-sticky,
-      .sheet.table-approval-logs th.is-sticky-right, .sheet.table-approval-logs td.is-sticky-right { position: static; box-shadow: none; }
+      .table-approval-logs { min-width: 1080px; }
     }
     @media (max-width: 640px) {
       .log-detail-head { padding: 14px 16px 12px; }
@@ -2950,6 +2952,7 @@
       background: var(--paper);
       color: var(--ink);
       max-height: calc(100vh - 48px);
+      max-height: calc(100dvh - 48px);
       overflow: auto;
     }
     .dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
@@ -3095,30 +3098,27 @@
     .toast {
       position: fixed;
       left: 50%;
+      right: auto;
+      top: auto;
       bottom: 26px;
+      margin: 0;
       transform: translateX(-50%);
       z-index: 60;
       max-width: min(560px, calc(100vw - 32px));
       padding: 11px 16px;
       background: var(--ink);
       color: var(--paper);
+      border: 0;
       border-radius: 8px;
       font-size: 13px;
       line-height: 1.5;
+      box-shadow: 0 10px 28px rgba(15, 18, 28, 0.24);
+      overflow: visible;
     }
+    .toast:popover-open { display: block; }
     .toast[hidden] { display: none; }
+    .toast.is-error { background: light-dark(#9f1d1d, #b42318); color: #fff; }
 
-    .page-foot {
-      margin-top: 26px;
-      padding-top: 16px;
-      border-top: 1px solid var(--rule);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 20px;
-      font-size: 12px;
-      color: var(--soft);
-    }
 
     /* ---------- Approval designer（审批配置 · 飞书风格设计器） ---------- */
     #panel-oa {
@@ -3321,8 +3321,6 @@
     .fr-ctrl-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fr-palette-note { margin-top: 12px; padding: 10px; border: 1px dashed var(--rule-solid); border-radius: 8px; font-size: 11.5px; color: var(--soft); line-height: 1.65; }
     .fr-canvas-wrap { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-    .fr-canvas-tools { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 18px 0; }
-    .fr-canvas-count { font-size: 12px; color: var(--soft); }
     .fr-canvas-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 20px 38px; display: flex; justify-content: center; align-items: flex-start; }
     .fr-phone { width: min(408px, 100%); background: var(--surface); border: 1px solid var(--rule); border-radius: 14px; box-shadow: 0 10px 30px rgba(20, 23, 32, 0.08); padding: 14px 14px 12px; }
     .fr-phone-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 4px 12px; border-bottom: 1px solid var(--rule); margin-bottom: 4px; }
@@ -3352,7 +3350,9 @@
     .fr-req { color: var(--accent); margin-left: 2px; font-weight: 600; }
     .fr-row-placeholder { flex: 0 1 46%; min-width: 0; text-align: right; font-size: 12px; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fr-row-actions { flex: none; display: none; align-items: center; gap: 2px; }
-    .fr-row:hover .fr-row-actions, .fr-row.is-selected .fr-row-actions { display: inline-flex; }
+    .fr-row:hover .fr-row-actions, .fr-row.is-selected .fr-row-actions, .fr-row:focus-within .fr-row-actions { display: inline-flex; }
+    .fr-row:focus { background: var(--surface-2); }
+    .fr-row:focus-visible { outline: 2px solid var(--fr-primary); outline-offset: 2px; }
     .fr-row-btn { width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--soft); font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .fr-row-btn:hover { border-color: var(--rule-solid); background: var(--surface); color: var(--ink); }
     .fr-row-btn.is-danger:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
@@ -3419,11 +3419,11 @@
 
     /* 流程设计：飞书风格卡片流、缩放条、右侧配置抽屉 */
     #panel-oa {
-      --fv-orange: #ff8800;
-      --fv-orange-deep: #f07800;
-      --fv-blue: light-dark(#3370ff, #5b8cff);
-      --fv-purple: light-dark(#935af6, #a57cff);
-      --fv-slate: light-dark(#a9b4cd, #8e9bb8);
+      --fv-orange: #b85600;
+      --fv-orange-deep: #9c4800;
+      --fv-blue: light-dark(#2f5fd0, #3d6bd6);
+      --fv-purple: light-dark(#7a3fd0, #7a44d6);
+      --fv-slate: light-dark(#64708a, #6b7894);
       --fv-line: light-dark(#c2c5cc, #4a4f5c);
       --fv-bg: light-dark(#f0f0f2, #1f2128);
     }
@@ -3503,7 +3503,9 @@
     .fv-card-sub { font-size: 12px; color: light-dark(#646a73, #9aa1ad); line-height: 1.45; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
     .fv-card-arrow { flex: none; color: light-dark(#8f959e, #8f96a3); font-size: 16px; line-height: 1; margin-left: 2px; }
     .fv-card .fv-tools { position: static; display: none; margin-left: auto; gap: 2px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-    .fv-card:hover .fv-tools, .fv-card.is-selected .fv-tools { display: inline-flex; }
+    .fv-card:hover .fv-tools, .fv-card.is-selected .fv-tools, .fv-card:focus-within .fv-tools, .fv-card:focus .fv-tools { display: inline-flex; }
+    .fv-card:focus-visible, .fv-branch-head-card:focus-visible { outline: 2px solid var(--fr-primary); outline-offset: 2px; border-radius: 8px; }
+    .fv-branch-head-card { cursor: pointer; }
     .fv-card .fv-tools .mini-icon-btn { width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.2); color: #fff; font-size: 10px; }
     .fv-card .fv-tools .mini-icon-btn:hover { background: rgba(255, 255, 255, 0.36); color: #fff; }
     .fv-card .fv-tools .mini-icon-btn.is-danger:hover { background: #fff; color: #f54a45; }
@@ -3605,6 +3607,7 @@
     .fr-flow-wrap .flow-inspector .branch-field-menu { max-width: min(320px, calc(100vw - 80px)); }
     .fv-drawer-mask { position: fixed; inset: 0; z-index: 125; background: rgba(20, 23, 32, 0.24); animation: fvMaskIn .18s ease; }
     .fv-drawer-mask[hidden] { display: none; }
+    @media (min-width: 981px) { .fv-drawer-mask { display: none !important; } }
     @keyframes fvMaskIn { from { opacity: 0; } to { opacity: 1; } }
 
     /* 预览对话框 */
@@ -3633,6 +3636,10 @@
     }
     @media (max-width: 980px) {
       .fr-form-pane { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+      .fr-inspector { position: fixed; left: 0; right: 0; bottom: 0; z-index: 130; max-height: 55dvh; border-radius: 14px 14px 0 0; border-left: 0; border-top: 1px solid var(--rule-solid); box-shadow: 0 -12px 32px rgba(20, 23, 32, 0.22); }
+      .fr-inspector:has(.fr-insp-empty) { display: none; }
+      .fr-insp-scroll { flex: 1 1 auto; overflow-y: auto; }
+      .flow-inspector.is-open { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 130; max-height: 58dvh; border-radius: 14px 14px 0 0; border-top: 1px solid var(--rule-solid); box-shadow: 0 -12px 32px rgba(20, 23, 32, 0.22); }
       .fr-palette { flex: none; border-right: 0; border-bottom: 1px solid var(--rule); max-height: 142px; }
       .fr-palette-tabs { height: 36px; }
       .fr-palette-scroll { flex: none; max-height: 104px; padding: 8px 12px 10px; display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; }
@@ -3645,13 +3652,16 @@
       .fr-canvas-wrap { flex: none; min-height: 0; }
       .fr-canvas-scroll { flex: none; overflow: visible; padding: 10px 12px 18px; }
       .fr-phone { width: min(380px, 100%); }
-      .fr-inspector { flex: none; border-left: 0; border-top: 1px solid var(--rule); max-height: none; min-height: 0; }
       .fr-insp-head { padding: 12px 16px 10px; }
-      .fr-insp-scroll { flex: none; overflow: visible; padding: 12px 16px 14px; }
+      .fr-insp-scroll { padding: 12px 16px 14px; }
       .fr-insp-actions { padding: 10px 16px; }
     }
     @media (max-width: 1080px) {
-      .panel-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+      .panel-grid { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; align-content: start; }
+      .org-stack { grid-template-rows: auto auto; align-content: start; }
+      .org-stack > .card { overflow: visible; }
+      .org-stack .dept-list, .org-stack .custom-role-list { flex: none; overflow-y: visible; }
+      #panel-oa .stack { grid-template-rows: auto; align-content: start; }
       .console-label, .crumb { display: none; }
     }
     @media (max-width: 1420px) {
@@ -3661,11 +3671,27 @@
     }
     @media (max-width: 760px) {
       .wrap { padding: 14px 16px 12px; }
-      .header-inner { padding: 10px 16px 8px; gap: 8px; }
+      .header-inner { flex-wrap: wrap; padding: 10px 16px 8px; gap: 8px; }
+      .header-actions { flex: 1 1 100%; flex-wrap: wrap; gap: 6px; margin-left: 0; justify-content: flex-start; padding-bottom: 0; }
+      .console-nav { overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+      .side-nav { flex-wrap: nowrap; }
       .crumb, .crumb-current, .feishu-badge, .console-label { display: none; }
       .user-chip { padding-left: 8px; }
       .user-text { display: none; }
-      .mode-switch a { padding: 3px 8px; font-size: 11.5px; }
+      .mode-switch a { padding: 4px 8px; font-size: 11.5px; min-height: 44px; }
+      .icon-btn { width: 44px; height: 44px; }
+      .side-btn { height: 44px; }
+      .logout-btn { height: auto; min-height: 44px; padding: 0 10px; }
+      .dept-check { width: 18px; height: 18px; }
+      .th-filter { width: 32px; height: 32px; }
+      .fv-zoom-btn { width: 44px; height: 44px; }
+      .fv-plus { width: 40px; height: 40px; }
+      .btn-sm { min-height: 44px; }
+      .mini-icon-btn { min-width: 44px; min-height: 44px; }
+      .pw-reveal-btn { min-height: 44px; padding: 8px 12px; }
+      .member-check { width: 18px; height: 18px; }
+      .df-tab { min-height: 44px; }
+      .df-th-btn { width: 32px; height: 32px; }
       .card { padding: 18px 16px; }
       .side-btn { height: 36px; padding: 0 10px; gap: 5px; }
       .side-label { font-size: 12.5px; }
@@ -3770,7 +3796,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.68</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.69</span>
       </div>
     </div>
   </header>
@@ -3825,7 +3851,7 @@
                 <div class="search-wrap">
                   <label class="visually-hidden" for="member-query">搜索成员</label>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
-                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、密码、拼音、部门…" autocomplete="off">
+                  <input class="input" id="member-query" type="search" placeholder="搜索姓名、拼音、账号、部门…" autocomplete="off">
                 </div>
                 <button class="btn btn-sm" type="button" id="download-member-template" title="下载导入模板（姓名、拼音、密码、部门）">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
@@ -3873,7 +3899,7 @@
             <header class="fr-topbar">
               <div class="fr-topbar-left">
                 <div class="fr-tpl-switch" id="fr-tpl-switch">
-                  <button class="fr-tpl-trigger" type="button" id="fr-tpl-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fr-tpl-menu">
+                  <button class="fr-tpl-trigger" type="button" id="fr-tpl-trigger" aria-expanded="false" aria-controls="fr-tpl-menu">
                     <span class="fr-tpl-badge" aria-hidden="true">审</span>
                     <span class="fr-tpl-trigger-main">
                       <span class="fr-tpl-title" id="fr-tpl-title">未命名审批</span>
@@ -3894,10 +3920,10 @@
                 </div>
               </div>
               <nav class="fr-steps" role="tablist" aria-label="审批模板设计步骤">
-                <button class="fr-step designer-tab" type="button" role="tab" id="tab-basic" aria-selected="false" aria-controls="designer-basic-panel" data-designer-tab="basic"><span class="fr-step-no">1</span>基础信息</button>
-                <button class="fr-step designer-tab" type="button" role="tab" id="tab-form" aria-selected="true" aria-controls="designer-form-panel" data-designer-tab="form"><span class="fr-step-no">2</span>表单设计 <span class="tab-count" id="tab-form-count"></span></button>
-                <button class="fr-step designer-tab" type="button" role="tab" id="tab-flow" aria-selected="false" aria-controls="designer-flow-panel" data-designer-tab="flow"><span class="fr-step-no">3</span>流程设计 <span class="tab-count" id="tab-flow-count"></span></button>
-                <button class="fr-step designer-tab" type="button" role="tab" id="tab-more" aria-selected="false" aria-controls="designer-more-panel" data-designer-tab="more"><span class="fr-step-no">4</span>更多设置</button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-basic" aria-selected="false" aria-controls="designer-basic-panel" data-designer-tab="basic" tabindex="-1"><span class="fr-step-no">1</span>基础信息</button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-form" aria-selected="true" aria-controls="designer-form-panel" data-designer-tab="form" tabindex="0"><span class="fr-step-no">2</span>表单设计 <span class="tab-count" id="tab-form-count"></span></button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-flow" aria-selected="false" aria-controls="designer-flow-panel" data-designer-tab="flow" tabindex="-1"><span class="fr-step-no">3</span>流程设计 <span class="tab-count" id="tab-flow-count"></span></button>
+                <button class="fr-step designer-tab" type="button" role="tab" id="tab-more" aria-selected="false" aria-controls="designer-more-panel" data-designer-tab="more" tabindex="-1"><span class="fr-step-no">4</span>更多设置</button>
               </nav>
               <div class="fr-topbar-right">
                 <span class="fr-incomplete" id="fr-incomplete">配置完整</span>
@@ -3909,7 +3935,7 @@
             <!-- ① 基础信息 -->
             <div class="fr-pane" id="designer-basic-panel" role="tabpanel" aria-labelledby="tab-basic" hidden>
               <div class="fr-basic-wrap">
-                <div class="fr-card" id="oa-detail" aria-live="polite">
+                <div class="fr-card" id="oa-detail">
                   <div class="fr-basic-head">
                     <div class="tpl-name-row">
                       <input class="tpl-name-input" id="oa-tpl-name" type="text" maxlength="40" placeholder="模板名称" autocomplete="off" aria-label="模板名称" title="点击修改模板名称">
@@ -3988,8 +4014,8 @@
               <div class="fr-form-pane" id="fr-form-pane">
                 <aside class="fr-palette" aria-label="控件库">
                   <div class="fr-palette-tabs" role="tablist" aria-label="控件库标签">
-                    <button class="fr-palette-tab is-active" type="button" role="tab" aria-selected="true" data-fr-palette-tab="controls">控件</button>
-                    <button class="fr-palette-tab" type="button" role="tab" aria-selected="false" data-fr-palette-tab="groups">控件组</button>
+                    <button class="fr-palette-tab is-active" type="button" role="tab" aria-selected="true" data-fr-palette-tab="controls" tabindex="0">控件</button>
+                    <button class="fr-palette-tab" type="button" role="tab" aria-selected="false" data-fr-palette-tab="groups" tabindex="-1">控件组</button>
                   </div>
                   <div class="fr-palette-scroll" id="fr-palette-controls" data-fr-palette-panel="controls"></div>
                   <div class="fr-palette-scroll" id="fr-palette-groups" data-fr-palette-panel="groups" hidden></div>
@@ -4008,7 +4034,7 @@
                     </div>
                   </div>
                 </section>
-                <aside class="fr-inspector" id="fr-inspector" aria-label="字段属性" aria-live="polite"></aside>
+                <aside class="fr-inspector" id="fr-inspector" aria-label="字段属性"></aside>
               </div>
             </div>
 
@@ -4017,7 +4043,7 @@
               <div class="fr-flow-wrap">
                 <div class="flow-layout">
                   <div class="flow-canvas" id="oa-flow-canvas"></div>
-                  <aside class="flow-inspector" id="oa-flow-inspector" aria-live="polite"></aside>
+                  <aside class="flow-inspector" id="oa-flow-inspector" aria-label="节点属性配置"></aside>
                 </div>
                 <div class="fv-drawer-mask" id="fv-drawer-mask" hidden></div>
                 <div class="fv-zoom-bar" role="group" aria-label="流程画布缩放">
@@ -4311,7 +4337,9 @@
               <div class="portal-fw-list" id="portal-fw-list"></div>
               <div class="portal-ssh-foot">
                 <button class="btn btn-sm btn-primary" type="button" id="portal-ssh-test">保存配置并立即采集在线表</button>
+                <button class="btn btn-sm" type="button" id="portal-cfg-save">仅保存配置</button>
                 <span class="card-meta" id="portal-refresh-note">尚未刷新</span>
+                <span class="card-meta portal-cfg-dirty" id="portal-cfg-dirty" role="status" aria-live="polite"></span>
               </div>
             </div>
 
@@ -4396,7 +4424,7 @@
   </dialog>
 
   <!-- 导入配置确认对话框 -->
-  <dialog class="dialog dialog-sm" id="config-import-dialog" aria-labelledby="config-import-title" closedby="any">
+  <dialog class="dialog dialog-sm" id="config-import-dialog" aria-labelledby="config-import-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4448,7 +4476,7 @@
   </dialog>
 
   <!-- 角色编辑对话框 -->
-  <dialog class="dialog" id="role-dialog" aria-labelledby="role-dialog-title" closedby="any">
+  <dialog class="dialog" id="role-dialog" aria-labelledby="role-dialog-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4466,7 +4494,10 @@
       </div>
       <div style="margin-bottom: 14px;">
         <label for="role-password" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">密码（Portal 网络账号密码；同名或同网络账号多成员时用于区分，登录后自动更新）</label>
-        <input class="input" id="role-password" type="text" style="width: 100%;" placeholder="如 13800000002 或自定义密码" autocomplete="off" maxlength="128">
+        <div class="pw-field">
+          <input class="input" id="role-password" type="password" placeholder="如 13800000002 或自定义密码" autocomplete="new-password" maxlength="128">
+          <button class="pw-toggle" type="button" data-pw-toggle="role-password" data-pw-label="密码" aria-label="显示密码" aria-pressed="false">显示</button>
+        </div>
       </div>
       <fieldset style="border: 0;">
         <legend class="visually-hidden">选择系统角色</legend>
@@ -4481,7 +4512,7 @@
   </dialog>
 
   <!-- 新建 / 编辑自定义角色 -->
-  <dialog class="dialog dialog-sm" id="custom-role-dialog" aria-labelledby="custom-role-title" closedby="any">
+  <dialog class="dialog dialog-sm" id="custom-role-dialog" aria-labelledby="custom-role-title" closedby="none">
     <form class="dialog-body" id="custom-role-form" novalidate>
       <div class="dialog-head">
         <h2 id="custom-role-title">新建角色</h2>
@@ -4524,7 +4555,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
         <input id="approver-picker-search" type="search" placeholder="搜索姓名、部门、岗位或 Portal 账号…" autocomplete="off" aria-label="搜索审批人">
       </div>
-      <ul class="approver-list" id="approver-picker-list" role="listbox" aria-label="成员列表"></ul>
+      <ul class="approver-list" id="approver-picker-list" aria-label="成员列表"></ul>
       <p class="approver-empty" id="approver-picker-empty" hidden>没有匹配的成员</p>
       <div class="dialog-foot approver-foot">
         <span class="approver-count">已选 <strong id="approver-picker-count">0</strong> 人</span>
@@ -4549,7 +4580,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
         <input id="forward-search" type="search" placeholder="搜索姓名、部门、岗位、角色或 Portal 账号…" autocomplete="off" aria-label="搜索转交对象">
       </div>
-      <ul class="approver-list" id="forward-list" role="listbox" aria-label="转交对象列表"></ul>
+      <ul class="approver-list" id="forward-list" aria-label="转交对象列表"></ul>
       <p class="approver-empty" id="forward-empty" hidden>没有匹配的成员</p>
       <label class="forward-comment-label" for="forward-comment">转交说明（选填）</label>
       <textarea class="textarea forward-comment" id="forward-comment" rows="2" maxlength="300" placeholder="填写转交原因或需被转交人注意的事项…"></textarea>
@@ -4575,7 +4606,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
         <input id="dept-picker-search" type="search" placeholder="搜索部门名称…" autocomplete="off" aria-label="搜索部门">
       </div>
-      <ul class="approver-list" id="dept-picker-list" role="listbox" aria-label="部门列表"></ul>
+      <ul class="approver-list" id="dept-picker-list" aria-label="部门列表"></ul>
       <p class="approver-empty" id="dept-picker-empty" hidden>没有匹配的部门</p>
       <div class="dialog-foot approver-foot">
         <span class="approver-count">已选 <strong id="dept-picker-count">0</strong> 个部门</span>
@@ -4609,7 +4640,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>
         <input id="tpl-scope-search" type="search" placeholder="搜索人员姓名、部门、岗位或 Portal 账号…" autocomplete="off" aria-label="搜索可发起范围">
       </div>
-      <ul class="approver-list" id="tpl-scope-list" role="listbox" aria-label="可发起人选项"></ul>
+      <ul class="approver-list" id="tpl-scope-list" aria-label="可发起人选项"></ul>
       <p class="approver-empty" id="tpl-scope-empty" hidden>没有匹配的选项</p>
       <div class="dialog-foot approver-foot">
         <button class="btn btn-sm" type="button" id="tpl-scope-clear">清空（所有人可见）</button>
@@ -4630,7 +4661,7 @@
         </button>
       </div>
       <p class="fi-hint" style="margin: 0 0 8px;">选择角色后，该角色下的全部在职成员都会收到抄送。</p>
-      <ul class="approver-list" id="cc-role-picker-list" role="listbox" aria-label="角色列表"></ul>
+      <ul class="approver-list" id="cc-role-picker-list" aria-label="角色列表"></ul>
       <div class="dialog-foot approver-foot">
         <span class="approver-count">已选 <strong id="cc-role-picker-count">0</strong> 个角色</span>
         <span class="spacer"></span>
@@ -4641,7 +4672,7 @@
   </dialog>
 
   <!-- 手动添加成员 -->
-  <dialog class="dialog" id="add-member-dialog" aria-labelledby="add-member-title" closedby="any">
+  <dialog class="dialog" id="add-member-dialog" aria-labelledby="add-member-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4661,7 +4692,10 @@
       </div>
       <div style="margin-bottom: 12px;">
         <label for="add-member-password" style="display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px;">密码（Portal 网络账号密码，可留空）</label>
-        <input class="input" id="add-member-password" type="text" style="width: 100%;" placeholder="如 13800000002 或自定义密码" autocomplete="off" maxlength="128">
+        <div class="pw-field">
+          <input class="input" id="add-member-password" type="password" placeholder="如 13800000002 或自定义密码" autocomplete="new-password" maxlength="128">
+          <button class="pw-toggle" type="button" data-pw-toggle="add-member-password" data-pw-label="密码" aria-label="显示密码" aria-pressed="false">显示</button>
+        </div>
       </div>
       <div class="dlg-field">
         <label for="add-member-dept">部门</label>
@@ -4684,7 +4718,7 @@
   </dialog>
 
   <!-- 添加部门 -->
-  <dialog class="dialog dialog-sm" id="add-dept-dialog" aria-labelledby="add-dept-title" closedby="any">
+  <dialog class="dialog dialog-sm" id="add-dept-dialog" aria-labelledby="add-dept-title" closedby="none">
     <form class="dialog-body" id="add-dept-form" novalidate>
       <div class="dialog-head">
         <h2 id="add-dept-title">添加部门</h2>
@@ -4729,8 +4763,33 @@
     </div>
   </dialog>
 
+  <!-- 通用危险操作确认对话框 -->
+  <dialog class="dialog dialog-sm" id="app-confirm-dialog" aria-labelledby="app-confirm-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <h2 id="app-confirm-title">确认操作</h2>
+        <button class="icon-btn" type="button" data-close-app-confirm aria-label="关闭确认对话框">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="confirm-box">
+        <span class="confirm-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+        </span>
+        <div class="confirm-text">
+          <p class="confirm-target" id="app-confirm-target">—</p>
+          <p class="confirm-hint" id="app-confirm-hint" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-app-confirm id="app-confirm-cancel">取消</button>
+        <button class="btn btn-sm btn-danger-solid" type="button" id="app-confirm-ok">确认</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- 批量修改部门 / 移动成员 -->
-  <dialog class="dialog" id="batch-dept-dialog" aria-labelledby="batch-dept-title" closedby="any">
+  <dialog class="dialog" id="batch-dept-dialog" aria-labelledby="batch-dept-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4759,7 +4818,7 @@
   </dialog>
 
   <!-- 批量修改角色 -->
-  <dialog class="dialog" id="batch-role-dialog" aria-labelledby="batch-role-title" closedby="any">
+  <dialog class="dialog" id="batch-role-dialog" aria-labelledby="batch-role-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4785,7 +4844,7 @@
   <!-- 成员导入预览/确认结果通过 toast 提示 -->
 
   <!-- 员工可见字段配置对话框 -->
-  <dialog class="dialog" id="field-dialog" aria-labelledby="field-dialog-title" closedby="any">
+  <dialog class="dialog" id="field-dialog" aria-labelledby="field-dialog-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4810,7 +4869,7 @@
   </dialog>
 
   <!-- 字段值可见性配置对话框（管理员设置某字段下哪些值对员工可见） -->
-  <dialog class="dialog" id="value-dialog" aria-labelledby="value-dialog-title" closedby="any">
+  <dialog class="dialog" id="value-dialog" aria-labelledby="value-dialog-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4901,7 +4960,7 @@
   </div>
 
   <!-- 可申请 OA 模板配置对话框 -->
-  <dialog class="dialog" id="oa-tpl-dialog" aria-labelledby="oa-tpl-dialog-title" closedby="any">
+  <dialog class="dialog" id="oa-tpl-dialog" aria-labelledby="oa-tpl-dialog-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -4928,7 +4987,7 @@
   </dialog>
 
   <!-- 新增/编辑列对话框 -->
-  <dialog class="dialog" id="col-dialog" aria-labelledby="col-dialog-title" closedby="any">
+  <dialog class="dialog" id="col-dialog" aria-labelledby="col-dialog-title" closedby="none">
     <form class="dialog-body" id="col-form">
       <div class="dialog-head">
         <div>
@@ -5024,8 +5083,8 @@
       </div>
       <div class="dialog-subject" id="history-subject"></div>
       <div class="hist-tabs" role="tablist" aria-label="历史记录类型">
-        <button class="hist-tab" type="button" role="tab" id="hist-tab-modify" aria-selected="true" aria-controls="hist-panel-modify" data-hist-tab="modify">修改记录 <span id="hist-count-modify">0</span></button>
-        <button class="hist-tab" type="button" role="tab" id="hist-tab-usage" aria-selected="false" aria-controls="hist-panel-usage" data-hist-tab="usage">使用记录 <span id="hist-count-usage">0</span></button>
+        <button class="hist-tab" type="button" role="tab" id="hist-tab-modify" aria-selected="true" aria-controls="hist-panel-modify" data-hist-tab="modify" tabindex="0">修改记录 <span id="hist-count-modify">0</span></button>
+        <button class="hist-tab" type="button" role="tab" id="hist-tab-usage" aria-selected="false" aria-controls="hist-panel-usage" data-hist-tab="usage" tabindex="-1">使用记录 <span id="hist-count-usage">0</span></button>
       </div>
       <div class="hist-panel" id="hist-panel-modify" role="tabpanel" aria-labelledby="hist-tab-modify"></div>
       <div class="hist-panel" id="hist-panel-usage" role="tabpanel" aria-labelledby="hist-tab-usage" hidden></div>
@@ -5036,7 +5095,7 @@
   </dialog>
 
   <!-- 资产详情对话框 -->
-  <dialog class="dialog" id="asset-dialog" aria-labelledby="asset-dialog-title" closedby="any">
+  <dialog class="dialog" id="asset-dialog" aria-labelledby="asset-dialog-title" closedby="none">
     <div class="dialog-body">
       <div class="dialog-head">
         <div>
@@ -5074,7 +5133,7 @@
     </div>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <script src="api.js?v=1.39"></script>
   <script>
@@ -5113,18 +5172,127 @@
     }
     const toast = document.getElementById('toast');
     let toastTimer = null;
-    const showToast = (message) => {
+    let toastHome = toast ? toast.parentNode : null;
+    const hideToast = () => {
+      if (!toast) return;
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch (e) {}
+      toast.hidden = true;
+      if (toastHome && toast.parentNode !== toastHome) toastHome.appendChild(toast);
+    };
+    const showToast = (message, options) => {
+      if (!toast) return;
+      const isError = !!(options && options.error);
       toast.textContent = message;
+      toast.setAttribute('role', isError ? 'alert' : 'status');
+      toast.setAttribute('aria-live', isError ? 'assertive' : 'polite');
+      toast.classList.toggle('is-error', isError);
       toast.hidden = false;
+      let popoverShown = false;
+      if (typeof toast.showPopover === 'function') {
+        try {
+          if (!toast.matches(':popover-open')) toast.showPopover();
+          popoverShown = toast.matches(':popover-open');
+        } catch (e) { popoverShown = false; }
+      }
+      if (!popoverShown) {
+        const openDialog = document.querySelector('dialog[open]');
+        if (openDialog) openDialog.appendChild(toast);
+        else if (toastHome && toast.parentNode !== toastHome) toastHome.appendChild(toast);
+      }
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+      toastTimer = setTimeout(hideToast, isError ? 5000 : 2800);
     };
     window.addEventListener('ams-api-error', (event) => {
-      showToast('后端保存失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+      showToast('后端保存失败：' + ((event.detail && event.detail.message) || '请检查后端服务'), { error: true });
     });
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[ch]));
+    const refocusRowInput = (container, attr, value) => {
+      if (!container) return;
+      const safe = String(value).replace(/["\\]/g, '\\$&');
+      const row = container.querySelector('[' + attr + '="' + safe + '"]');
+      const input = row ? row.querySelector('input:not([disabled])') : null;
+      if (input) input.focus();
+    };
+    const bindTablistKeys = (tabs, activate) => {
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('keydown', (event) => {
+          const key = event.key;
+          let next = null;
+          if (key === 'ArrowRight' || key === 'ArrowDown') next = tabs[(idx + 1) % tabs.length];
+          else if (key === 'ArrowLeft' || key === 'ArrowUp') next = tabs[(idx - 1 + tabs.length) % tabs.length];
+          else if (key === 'Home') next = tabs[0];
+          else if (key === 'End') next = tabs[tabs.length - 1];
+          if (!next) return;
+          event.preventDefault();
+          activate(next);
+          next.focus();
+        });
+      });
+    };
+
+    /* ---------- 应用内确认对话框（替代 window.confirm） ---------- */
+    const appConfirmDialog = document.getElementById('app-confirm-dialog');
+    let appConfirmResolve = null;
+    const settleAppConfirm = (result) => {
+      if (appConfirmDialog && appConfirmDialog.open) appConfirmDialog.close();
+      const resolve = appConfirmResolve;
+      appConfirmResolve = null;
+      if (resolve) resolve(result);
+    };
+    const appConfirm = (opts) => new Promise((resolve) => {
+      if (!appConfirmDialog) { resolve(window.confirm((opts && opts.message) || '确认操作？')); return; }
+      const o = opts || {};
+      const titleEl = document.getElementById('app-confirm-title');
+      const targetEl = document.getElementById('app-confirm-target');
+      const hintEl = document.getElementById('app-confirm-hint');
+      const okBtn = document.getElementById('app-confirm-ok');
+      const cancelBtn = document.getElementById('app-confirm-cancel');
+      if (titleEl) titleEl.textContent = o.title || '确认操作';
+      if (targetEl) targetEl.innerHTML = o.targetHtml || escapeHtml(o.message || '确认执行此操作？');
+      if (hintEl) { hintEl.textContent = o.hint || ''; hintEl.hidden = !o.hint; }
+      if (okBtn) {
+        okBtn.textContent = o.confirmText || '确认';
+        okBtn.classList.toggle('btn-primary', !o.danger);
+        okBtn.classList.toggle('btn-danger-solid', !!o.danger);
+      }
+      if (cancelBtn) cancelBtn.textContent = o.cancelText || '取消';
+      if (appConfirmResolve) { const prev = appConfirmResolve; appConfirmResolve = null; prev(false); }
+      appConfirmResolve = resolve;
+      if (!appConfirmDialog.open) appConfirmDialog.showModal();
+      if (cancelBtn) setTimeout(() => cancelBtn.focus(), 20);
+    });
+    if (appConfirmDialog) {
+      appConfirmDialog.querySelectorAll('[data-close-app-confirm]').forEach((btn) => btn.addEventListener('click', () => settleAppConfirm(false)));
+      const okBtn = document.getElementById('app-confirm-ok');
+      if (okBtn) okBtn.addEventListener('click', () => settleAppConfirm(true));
+      appConfirmDialog.addEventListener('click', (event) => { if (event.target === appConfirmDialog) settleAppConfirm(false); });
+      appConfirmDialog.addEventListener('close', () => { if (appConfirmResolve) { const r = appConfirmResolve; appConfirmResolve = null; r(false); } });
+    }
+    /* 密码框明文/掩码切换 */
+    const resetPasswordToggle = (id) => {
+      const input = document.getElementById(id);
+      if (input) input.type = 'password';
+      const btn = document.querySelector('[data-pw-toggle="' + id + '"]');
+      if (btn) {
+        btn.textContent = '显示';
+        btn.setAttribute('aria-pressed', 'false');
+        btn.setAttribute('aria-label', '显示' + (btn.dataset.pwLabel || '密码'));
+      }
+    };
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-pw-toggle]');
+      if (!btn) return;
+      const input = document.getElementById(btn.dataset.pwToggle);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '隐藏' : '显示';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', (show ? '隐藏' : '显示') + (btn.dataset.pwLabel || '密码'));
+    });
 
     /* ---------- Theme toggle ---------- */
     const metaScheme = document.querySelector('meta[name="color-scheme"]');
@@ -5495,6 +5663,7 @@
 
     /* 成员勾选状态（按行 key 记录，避免同名成员冲突，供批量改部门/改角色/删除使用） */
     const memberSelection = new Set();
+    const revealedMemberPasswords = new Set();
     let dragMemberKey = '';
     const memberSelectAll = document.getElementById('member-select-all');
 
@@ -5503,7 +5672,7 @@
       const q = memberQueryText;
       const filtered = view.rows.filter((m) => {
         if (activeDept !== 'all' && m.dept !== activeDept) return false;
-        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.password || '')).toLowerCase().includes(q)) return false;
+        if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '')).toLowerCase().includes(q)) return false;
         return true;
       });
       memberCountEl.textContent = '共 ' + filtered.length + ' 人';
@@ -5512,11 +5681,17 @@
         const statusPill = m.status === '在职'
           ? '<span class="pill pill-ok">在职</span>'
           : '<span class="pill pill-soft">离职</span>';
-        const passwordText = m.password ? '密码：' + m.password : '未配置密码';
+        const revealed = revealedMemberPasswords.has(m.key);
+        const passwordText = m.password
+          ? '密码：' + (revealed ? m.password : '••••••••')
+          : '未配置密码';
+        const revealBtn = m.password
+          ? '<button class="pw-reveal-btn" type="button" data-reveal-password="' + escapeHtml(m.key) + '" aria-pressed="' + (revealed ? 'true' : 'false') + '" aria-label="' + (revealed ? '隐藏 ' : '查看 ') + escapeHtml(m.name) + ' 的密码">' + (revealed ? '隐藏' : '查看') + '</button>'
+          : '';
         const checked = memberSelection.has(m.key) ? ' checked' : '';
         return '<tr draggable="true" data-drag-member="' + escapeHtml(m.key) + '">' +
           '<td class="col-check"><input class="member-check" type="checkbox" data-select-member="' + escapeHtml(m.key) + '" aria-label="选择成员 ' + escapeHtml(m.name) + '"' + checked + '></td>' +
-          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub member-cell-phone">' + escapeHtml(passwordText) + '</div></td>' +
+          '<td><div class="cell-strong">' + escapeHtml(m.name) + '</div><div class="cell-sub member-cell-phone"><span>' + escapeHtml(passwordText) + '</span>' + revealBtn + '</div></td>' +
           '<td class="cell-mono">' + (m.portalAccount ? escapeHtml(m.portalAccount) : '<span class="cell-muted">—</span>') + '</td>' +
           '<td>' + escapeHtml(m.dept) + '</td>' +
           '<td><div class="role-pills">' + rolePills(m.roles) + '</div></td>' +
@@ -5532,6 +5707,16 @@
           const key = box.dataset.selectMember;
           if (box.checked) memberSelection.add(key); else memberSelection.delete(key);
           updateMemberBatchUi(filtered);
+        });
+      });
+      memberTbody.querySelectorAll('[data-reveal-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.revealPassword;
+          if (revealedMemberPasswords.has(key)) revealedMemberPasswords.delete(key);
+          else revealedMemberPasswords.add(key);
+          renderMembers(view);
+          const next = memberTbody.querySelector('[data-reveal-password="' + (window.CSS && CSS.escape ? CSS.escape(key) : key) + '"]');
+          if (next) next.focus();
         });
       });
       memberTbody.querySelectorAll('tr[data-drag-member]').forEach((tr) => {
@@ -5564,7 +5749,7 @@
         const q = memberQueryText;
         const visible = view.rows.filter((m) => {
           if (activeDept !== 'all' && m.dept !== activeDept) return false;
-          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '') + ' ' + (m.password || '')).toLowerCase().includes(q)) return false;
+          if (q && !(m.name + ' ' + m.uid + ' ' + m.dept + ' ' + (m.portalAccount || '')).toLowerCase().includes(q)) return false;
           return true;
         });
         if (memberSelectAll.checked) visible.forEach((m) => memberSelection.add(m.key));
@@ -5627,7 +5812,7 @@
       setTimeout(() => { customRoleNameInput.focus(); customRoleNameInput.select(); }, 30);
     };
     if (customRoleListEl) {
-      customRoleListEl.addEventListener('click', (event) => {
+      customRoleListEl.addEventListener('click', async (event) => {
         const editBtn = event.target.closest('[data-custom-role-edit]');
         if (editBtn) {
           const role = CUSTOM_ROLES.find((r) => r.name === editBtn.dataset.customRoleEdit);
@@ -5637,7 +5822,14 @@
         const delBtn = event.target.closest('[data-custom-role-del]');
         if (delBtn) {
           const name = delBtn.dataset.customRoleDel;
-          if (!window.confirm('确认删除自定义角色「' + name + '」？\n成员身上的该角色将被同时移除。')) return;
+          const ok = await appConfirm({
+            title: '删除自定义角色',
+            targetHtml: '确认删除自定义角色「<strong>' + escapeHtml(name) + '</strong>」？',
+            hint: '成员身上的该角色将被同时移除。',
+            confirmText: '确认删除',
+            danger: true
+          });
+          if (!ok) return;
           CUSTOM_ROLES = CUSTOM_ROLES.filter((r) => r.name !== name);
           MEMBERS.forEach((m) => { if (Array.isArray(m.roles)) m.roles = m.roles.filter((r) => r !== name); if (!m.roles || !m.roles.length) m.roles = ['员工']; });
           persistCustomRoles();
@@ -5742,6 +5934,7 @@
         '<span class="cell-muted">' + escapeHtml(row.dept) + '</span>';
       if (rolePortalInput) rolePortalInput.value = row.portalAccount || '';
       if (rolePasswordInput) rolePasswordInput.value = row.password || '';
+      resetPasswordToggle('role-password');
       renderRoleOptions(row.roles);
       roleDialog.showModal();
     };
@@ -6033,10 +6226,17 @@
     addDeptDialog.querySelectorAll('[data-close-add-dept]').forEach((btn) => btn.addEventListener('click', () => addDeptDialog.close()));
     if (addDeptForm) addDeptForm.addEventListener('submit', (event) => { event.preventDefault(); submitAddDept(); });
 
-    document.getElementById('delete-depts-btn').addEventListener('click', () => {
+    document.getElementById('delete-depts-btn').addEventListener('click', async () => {
       const names = Array.from(deptSelection);
       if (!names.length) return;
-      if (!window.confirm('确认删除选中的 ' + names.length + ' 个部门？部门内成员将变为「未分配」。')) return;
+      const okDept = await appConfirm({
+        title: '删除部门',
+        targetHtml: '确认删除选中的 <strong>' + names.length + '</strong> 个部门？',
+        hint: '部门内成员将变为「未分配」。',
+        confirmText: '确认删除',
+        danger: true
+      });
+      if (!okDept) return;
       names.forEach((d) => {
         ORG_DEPTS = ORG_DEPTS.filter((x) => x !== d);
         if (!ORG_HIDDEN_DEPTS.includes(d)) ORG_HIDDEN_DEPTS.push(d);
@@ -6069,6 +6269,7 @@
       if (addMemberName) addMemberName.value = '';
       if (addMemberPortal) addMemberPortal.value = '';
       if (addMemberPassword) addMemberPassword.value = '';
+      resetPasswordToggle('add-member-password');
       if (addMemberDept) addMemberDept.value = activeDept !== 'all' ? activeDept : '';
       if (addMemberAdmin) addMemberAdmin.checked = false;
       addMemberDeptPicker.close();
@@ -6196,7 +6397,7 @@
     });
 
     /* 批量删除 */
-    document.getElementById('batch-delete-member').addEventListener('click', () => {
+    document.getElementById('batch-delete-member').addEventListener('click', async () => {
       const keys = Array.from(memberSelection);
       if (!keys.length) return;
       const view = buildOrgIndex();
@@ -6216,8 +6417,15 @@
         return;
       }
       const names = removable.map((x) => x.member.name);
-      const msg = '确认删除选中的 ' + removable.length + ' 名成员？' + names.slice(0, 5).join('、') + (removable.length > 5 ? ' 等' : '') + (derivedOnly.length ? '（另有 ' + derivedOnly.length + ' 名来自资产使用人，不在成员表中，将跳过）' : '');
-      if (!window.confirm(msg)) return;
+      const hint = names.slice(0, 5).join('、') + (removable.length > 5 ? ' 等' : '') + (derivedOnly.length ? '（另有 ' + derivedOnly.length + ' 名来自资产使用人，不在成员表中，将跳过）' : '');
+      const okBatch = await appConfirm({
+        title: '删除成员',
+        targetHtml: '确认删除选中的 <strong>' + removable.length + '</strong> 名成员？',
+        hint: hint,
+        confirmText: '确认删除',
+        danger: true
+      });
+      if (!okBatch) return;
       const removeSet = new Set(removable.map((x) => x.member));
       for (let i = MEMBERS.length - 1; i >= 0; i -= 1) {
         if (removeSet.has(MEMBERS[i])) MEMBERS.splice(i, 1);
@@ -7129,17 +7337,20 @@
     renderFrPalette();
     const frPaletteTabs = Array.from(document.querySelectorAll('[data-fr-palette-tab]'));
     const frPalettePanels = Array.from(document.querySelectorAll('[data-fr-palette-panel]'));
-    frPaletteTabs.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.frPaletteTab;
-        frPaletteTabs.forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle('is-active', on);
-          b.setAttribute('aria-selected', String(on));
-        });
-        frPalettePanels.forEach((p) => { p.hidden = p.dataset.frPalettePanel !== key; });
+    const activateFrPaletteTab = (btn) => {
+      const key = btn.dataset.frPaletteTab;
+      frPaletteTabs.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
       });
+      frPalettePanels.forEach((p) => { p.hidden = p.dataset.frPalettePanel !== key; });
+    };
+    frPaletteTabs.forEach((btn) => {
+      btn.addEventListener('click', () => activateFrPaletteTab(btn));
     });
+    bindTablistKeys(frPaletteTabs, activateFrPaletteTab);
 
     const closeFrTplMenu = () => {
       if (!frTplMenu || !frTplMenuOpen) return;
@@ -7432,7 +7643,7 @@
       if (isCond) {
         const children = Array.isArray(f.fields) ? f.fields : [];
         const childRows = children.map((c, ci) => renderCanvasFieldRowHtml(tpl, c, path + '.' + ci, selPath)).join('');
-        return '<div class="fr-row fr-row-cond field-card is-cond' + (sel ? ' is-selected' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '">' +
+        return '<div class="fr-row fr-row-cond field-card is-cond' + (sel ? ' is-selected' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '" tabindex="0" role="group" aria-label="' + escapeHtml(name + '（条件表单）') + '">' +
           '<div class="fr-row-cond-line">' + dragHandle +
             '<span class="fr-row-main"><span class="fr-row-name"><span class="fr-row-name-text">' + escapeHtml(name) + '</span></span><span class="fr-cond-badge">条件表单</span></span>' +
             actions +
@@ -7442,7 +7653,7 @@
         '</div>';
       }
       const tag = isChild ? 'div' : 'li';
-      return '<' + tag + ' class="fr-row field-card' + (sel ? ' is-selected' : '') + (isChild ? ' is-child' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '">' +
+      return '<' + tag + ' class="fr-row field-card' + (sel ? ' is-selected' : '') + (isChild ? ' is-child' : '') + '" data-field-path="' + path + '" data-field-select="' + path + '" tabindex="0' + (isChild ? ' role="group"' : '') + ' aria-label="' + escapeHtml(name + (f.required ? '（必填）' : '')) + '">' +
         dragHandle +
         '<span class="fr-row-main"><span class="fr-row-name"><span class="fr-row-name-text">' + escapeHtml(name) + '</span>' + (f.required ? '<span class="fr-req" aria-hidden="true">*</span>' : '') + '</span></span>' +
         '<span class="fr-row-placeholder">' + escapeHtml(frPlaceholderOf(f)) + '</span>' +
@@ -7791,6 +8002,7 @@
         '<div class="fv-card-head"><span class="fv-card-kind">' + kind + '</span></div>' +
         '<div class="fv-card-body"><div class="fv-card-text"><div class="fv-card-title">' + escapeHtml(title) + '</div><div class="fv-card-sub">' + escapeHtml(sub) + '</div></div><span class="fv-card-arrow" aria-hidden="true">›</span></div>' +
       '</div>';
+    const fvCardA11y = 'tabindex="0" role="button"';
     const renderFlowNodeCardHtml = (tpl, node, path, i, chainLen, selection) => {
       const isSel = !!(selection && selection.path === path && selection.index === i);
       if (node.type === 'condition') {
@@ -7803,7 +8015,7 @@
           const subText = br.isDefault ? '如存在未满足其他分支条件的情况，则进入此分支' : ((sum && sum !== '未配置条件') ? sum : '所有表单可进入该分支');
           return '<div class="fv-branch-col">' +
             '<div class="fv-branch-entry">' +
-              '<div class="fv-branch-head-card' + (br.isDefault ? ' is-default' : '') + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' +
+              '<div class="fv-branch-head-card' + (br.isDefault ? ' is-default' : '') + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '" ' + fvCardA11y + ' aria-label="' + escapeHtml(title + '：' + subText) + '">' +
                 '<div class="fv-branch-head-title">' + escapeHtml(title) + '</div>' +
                 '<div class="fv-branch-head-sub">' + escapeHtml(subText) + '</div>' +
               '</div>' +
@@ -7828,7 +8040,7 @@
           '<button class="mini-icon-btn" type="button" data-fv-tool="down" data-fv-path="' + path + '" data-fv-index="' + i + '" title="下移" aria-label="下移节点"' + (i === chainLen - 1 ? ' disabled' : '') + '>↓</button>' +
           '<button class="mini-icon-btn is-danger" type="button" data-fv-tool="del" data-fv-path="' + path + '" data-fv-index="' + i + '" title="删除" aria-label="删除节点">✕</button>' +
         '</span>';
-      return '<div class="fv-card ' + tone + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '">' +
+      return '<div class="fv-card ' + tone + (isSel ? ' is-selected' : '') + '" data-fv-node="1" data-fv-path="' + path + '" data-fv-index="' + i + '" tabindex="0" role="group" aria-label="' + escapeHtml((node.title || meta.kind) + '：' + summary) + '">' +
         '<div class="fv-card-head"><span class="fv-card-kind">' + escapeHtml(kind) + '</span>' + tools + '</div>' +
         '<div class="fv-card-body"><div class="fv-card-text"><div class="fv-card-title">' + escapeHtml(node.title || meta.kind) + '</div><div class="fv-card-sub">' + escapeHtml(summary) + '</div></div><span class="fv-card-arrow" aria-hidden="true">›</span></div>' +
       '</div>';
@@ -7853,7 +8065,7 @@
       const startSel = !!(selection && selection.special === 'start');
       oaFlowCanvas.innerHTML = '<div class="fv-zoom-inner" id="fv-zoom-inner">' +
         '<div class="fv-chain" data-fv-chain="root">' +
-          renderFlowTerminalHtml('提交', '提交人：' + (hasScope ? '指定成员可提交' : '全员可提交'), '点击设置可发起人', 'is-start' + (startSel ? ' is-selected' : ''), 'data-fv-start="1"') +
+          renderFlowTerminalHtml('提交', '提交人：' + (hasScope ? '指定成员可提交' : '全员可提交'), '点击设置可发起人', 'is-start' + (startSel ? ' is-selected' : ''), 'data-fv-start="1" ' + fvCardA11y + ' aria-label="提交节点：设置可发起人"') +
           renderFlowChainHtml(tpl, tpl.flow.nodes, 'root') +
           renderFlowTerminalHtml('结束', '流程结束', '归档并通知相关人', 'is-end') +
         '</div>' +
@@ -7863,14 +8075,24 @@
     };
     const renderFlowInspector = (tpl) => {
       const selection = getFlowSelection(tpl);
+      const narrowDrawer = window.matchMedia('(max-width: 980px)').matches;
       if (!selection) {
         oaFlowInspector.innerHTML = '';
         oaFlowInspector.classList.remove('is-open');
+        oaFlowInspector.removeAttribute('role');
+        oaFlowInspector.removeAttribute('aria-modal');
         if (fvDrawerMask) fvDrawerMask.hidden = true;
         return;
       }
       oaFlowInspector.classList.add('is-open');
-      if (fvDrawerMask) fvDrawerMask.hidden = true;
+      if (narrowDrawer) {
+        oaFlowInspector.setAttribute('role', 'dialog');
+        oaFlowInspector.setAttribute('aria-modal', 'true');
+      } else {
+        oaFlowInspector.removeAttribute('role');
+        oaFlowInspector.removeAttribute('aria-modal');
+      }
+      if (fvDrawerMask) fvDrawerMask.hidden = !narrowDrawer;
       if (selection.special === 'start') {
         const initList = normalizeInitiatorsList(tpl.initiators);
         const initChips = initList.length
@@ -8121,8 +8343,8 @@
         const selected = deptPickerCtx.selected.has(d);
         const count = deptMemberCount(d);
         const meta = count + ' 名在职成员' + (count === 0 ? ' · 无成员（流程中自动跳过）' : '');
-        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-dept-option="' + escapeHtml(d) + '" role="option" aria-selected="' + selected + '">' +
-          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + ' aria-label="选择部门 ' + escapeHtml(d) + '">' +
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-dept-option="' + escapeHtml(d) + '">' +
+          '<input type="checkbox"' + (selected ? ' checked' : '') + ' aria-label="选择部门 ' + escapeHtml(d) + '">' +
           '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(d).slice(0, 1)) + '</span>' +
           '<span class="approver-info"><span class="approver-name">' + escapeHtml(d) + '</span><span class="approver-meta">' + escapeHtml(meta) + '</span></span>' +
         '</li>';
@@ -8161,6 +8383,7 @@
         if (deptPickerCtx.selected.has(d)) deptPickerCtx.selected.delete(d);
         else deptPickerCtx.selected.add(d);
         renderDeptPickerList();
+        refocusRowInput(deptPickerListEl, 'data-dept-option', d);
       });
       deptPickerDialog.querySelectorAll('[data-close-dept-picker]').forEach((btn) => btn.addEventListener('click', () => deptPickerDialog.close()));
       document.getElementById('dept-picker-ok').addEventListener('click', () => {
@@ -8223,8 +8446,8 @@
         const selected = approverPickerCtx.selected.has(m.name);
         const left = m.status === '离职';
         const meta = [m.dept || '未分配', m.title && m.title !== '—' ? m.title : '', m.portalAccount ? 'Portal：' + m.portalAccount : '', left ? '离职' : ''].filter(Boolean).join(' · ');
-        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (left ? ' is-left' : '') + '" data-approver-name="' + escapeHtml(m.name) + '" role="option" aria-selected="' + selected + '">' +
-          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + (left ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(m.name) + '">' +
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (left ? ' is-left' : '') + '" data-approver-name="' + escapeHtml(m.name) + '">' +
+          '<input type="checkbox"' + (selected ? ' checked' : '') + (left ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(m.name) + '">' +
           '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(m.name || '?').slice(0, 1)) + '</span>' +
           '<span class="approver-info"><span class="approver-name">' + escapeHtml(m.name) + (left ? '（离职）' : '') + '</span><span class="approver-meta">' + escapeHtml(meta || '—') + '</span></span>' +
         '</li>';
@@ -8263,6 +8486,7 @@
         if (approverPickerCtx.selected.has(name)) approverPickerCtx.selected.delete(name);
         else approverPickerCtx.selected.add(name);
         renderApproverPickerList();
+        refocusRowInput(approverListEl, 'data-approver-name', name);
       });
       approverDialog.querySelectorAll('[data-close-approver]').forEach((btn) => btn.addEventListener('click', () => approverDialog.close()));
       document.getElementById('approver-picker-ok').addEventListener('click', () => {
@@ -8300,8 +8524,8 @@
         const selected = ccRolePickerCtx.selected.has(role);
         const count = MEMBERS.filter((m) => m && m.status !== '离职' && Array.isArray(m.roles) && m.roles.indexOf(role) >= 0).length;
         const meta = count + ' 名在职成员';
-        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-cc-role-option="' + escapeHtml(role) + '" role="option" aria-selected="' + selected + '">' +
-          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + ' aria-label="选择角色 ' + escapeHtml(role) + '">' +
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + '" data-cc-role-option="' + escapeHtml(role) + '">' +
+          '<input type="checkbox"' + (selected ? ' checked' : '') + ' aria-label="选择角色 ' + escapeHtml(role) + '">' +
           '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(role).slice(0, 1)) + '</span>' +
           '<span class="approver-info"><span class="approver-name">' + escapeHtml(role) + '</span><span class="approver-meta">' + escapeHtml(meta) + '</span></span>' +
         '</li>';
@@ -8324,6 +8548,7 @@
         if (ccRolePickerCtx.selected.has(role)) ccRolePickerCtx.selected.delete(role);
         else ccRolePickerCtx.selected.add(role);
         renderCcRolePickerList();
+        refocusRowInput(ccRoleListEl, 'data-cc-role-option', role);
       });
       ccRoleDialog.querySelectorAll('[data-close-cc-role-picker]').forEach((btn) => btn.addEventListener('click', () => ccRoleDialog.close()));
       const ccRoleOk = document.getElementById('cc-role-picker-ok');
@@ -8463,8 +8688,8 @@
       if (tplScopeEmpty) tplScopeEmpty.hidden = list.length !== 0;
       tplScopeListEl.innerHTML = list.map((o) => {
         const selected = tplScopeCtx.draft.some((it) => it.kind === kind && it.value === o.value);
-        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (o.disabled ? ' is-left' : '') + '" data-scope-option="' + escapeHtml(o.value) + '" role="option" aria-selected="' + selected + '">' +
-          '<input type="checkbox" tabindex="-1"' + (selected ? ' checked' : '') + (o.disabled ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(o.title) + '">' +
+        return '<li class="approver-row' + (selected ? ' is-selected' : '') + (o.disabled ? ' is-left' : '') + '" data-scope-option="' + escapeHtml(o.value) + '">' +
+          '<input type="checkbox"' + (selected ? ' checked' : '') + (o.disabled ? ' disabled' : '') + ' aria-label="选择 ' + escapeHtml(o.title) + '">' +
           '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(o.avatar) + '</span>' +
           '<span class="approver-info"><span class="approver-name">' + escapeHtml(o.title) + (o.disabled ? '（离职）' : '') + '</span><span class="approver-meta">' + escapeHtml(o.meta || '—') + '</span></span>' +
         '</li>';
@@ -8519,6 +8744,7 @@
           if (idx >= 0) tplScopeCtx.draft.splice(idx, 1);
           else tplScopeCtx.draft.push({ kind: kind, value: value });
           renderTplScopeDialog();
+          refocusRowInput(tplScopeListEl, 'data-scope-option', value);
         });
       }
       if (tplScopePicked) {
@@ -8649,6 +8875,7 @@
     designerTabs.forEach((btn) => {
       btn.addEventListener('click', () => setDesignerTab(btn.dataset.designerTab));
     });
+    bindTablistKeys(designerTabs, (btn) => setDesignerTab(btn.dataset.designerTab));
 
     /* Form designer events */
     const newFieldOfType = (tpl, type) => {
@@ -9034,6 +9261,22 @@
         if (ref) { formSelectedField = ref.field; renderFormDesigner(tpl); }
       }
     });
+    oaFieldList.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('button, input, select, textarea, a')) return;
+      const row = target.closest('[data-field-select]');
+      if (!row || row !== target) return;
+      event.preventDefault();
+      const path = row.dataset.fieldPath;
+      row.click();
+      requestAnimationFrame(() => {
+        const safe = String(path || '').replace(/["\\]/g, '\\$&');
+        const next = oaFieldList.querySelector('[data-field-path="' + safe + '"]');
+        if (next) next.focus();
+      });
+    });
 
     /* 表单字段拖动排序：同层级内上下移动（顶层字段之间 / 同一条件表单内子字段之间） */
     let fieldDrag = null;
@@ -9370,6 +9613,23 @@
         branchValueOpen = null;
         renderFlowDesigner(tpl);
       }
+    });
+    oaFlowCanvas.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const target = event.target;
+      if (!target || !target.closest) return;
+      if (target.closest('button, input, select, textarea, a')) return;
+      const card = target.closest('[data-fv-node], [data-fv-start]');
+      if (!card || card !== target) return;
+      event.preventDefault();
+      const wasStart = !!card.hasAttribute('data-fv-start');
+      card.click();
+      requestAnimationFrame(() => {
+        const next = wasStart
+          ? oaFlowCanvas.querySelector('.fv-card.is-start.is-selected')
+          : oaFlowCanvas.querySelector('.fv-card.is-selected, .fv-branch-head-card.is-selected');
+        if (next) next.focus();
+      });
     });
 
     oaFlowInspector.addEventListener('input', (event) => {
@@ -10049,22 +10309,31 @@
       showToast('已保存草稿「' + tpl.name + '」（' + tpl.fields.length + ' 字段 / ' + countFlowNodes(tpl.flow && tpl.flow.nodes) + ' 节点）');
     });
 
+    let oaPublishBusy = false;
     oaTogglePublish.addEventListener('click', () => {
+      if (oaPublishBusy) return;
       const tpl = activeTpl();
       if (!tpl) return;
-      if (tpl.status === 'published') {
-        tpl.status = 'draft';
-        showToast('已停用「' + tpl.name + '」');
-      } else {
-        const m = /^v(\d+)\.(\d+)$/.exec(tpl.version);
-        tpl.version = m ? 'v' + m[1] + '.' + (Number(m[2]) + 1) : 'v1.0';
-        tpl.status = 'published';
-        showToast('已发布「' + tpl.name + '」' + tpl.version);
+      oaPublishBusy = true;
+      oaTogglePublish.disabled = true;
+      try {
+        if (tpl.status === 'published') {
+          tpl.status = 'draft';
+          showToast('已停用「' + tpl.name + '」');
+        } else {
+          const m = /^v(\d+)\.(\d+)$/.exec(tpl.version);
+          tpl.version = m ? 'v' + m[1] + '.' + (Number(m[2]) + 1) : 'v1.0';
+          tpl.status = 'published';
+          showToast('已发布「' + tpl.name + '」' + tpl.version);
+        }
+        tpl.updated = todayIso();
+        renderTemplates();
+        renderTemplateDetail();
+        syncOrgConfigNow();
+      } finally {
+        oaPublishBusy = false;
+        oaTogglePublish.disabled = false;
       }
-      tpl.updated = todayIso();
-      renderTemplates();
-      renderTemplateDetail();
-      syncOrgConfigNow();
     });
 
     /* =====================================================
@@ -10156,7 +10425,7 @@
     let DATA_FORMS = normalizeDataFormList((__AMS_S && Array.isArray(__AMS_S.dataForms)) ? __AMS_S.dataForms : []);
     let dfLastServerJson = JSON.stringify(DATA_FORMS); // 最近一次已知的服务端数据快照，仅在服务端数据真正变化时才允许轮询覆盖本地
     let dfDirty = false; // 本地数据表单是否有尚未保存成功的改动（未保存完成前不允许轮询覆盖）
-    const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null, filters: new Map() };
+    const DF_VIEW = { activeId: DATA_FORMS.length ? DATA_FORMS[0].id : '', query: '', sortKey: '', sortDir: '', selected: new Set(), editing: null, filters: new Map(), activeCell: null };
     let dfGuardUntil = 0;
     function dataFormsList() { return Array.isArray(DATA_FORMS) ? DATA_FORMS : []; }
     function dataFormById(id) { return dataFormsList().find((f) => f && f.id === id) || null; }
@@ -10323,17 +10592,20 @@
       html += '<th scope="col" class="sheet-th" data-df-col="__addcol" aria-label="新增列"><div class="th-inner"><button class="add-col-btn" type="button" data-df-add-col-inline title="新增列" aria-label="新增列">＋</button></div></th></tr>';
       return html;
     };
-    const dfCellHtml = (row, col, idx) => {
+    const dfCellHtml = (row, col, idx, rIdx) => {
       const val = row[col.key] === undefined || row[col.key] === null ? '' : String(row[col.key]);
       const cls = ['sheet-td-wrap'];
       if (idx === 0) cls.push('is-sticky');
-      return '<td class="' + cls.join(' ') + '" data-df-cell="' + escapeHtml(col.key) + '" data-df-row="' + escapeHtml(row.id) + '" title="点击编辑 ' + escapeHtml(col.name) + '">' +
+      const active = DF_VIEW.activeCell
+        ? (DF_VIEW.activeCell.rowId === row.id && DF_VIEW.activeCell.colKey === col.key)
+        : (rIdx === 0 && idx === 0);
+      return '<td class="' + cls.join(' ') + '" data-df-cell="' + escapeHtml(col.key) + '" data-df-row="' + escapeHtml(row.id) + '" tabindex="' + (active ? '0' : '-1') + '" title="点击编辑 ' + escapeHtml(col.name) + '">' +
         (val === '' ? '<span class="cell-muted">—</span>' : escapeHtml(val)) + '</td>';
     };
     const dfRowHtml = (form, row, rIdx) => {
       const checked = DF_VIEW.selected.has(row.id);
       let tds = '';
-      form.columns.forEach((c, i) => { tds += dfCellHtml(row, c, i); });
+      form.columns.forEach((c, i) => { tds += dfCellHtml(row, c, i, rIdx); });
       return '<tr data-df-row-tr="' + escapeHtml(row.id) + '"' + (checked ? ' class="is-selected"' : '') + '>' +
         '<td class="sheet-td-wrap is-sticky-check is-check"><span class="row-num" aria-hidden="true">' + (rIdx + 1) + '</span>' +
           '<input class="row-check" type="checkbox" data-df-row-check="' + escapeHtml(row.id) + '" aria-label="选择第 ' + (rIdx + 1) + ' 行"' + (checked ? ' checked' : '') + '>' +
@@ -10544,6 +10816,25 @@
     };
 
     /* ---------- 数据表单：单元格编辑 ---------- */
+    const focusDfCell = (rowId, colKey) => {
+      if (!dfSheetBody || !dfSheet) return null;
+      const safeId = String(rowId).replace(/["\\]/g, '\\$&');
+      const safeKey = String(colKey).replace(/["\\]/g, '\\$&');
+      const td = dfSheetBody.querySelector('td[data-df-row="' + safeId + '"][data-df-cell="' + safeKey + '"]');
+      DF_VIEW.activeCell = td ? { rowId: rowId, colKey: colKey } : null;
+      dfSheetBody.querySelectorAll('td[data-df-cell]').forEach((c) => { c.tabIndex = c === td ? 0 : -1; });
+      if (td) {
+        td.focus();
+        const form = activeDataForm();
+        if (form && dfNameBox) {
+          const tr = td.closest('tr[data-df-row-tr]');
+          const rows = Array.from(dfSheetBody.querySelectorAll('tr[data-df-row-tr]'));
+          const ci = Math.max(0, form.columns.findIndex((c) => c.key === colKey));
+          dfNameBox.textContent = dfColLetter(ci) + (rows.indexOf(tr) + 1);
+        }
+      }
+      return td;
+    };
     const finishDfEdit = (td, rerender) => {
       const ed = DF_VIEW.editing;
       if (!ed) return;
@@ -10568,6 +10859,7 @@
         td.innerHTML = val === '' ? '<span class="cell-muted">—</span>' : escapeHtml(val);
       } else {
         renderDataFormsPanel();
+        focusDfCell(ed.rowId, ed.colKey);
       }
       if (changed) commitDataFormsChange();
     };
@@ -10577,6 +10869,7 @@
       if (!form) return;
       const rowId = td.dataset.dfRow;
       const colKey = td.dataset.dfCell;
+      DF_VIEW.activeCell = { rowId: rowId, colKey: colKey };
       if (DF_VIEW.editing) {
         const sameCell = DF_VIEW.editing.rowId === rowId && DF_VIEW.editing.colKey === colKey && DF_VIEW.editing.formId === form.id;
         if (sameCell && td.querySelector('.cell-editor')) return;
@@ -10912,18 +11205,80 @@
           updateDataFormSelectionUi();
         }
       });
+      dfSheet.addEventListener('focusin', (event) => {
+        const t = event.target;
+        const td = t && t.closest ? t.closest('td[data-df-cell]') : null;
+        if (!td) return;
+        const rowId = td.dataset.dfRow;
+        const colKey = td.dataset.dfCell;
+        if (DF_VIEW.activeCell && DF_VIEW.activeCell.rowId === rowId && DF_VIEW.activeCell.colKey === colKey) return;
+        DF_VIEW.activeCell = { rowId: rowId, colKey: colKey };
+        dfSheetBody.querySelectorAll('td[data-df-cell]').forEach((c) => { c.tabIndex = c === td ? 0 : -1; });
+        if (dfNameBox) {
+          const form = activeDataForm();
+          const tr = td.closest('tr[data-df-row-tr]');
+          const rows = Array.from(dfSheetBody.querySelectorAll('tr[data-df-row-tr]'));
+          const ci = form ? Math.max(0, form.columns.findIndex((c) => c.key === colKey)) : 0;
+          dfNameBox.textContent = dfColLetter(ci) + (rows.indexOf(tr) + 1);
+        }
+      });
       dfSheet.addEventListener('keydown', (event) => {
         const t = event.target;
-        if (!t || !t.classList || !t.classList.contains('cell-editor')) return;
-        const td = t.closest('td[data-df-cell]');
+        if (!t) return;
+        if (t.classList && t.classList.contains('cell-editor')) {
+          const td = t.closest('td[data-df-cell]');
+          if (!td) return;
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            const rowId = td.dataset.dfRow;
+            const colKey = td.dataset.dfCell;
+            finishDfEdit(td, false);
+            td.tabIndex = 0;
+            if (td.isConnected) td.focus();
+            else focusDfCell(rowId, colKey);
+          } else if (event.key === 'Escape') {
+            event.preventDefault();
+            const ed = DF_VIEW.editing;
+            const rowId = ed ? ed.rowId : td.dataset.dfRow;
+            const colKey = ed ? ed.colKey : td.dataset.dfCell;
+            DF_VIEW.editing = null;
+            renderDataFormsPanel();
+            focusDfCell(rowId, colKey);
+          } else if (event.key === 'Tab') {
+            const td2 = t.closest('td[data-df-cell]');
+            if (td2) finishDfEdit(td2, false);
+          }
+          return;
+        }
+        const td = t.closest ? t.closest('td[data-df-cell]') : null;
         if (!td) return;
-        if (event.key === 'Enter') {
+        if (event.key === 'Enter' || event.key === 'F2') {
           event.preventDefault();
-          finishDfEdit(td, false);
-        } else if (event.key === 'Escape') {
-          event.preventDefault();
-          DF_VIEW.editing = null;
-          renderDataFormsPanel();
+          startDfCellEdit(td);
+          return;
+        }
+        const dir = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(event.key);
+        if (dir < 0) return;
+        event.preventDefault();
+        const tr = td.closest('tr[data-df-row-tr]');
+        if (!tr) return;
+        const cells = Array.from(tr.querySelectorAll('td[data-df-cell]'));
+        const colIdx = cells.indexOf(td);
+        let next = null;
+        if (event.key === 'ArrowLeft') next = cells[colIdx - 1] || null;
+        else if (event.key === 'ArrowRight') next = cells[colIdx + 1] || null;
+        else {
+          const trs = Array.from(dfSheetBody.querySelectorAll('tr[data-df-row-tr]'));
+          const rIdx = trs.indexOf(tr);
+          const nextTr = event.key === 'ArrowUp' ? trs[rIdx - 1] : trs[rIdx + 1];
+          if (nextTr) {
+            const nextCells = Array.from(nextTr.querySelectorAll('td[data-df-cell]'));
+            next = nextCells[Math.min(colIdx, nextCells.length - 1)] || null;
+          }
+        }
+        if (next) {
+          next.focus();
+          if (next.scrollIntoView) next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
       });
       dfSheet.addEventListener('focusout', (event) => {
@@ -11132,7 +11487,10 @@
         ? rows.map((entry) => entry.html).join('')
         : recordTableEmptyHtml(10, '暂无审批日志', '处理过的审批（同意 / 驳回 / 已撤销）会显示在这里', active, all.length);
       if (approvalLogCount) approvalLogCount.textContent = recordCountSummary('logs', rows.length, all.length);
-      if (approvalLogInfo) approvalLogInfo.textContent = recordCountSummary('logs', rows.length, all.length) + ' · 显示 10 列';
+      if (approvalLogInfo) {
+        const logTh = document.querySelectorAll('.table-approval-logs thead th').length || 10;
+        approvalLogInfo.textContent = recordCountSummary('logs', rows.length, all.length) + ' · 显示 ' + logTh + ' 列';
+      }
       if (sideMetaLogs) sideMetaLogs.textContent = all.length + ' 条';
     };
 
@@ -12326,8 +12684,8 @@
           const tag = disabledReason
             ? '<span class="approver-tag">' + escapeHtml(disabledReason) + '</span>'
             : (isAdmin ? '<span class="approver-tag is-admin">管理员</span>' : '<span class="approver-tag">员工</span>');
-          return '<li class="approver-row' + (selected ? ' is-selected' : '') + (disabled ? ' is-left' : '') + '" data-forward-name="' + escapeHtml(m.name) + '" role="option" aria-selected="' + selected + '">' +
-            '<input type="radio" name="forward-target" tabindex="-1"' + (selected ? ' checked' : '') + (disabled ? ' disabled' : '') + ' aria-label="转交给 ' + escapeHtml(m.name) + '">' +
+          return '<li class="approver-row' + (selected ? ' is-selected' : '') + (disabled ? ' is-left' : '') + '" data-forward-name="' + escapeHtml(m.name) + '">' +
+            '<input type="radio" name="forward-target"' + (selected ? ' checked' : '') + (disabled ? ' disabled' : '') + ' aria-label="转交给 ' + escapeHtml(m.name) + '">' +
             '<span class="approver-avatar" aria-hidden="true">' + escapeHtml(String(m.name || '?').slice(0, 1)) + '</span>' +
             '<span class="approver-info"><span class="approver-name">' + escapeHtml(m.name) + '</span><span class="approver-meta">' + escapeHtml(meta || '—') + '</span></span>' +
             tag +
@@ -12421,6 +12779,7 @@
           if (!row || row.classList.contains('is-left')) return;
           forwardCtx.selected = row.dataset.forwardName;
           renderForwardList();
+          refocusRowInput(forwardListEl, 'data-forward-name', forwardCtx.selected);
         });
       }
       forwardDialog.querySelectorAll('[data-close-forward]').forEach((btn) => {
@@ -14106,6 +14465,7 @@
       }
       adminAssets.dragging = true;
       setCellSel(clickedId, clickedKey, e.shiftKey);
+      if (adminSheetScroll) adminSheetScroll.focus({ preventScroll: true });
     });
     adminSheetBody.addEventListener('mouseover', (e) => {
       if (!adminAssets.dragging) return;
@@ -14130,8 +14490,12 @@
       const activePanel = document.querySelector('.panel[data-panel-panel]:not([hidden])');
       if (!activePanel || activePanel.dataset.panelPanel !== 'assets') return;
       if (isTypingTarget(e.target)) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, [role="button"], summary')) return;
       if (document.querySelector('dialog[open]')) return;
       if (!document.getElementById('panel-assets') || document.getElementById('panel-assets').hidden) return;
+      const focusEl = document.activeElement;
+      const inGrid = !focusEl || focusEl === document.body || !!(focusEl.closest && focusEl.closest('#admin-sheet-scroll'));
+      if (!inGrid) return;
       const ctrl = e.ctrlKey || e.metaKey;
 
       if (ctrl && (e.key === 'a' || e.key === 'A')) {
@@ -14163,9 +14527,6 @@
       if (isEditingAnything()) return;
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault(); moveCellFocus(e.key, e.shiftKey); return;
-      }
-      if (e.key === 'Tab') {
-        e.preventDefault(); moveCellFocus(e.shiftKey ? 'ArrowLeft' : 'ArrowRight', false); return;
       }
       if (e.key === 'Enter' || e.key === 'F2') {
         e.preventDefault();
@@ -14293,6 +14654,7 @@
     histTabs.forEach((btn) => {
       btn.addEventListener('click', () => setHistTab(btn.dataset.histTab));
     });
+    bindTablistKeys(histTabs, (btn) => setHistTab(btn.dataset.histTab));
 
     function openHistoryDialog(assetId) {
       const asset = ASSETS.find((a) => a.id === assetId);
@@ -15963,6 +16325,7 @@
           : '<span class="pill pill-soft">未采集</span>';
         const passPlaceholder = t.passwordSet ? '已设置（留空不修改）' : '未设置';
         const no = (idx + 1 < 10 ? '0' : '') + (idx + 1);
+        const fid = (f) => 'fw-' + f + '-' + idx;
         return '<div class="fw-card' + (t.enabled === false ? ' is-disabled' : '') + '" data-fw-idx="' + idx + '">' +
           '<div class="fw-head">' +
             '<div class="fw-title"><span class="fw-idx">' + no + '</span>' +
@@ -15975,17 +16338,17 @@
             '</div>' +
           '</div>' +
           '<div class="fw-grid">' +
-            '<div class="field span-2"><label>防火墙地址</label><input class="input" type="text" data-fw-field="host" value="' + escapeHtml(t.host) + '" placeholder="例如 10.20.1.1" autocomplete="off"></div>' +
-            '<div class="field"><label>SSH 端口</label><input class="input" type="number" min="1" max="65535" data-fw-field="port" value="' + escapeHtml(t.port) + '"></div>' +
-            '<div class="field"><label>SSH 用户名</label><input class="input" type="text" data-fw-field="user" value="' + escapeHtml(t.user) + '" placeholder="例如 portal_reader" autocomplete="off"></div>' +
-            '<div class="field span-2"><label>SSH 密码</label><input class="input" type="password" data-fw-field="_pw" value="' + escapeHtml(t._pw || '') + '" placeholder="' + passPlaceholder + '" autocomplete="new-password"></div>' +
-            '<div class="field"><label>超时（秒，2–30）</label><input class="input" type="number" min="2" max="30" data-fw-field="timeout" value="' + escapeHtml(t.timeout) + '"></div>' +
-            '<div class="field"><label>私钥路径（可选，优先于密码）</label><input class="input" type="text" data-fw-field="keyPath" value="' + escapeHtml(t.keyPath) + '" placeholder="/var/www/ams/backend/storage/portal_ssh_key" autocomplete="off"></div>' +
+            '<div class="field span-2"><label for="' + fid('host') + '">防火墙地址</label><input class="input" id="' + fid('host') + '" type="text" data-fw-field="host" value="' + escapeHtml(t.host) + '" placeholder="例如 10.20.1.1" autocomplete="off"></div>' +
+            '<div class="field"><label for="' + fid('port') + '">SSH 端口</label><input class="input" id="' + fid('port') + '" type="number" min="1" max="65535" data-fw-field="port" value="' + escapeHtml(t.port) + '"></div>' +
+            '<div class="field"><label for="' + fid('user') + '">SSH 用户名</label><input class="input" id="' + fid('user') + '" type="text" data-fw-field="user" value="' + escapeHtml(t.user) + '" placeholder="例如 portal_reader" autocomplete="off"></div>' +
+            '<div class="field span-2"><label for="' + fid('_pw') + '">SSH 密码</label><input class="input" id="' + fid('_pw') + '" type="password" data-fw-field="_pw" value="' + escapeHtml(t._pw || '') + '" placeholder="' + passPlaceholder + '" autocomplete="new-password"></div>' +
+            '<div class="field"><label for="' + fid('timeout') + '">超时（秒，2–30）</label><input class="input" id="' + fid('timeout') + '" type="number" min="2" max="30" data-fw-field="timeout" value="' + escapeHtml(t.timeout) + '"></div>' +
+            '<div class="field"><label for="' + fid('keyPath') + '">私钥路径（可选，优先于密码）</label><input class="input" id="' + fid('keyPath') + '" type="text" data-fw-field="keyPath" value="' + escapeHtml(t.keyPath) + '" placeholder="/var/www/ams/backend/storage/portal_ssh_key" autocomplete="off"></div>' +
           '</div>' +
           '<details class="fw-adv"><summary>高级设置（采集命令 / 额外 SSH 参数）</summary>' +
             '<div class="fw-grid">' +
-              '<div class="field"><label>采集命令</label><input class="input" type="text" data-fw-field="command" value="' + escapeHtml(t.command) + '" placeholder="display portal user all" autocomplete="off"></div>' +
-              '<div class="field"><label>额外 SSH 参数</label><input class="input" type="text" data-fw-field="sshOptions" value="' + escapeHtml(t.sshOptions) + '" placeholder="-o HostKeyAlgorithms=+ssh-rsa ..." autocomplete="off"></div>' +
+              '<div class="field"><label for="' + fid('command') + '">采集命令</label><input class="input" id="' + fid('command') + '" type="text" data-fw-field="command" value="' + escapeHtml(t.command) + '" placeholder="display portal user all" autocomplete="off"></div>' +
+              '<div class="field"><label for="' + fid('sshOptions') + '">额外 SSH 参数</label><input class="input" id="' + fid('sshOptions') + '" type="text" data-fw-field="sshOptions" value="' + escapeHtml(t.sshOptions) + '" placeholder="-o HostKeyAlgorithms=+ssh-rsa ..." autocomplete="off"></div>' +
             '</div>' +
           '</details>' +
         '</div>';
@@ -16018,6 +16381,12 @@
       portalLoginDefaultUrl: PORTAL_LOGIN_DEFAULT_URL,
       portalSsh: portalSshPayload()
     });
+    const portalCfgDirtyEl = document.getElementById('portal-cfg-dirty');
+    const setPortalCfgDirty = (dirty) => {
+      if (!portalCfgDirtyEl) return;
+      portalCfgDirtyEl.textContent = dirty ? '有未保存的修改' : '';
+      portalCfgDirtyEl.classList.toggle('is-dirty', !!dirty);
+    };
     const portalRuleListEl = document.getElementById('portal-rule-list');
     if (portalRuleListEl) {
       portalRuleListEl.addEventListener('input', (event) => {
@@ -16028,17 +16397,28 @@
         const idx = Number(row.dataset.portalRule);
         if (!PORTAL_LOGIN_RULES[idx]) return;
         PORTAL_LOGIN_RULES[idx][field] = t.value;
+        setPortalCfgDirty(true);
         if (field === 'cidr' || field === 'url') {
           updatePortalRulePreview(row, PORTAL_LOGIN_RULES[idx]);
         }
       });
-      portalRuleListEl.addEventListener('click', (event) => {
+      portalRuleListEl.addEventListener('click', async (event) => {
         const del = event.target && event.target.closest ? event.target.closest('[data-portal-rule-del]') : null;
         if (!del) return;
         const idx = Number(del.dataset.portalRuleDel);
-        if (!Number.isFinite(idx)) return;
+        if (!Number.isFinite(idx) || !PORTAL_LOGIN_RULES[idx]) return;
+        const rule = PORTAL_LOGIN_RULES[idx];
+        const ok = await appConfirm({
+          title: '删除网段规则',
+          targetHtml: '确认删除网段规则「<strong>' + escapeHtml(rule.cidr || '未填写网段') + '</strong>」？',
+          hint: rule.url ? '对应 Portal 服务器：' + rule.url : '',
+          confirmText: '确认删除',
+          danger: true
+        });
+        if (!ok) return;
         PORTAL_LOGIN_RULES.splice(idx, 1);
         renderPortalRuleList();
+        setPortalCfgDirty(true);
       });
     }
     const portalRuleAddBtn = document.getElementById('portal-rule-add');
@@ -16046,6 +16426,7 @@
       portalRuleAddBtn.addEventListener('click', () => {
         PORTAL_LOGIN_RULES.push({ cidr: '', url: '', note: '' });
         renderPortalRuleList();
+        setPortalCfgDirty(true);
         const rows = document.querySelectorAll('#portal-rule-list .portal-rule-row');
         const last = rows[rows.length - 1];
         if (last) {
@@ -16056,7 +16437,7 @@
     }
     const bindPortalInput = (id, handler) => {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('input', () => handler(el.value));
+      if (el) el.addEventListener('input', () => { handler(el.value); setPortalCfgDirty(true); });
     };
     bindPortalInput('portal-default-url', (v) => { PORTAL_LOGIN_DEFAULT_URL = v.trim(); updatePortalDefaultPreview(); });
     bindPortalInput('portal-refresh-interval', (v) => {
@@ -16079,6 +16460,7 @@
         const idx = Number(card.dataset.fwIdx);
         const target = PORTAL_SSH_TARGETS[idx];
         if (!target) return;
+        setPortalCfgDirty(true);
         if (field === 'enabled') {
           target.enabled = !!t.checked;
           card.classList.toggle('is-disabled', !target.enabled);
@@ -16089,13 +16471,24 @@
         if (field === 'timeout') { target.timeout = Number(t.value) || 8; return; }
         target[field] = t.value;
       });
-      portalFwListEl.addEventListener('click', (event) => {
+      portalFwListEl.addEventListener('click', async (event) => {
         const del = event.target && event.target.closest ? event.target.closest('[data-fw-del]') : null;
         if (!del) return;
         const idx = Number(del.dataset.fwDel);
         if (!Number.isFinite(idx) || !PORTAL_SSH_TARGETS[idx]) return;
+        const t = PORTAL_SSH_TARGETS[idx];
+        const labelName = t.name || t.host || ('防火墙 ' + (idx + 1));
+        const ok = await appConfirm({
+          title: '删除防火墙',
+          targetHtml: '确认删除防火墙「<strong>' + escapeHtml(labelName) + '</strong>」？',
+          hint: '删除后采集在线表将不再登录该设备，保存配置后生效。',
+          confirmText: '确认删除',
+          danger: true
+        });
+        if (!ok) return;
         PORTAL_SSH_TARGETS.splice(idx, 1);
         renderPortalFwList();
+        setPortalCfgDirty(true);
       });
     }
     const portalFwAddBtn = document.getElementById('portal-fw-add');
@@ -16107,6 +16500,7 @@
           command: 'display portal user all', timeout: 8, sshOptions: PORTAL_DEFAULT_SSH_OPTIONS, enabled: true
         }, PORTAL_SSH_TARGETS.length));
         renderPortalFwList();
+        setPortalCfgDirty(true);
         const cards = document.querySelectorAll('#portal-fw-list .fw-card');
         const last = cards[cards.length - 1];
         if (last) {
@@ -16140,6 +16534,7 @@
       }
       window.AMS.post('config.save', { config: portalConfigPayload() }).then(() => {
         markPortalPasswordsSaved();
+        setPortalCfgDirty(false);
         return window.AMS.post('portal.refresh', {});
       }).then((res) => {
         if (res && res.status) {
@@ -16167,6 +16562,29 @@
     };
     const portalSshTestBtn = document.getElementById('portal-ssh-test');
     if (portalSshTestBtn) portalSshTestBtn.addEventListener('click', () => saveAndRefreshPortal(portalSshTestBtn));
+    const portalCfgSaveBtn = document.getElementById('portal-cfg-save');
+    if (portalCfgSaveBtn) {
+      portalCfgSaveBtn.addEventListener('click', () => {
+        if (!(window.AMS && window.AMS.enabled)) {
+          showToast('原型演示：未连接后端，无法保存配置');
+          return;
+        }
+        if (portalCfgSaveBtn.disabled) return;
+        portalCfgSaveBtn.disabled = true;
+        const oldText = portalCfgSaveBtn.textContent;
+        portalCfgSaveBtn.textContent = '正在保存…';
+        window.AMS.post('config.save', { config: portalConfigPayload() }).then(() => {
+          markPortalPasswordsSaved();
+          setPortalCfgDirty(false);
+          showToast('Portal 配置已保存');
+        }).catch((err) => {
+          showToast('保存失败：' + (err && err.message ? err.message : '请检查后端服务'), { error: true });
+        }).then(() => {
+          portalCfgSaveBtn.disabled = false;
+          portalCfgSaveBtn.textContent = oldText;
+        });
+      });
+    }
     const portalOnlineRefreshBtn = document.getElementById('portal-online-refresh');
     if (portalOnlineRefreshBtn) portalOnlineRefreshBtn.addEventListener('click', () => saveAndRefreshPortal(portalOnlineRefreshBtn));
 

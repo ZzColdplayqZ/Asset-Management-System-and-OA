@@ -67,7 +67,7 @@
       border-radius: 6px;
     }
 
-    .visually-hidden:where(:not(:focus-within, :active)) {
+    .visually-hidden {
       position: absolute !important;
       clip-path: inset(50%) !important;
       overflow: hidden !important;
@@ -328,7 +328,7 @@
     /* ---------- Card grid ---------- */
     .dashboard {
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
       grid-auto-rows: auto;
       gap: 20px;
       align-items: stretch;
@@ -932,6 +932,7 @@
       background: var(--paper);
       color: var(--ink);
       max-height: calc(100vh - 48px);
+      max-height: calc(100dvh - 48px);
       overflow-y: auto;
     }
     .oa-dialog::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
@@ -989,10 +990,14 @@
       padding: 0;
       background: var(--paper);
       color: var(--ink);
+      max-height: calc(100vh - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
     }
     .oa-pick::backdrop { background: rgba(20, 23, 32, 0.45); backdrop-filter: blur(2px); }
     .pick-body { padding: 24px 26px 22px; }
     .pick-cats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .pick-cats[hidden] { display: none; }
     .pick-cat {
       display: inline-flex;
       align-items: center;
@@ -1058,7 +1063,7 @@
     .field textarea { min-height: 86px; }
     .field input:hover, .field textarea:hover { border-color: var(--muted); }
     .field input::placeholder, .field textarea::placeholder { color: var(--soft); }
-    .field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-tint); outline: 2px solid var(--accent); outline-offset: 2px; }
     .field select {
       width: 100%;
       height: 40px;
@@ -1072,10 +1077,19 @@
       cursor: pointer;
       transition: border-color .15s ease, box-shadow .15s ease;
     }
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) .field select {
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2398a2b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .field select {
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2398a2b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>");
+      }
+    }
     .field select:hover { border-color: var(--muted); }
     .field .req { color: var(--accent); margin-left: 2px; font-weight: 600; }
     .field.is-invalid input, .field.is-invalid textarea, .field.is-invalid select { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
-    .field select:focus, .field input:focus, .field textarea:focus { outline: none; }
+    .field-error { margin: 6px 0 0; color: var(--accent); font-size: 12px; line-height: 1.5; }
+    .field-error[hidden] { display: none; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .oa-fields { display: flex; flex-direction: column; gap: 14px; }
     .oa-fields .field { margin-bottom: 0; }
@@ -1315,6 +1329,7 @@
       transition: border-color .15s ease, background-color .15s ease;
     }
     .field .upload-zone:hover, .field .upload-zone:focus-within { border-color: var(--accent); background: var(--accent-tint); }
+    .field .upload-zone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
     .field .upload-zone > svg { width: 22px; height: 22px; flex: none; color: var(--soft); }
     .field .upload-zone:hover > svg { color: var(--accent); }
     .upload-zone-desc { display: flex; flex-direction: column; min-width: 0; }
@@ -1355,17 +1370,24 @@
     .toast {
       position: fixed;
       left: 50%;
+      right: auto;
+      top: auto;
       bottom: 26px;
+      margin: 0;
       transform: translateX(-50%);
       z-index: 60;
       max-width: min(520px, calc(100vw - 32px));
       padding: 11px 16px;
       background: var(--ink);
       color: var(--paper);
+      border: 0;
       border-radius: 8px;
       font-size: 13px;
       line-height: 1.5;
+      box-shadow: 0 10px 28px rgba(15, 18, 28, 0.24);
+      overflow: visible;
     }
+    .toast:popover-open { display: block; }
     .toast[hidden] { display: none; }
 
     /* ---------- Responsive ---------- */
@@ -1402,20 +1424,32 @@
       .dialog-foot .btn { width: 100%; }
       .field-row { grid-template-columns: 1fr; }
     }
+    @media (max-width: 760px) {
+      .text-btn, .filter-btn, .mode-switch a { min-height: 44px; }
+      .icon-btn { width: 44px; height: 44px; }
+      .upload-item-remove { width: 44px; height: 44px; }
+      .pick-cat { min-height: 44px; }
+    }
     @media (max-width: 560px) {
       .oa-tiles { grid-template-columns: 1fr; }
       .ticket-head { align-items: flex-start; }
       .ticket-meta { grid-template-columns: 1fr; }
+      .range-row { grid-template-columns: 1fr; }
+      .range-row .range-sep { display: none; }
+      .oa-dialog { width: calc(100vw - 24px); max-height: calc(100dvh - 24px); }
+      .oa-pick { width: calc(100vw - 24px); }
+      .oa-form, .pick-body { padding: 20px 16px 18px; }
+      .dialog-head h2 { font-size: 1.55rem; }
     }
     @media (max-width: 480px) {
-      .header-inner { padding: 0 12px; gap: 6px; }
+      .header-inner { flex-wrap: wrap; padding: 8px 12px 6px; min-height: 0; row-gap: 4px; }
+      .header-spacer { display: none; }
+      .header-actions { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
       .brand { font-size: 21px; }
-      .header-actions { gap: 6px; }
-      .mode-switch a { padding: 3px 6px; font-size: 11px; }
-      .icon-btn { width: 34px; height: 34px; }
+      .mode-switch a { padding: 4px 8px; font-size: 11.5px; }
       .avatar { width: 30px; height: 30px; font-size: 12px; }
       .user-chip { padding-left: 6px; gap: 4px; }
-      .logout-btn { height: 26px; padding: 0 7px; }
+      .logout-btn { height: auto; min-height: 44px; padding: 0 10px; }
     }
     @media (max-width: 380px) {
       .user-chip { padding-left: 0; border-left: 0; }
@@ -1474,7 +1508,7 @@
 
     <div class="dashboard">
       <!-- ============ 1. 正在使用设备 ============ -->
-      <section class="card" aria-labelledby="devices-title">
+      <section class="card span-7" aria-labelledby="devices-title">
         <div class="card-head">
           <div>
             <h2 id="devices-title">正在使用设备</h2>
@@ -1533,7 +1567,7 @@
       </section>
 
       <!-- ============ 2. OA 单进度 ============ -->
-      <section class="card" id="oa-tickets" aria-labelledby="oa-progress-title">
+      <section class="card span-5" id="oa-tickets" aria-labelledby="oa-progress-title">
         <div class="card-head">
           <div>
             <h2 id="oa-progress-title">审批单进度</h2>
@@ -1767,12 +1801,12 @@
         </button>
       </div>
       <div class="pick-cats" id="oa-pick-cats" role="group" aria-label="按分类筛选审批"></div>
-      <div class="pick-list" id="oa-pick-list" role="list"></div>
+      <div class="pick-list" id="oa-pick-list"></div>
     </div>
   </dialog>
 
   <!-- 发起审批对话框 -->
-  <dialog class="oa-dialog" id="oa-dialog" aria-labelledby="oa-dialog-title" closedby="any">
+  <dialog class="oa-dialog" id="oa-dialog" aria-labelledby="oa-dialog-title" closedby="none">
     <form class="oa-form" id="oa-form">
       <div class="dialog-head">
         <div>
@@ -1838,7 +1872,7 @@
     </div>
   </dialog>
 
-  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual" hidden></div>
 
   <script src="api.js?v=1.39"></script>
   <script>
@@ -1848,14 +1882,38 @@
     const __AMS_S = window.__AMS_STATE__ || null;
     const toast = document.getElementById('toast');
     let toastTimer = null;
-    const showToast = (message) => {
+    const hideToast = () => {
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+      try {
+        if (typeof toast.hidePopover === 'function' && toast.matches(':popover-open')) toast.hidePopover();
+      } catch (e) {}
+      toast.hidden = true;
+      if (toast.parentElement !== document.body) document.body.appendChild(toast);
+    };
+    const showToast = (message, options) => {
+      const opts = (options && typeof options === 'object') ? options : {};
+      if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
       toast.textContent = message;
       toast.hidden = false;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { toast.hidden = true; }, 2800);
+      toast.setAttribute('role', opts.error ? 'alert' : 'status');
+      toast.setAttribute('aria-live', opts.error ? 'assertive' : 'polite');
+      let shown = false;
+      try {
+        if (typeof toast.showPopover === 'function') {
+          if (!toast.matches(':popover-open')) toast.showPopover();
+          shown = toast.matches(':popover-open');
+        }
+      } catch (e) { shown = false; }
+      if (!shown) {
+        /* 不支持 Popover 时挂载到当前打开的对话框内，避免被 top-layer 遮罩压住 */
+        const openDlg = document.querySelector('dialog[open]');
+        if (openDlg) openDlg.appendChild(toast);
+        else if (toast.parentElement !== document.body) document.body.appendChild(toast);
+      }
+      toastTimer = setTimeout(hideToast, opts.error ? 5000 : 2800);
     };
     window.addEventListener('ams-api-error', (event) => {
-      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'));
+      showToast('后端请求失败：' + ((event.detail && event.detail.message) || '请检查后端服务'), { error: true });
     });
 
     /* ---------- Theme toggle (system default, two-state override) ---------- */
@@ -2033,7 +2091,7 @@
       const list = APPROVAL_TPLS.filter((t) => pickCategory === 'all' || t.category === pickCategory);
       oaPickList.innerHTML = list.length
         ? list.map((t) =>
-            '<button class="pick-item" type="button" role="listitem" data-pick-tpl="' + esc(t.id) + '">' +
+            '<button class="pick-item" type="button" data-pick-tpl="' + esc(t.id) + '">' +
               '<span class="pick-item-top"><span class="pick-item-name">' + esc(t.name) + '</span><span class="pick-item-cat">' + esc(t.category) + '</span></span>' +
               (t.desc ? '<span class="pick-item-desc">' + esc(t.desc) + '</span>' : '') +
             '</button>'
@@ -2064,6 +2122,7 @@
       openOaForm();
     });
     oaPickDialog.querySelectorAll('[data-close-pick]').forEach((btn) => btn.addEventListener('click', () => oaPickDialog.close()));
+    oaPickDialog.addEventListener('click', (event) => { if (event.target === oaPickDialog) oaPickDialog.close(); });
     document.getElementById('oa-repick').addEventListener('click', () => {
       oaDialog.close();
       openPick();
@@ -2130,6 +2189,7 @@
       ctx.menu.hidden = true;
       ctx.picker.classList.remove('is-open');
       ctx.input.setAttribute('aria-expanded', 'false');
+      ctx.input.removeAttribute('aria-activedescendant');
     };
     const renderAssetSinglePicked = (fieldEl, value) => {
       const pickedEl = fieldEl ? fieldEl.querySelector('[data-asset-picked]') : null;
@@ -2199,7 +2259,7 @@
         ? list.map((a) => {
             const sel = isSelected(a.id);
             const owner = oaAssetOwnerLabel(a);
-            return '<button class="asset-option' + (sel ? ' is-selected' : '') + '" type="button" role="option" aria-selected="' + sel + '" data-asset-opt="' + esc(a.id) + '">' +
+            return '<button class="asset-option' + (sel ? ' is-selected' : '') + '" type="button" role="option" id="' + esc(ctx.menu.id) + '-opt-' + esc(a.id) + '" aria-selected="' + sel + '" data-asset-opt="' + esc(a.id) + '">' +
               '<span class="asset-option-main"><span class="asset-option-id">' + (ctx.multi && sel ? '✓ ' : '') + esc(a.id) + '</span>' +
               (a.name ? '<span class="asset-option-name">' + esc(a.name) + '</span>' : '') +
               (owner ? '<span class="asset-option-owner">' + esc(owner) + '</span>' : '') + '</span>' +
@@ -2315,7 +2375,12 @@
             ctx.activeIdx = ctx.activeIdx < 0 ? (delta > 0 ? 0 : list.length - 1) : (ctx.activeIdx + delta + list.length) % list.length;
             menu.querySelectorAll('.asset-option').forEach((el, idx) => el.classList.toggle('is-active', idx === ctx.activeIdx));
             const active = menu.querySelector('.asset-option.is-active');
-            if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+            if (active) {
+              if (active.id) ctx.input.setAttribute('aria-activedescendant', active.id);
+              if (active.scrollIntoView) active.scrollIntoView({ block: 'nearest' });
+            } else {
+              ctx.input.removeAttribute('aria-activedescendant');
+            }
           } else if (event.key === 'Enter' && isOpen) {
             const list = ctx.matches || [];
             if (ctx.activeIdx >= 0 && list[ctx.activeIdx]) {
@@ -2520,7 +2585,7 @@
           '<label for="' + fid + '">' + esc(safeName) + ' ' + req + (multi ? '<span class="optional">可多选</span>' : '') + '</label>' +
           '<div class="asset-picker" data-asset-picker="' + i + '">' +
             '<input id="' + fid + '" class="asset-picker-input" type="text" placeholder="' + (multi ? '搜索并选择资产（可多选）' : '选择或输入资产编号 / 名称') + '" data-oa-input autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + menuId + '" aria-autocomplete="list">' +
-            '<button class="asset-picker-toggle" type="button" tabindex="-1" data-asset-toggle aria-label="展开资产列表">' +
+            '<button class="asset-picker-toggle" type="button" data-asset-toggle aria-label="展开资产列表">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>' +
             '</button>' +
             '<div class="asset-menu" id="' + menuId + '" role="listbox" aria-label="资产列表" hidden></div>' +
@@ -2650,9 +2715,52 @@
         }
       });
     };
+    const clearOaFieldError = (w) => {
+      if (!w) return;
+      w.classList.remove('is-invalid');
+      const errEl = w.querySelector(':scope > [data-oa-error]');
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.hidden = true;
+      }
+      w.querySelectorAll('[aria-invalid="true"]').forEach((el) => el.removeAttribute('aria-invalid'));
+      w.querySelectorAll('[aria-describedby]').forEach((el) => {
+        const ids = String(el.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id.indexOf('oa-err-') !== 0);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      });
+    };
+    const setOaFieldError = (w, message) => {
+      if (!w) return;
+      w.classList.add('is-invalid');
+      let errEl = w.querySelector(':scope > [data-oa-error]');
+      if (!errEl) {
+        errEl = document.createElement('p');
+        errEl.className = 'field-error';
+        errEl.setAttribute('data-oa-error', '');
+        errEl.id = 'oa-err-' + (w.dataset.oaField || '0');
+        w.appendChild(errEl);
+      }
+      errEl.textContent = message || '';
+      errEl.hidden = !message;
+      if (message) {
+        w.querySelectorAll('input:not([type="hidden"]), textarea, select').forEach((el) => {
+          el.setAttribute('aria-invalid', 'true');
+          el.setAttribute('aria-describedby', errEl.id);
+        });
+      }
+    };
     if (oaFieldsEl) {
-      oaFieldsEl.addEventListener('input', () => evalOaConditions());
-      oaFieldsEl.addEventListener('change', () => evalOaConditions());
+      oaFieldsEl.addEventListener('input', (event) => {
+        const w = event.target && event.target.closest ? event.target.closest('[data-oa-field]') : null;
+        if (w) clearOaFieldError(w);
+        evalOaConditions();
+      });
+      oaFieldsEl.addEventListener('change', (event) => {
+        const w = event.target && event.target.closest ? event.target.closest('[data-oa-field]') : null;
+        if (w) clearOaFieldError(w);
+        evalOaConditions();
+      });
       oaFieldsEl.addEventListener('keyup', () => evalOaConditions());
       oaFieldsEl.addEventListener('click', () => { setTimeout(evalOaConditions, 0); });
       oaFieldsEl.addEventListener('drop', () => { setTimeout(evalOaConditions, 0); });
@@ -2690,6 +2798,9 @@
         parts.push(renderOaFieldHtml(f, key));
       });
       oaFieldsEl.innerHTML = parts.join('');
+      oaFieldsEl.querySelectorAll('[data-oa-field][data-oa-required="1"]').forEach((w) => {
+        w.querySelectorAll('input, textarea, select').forEach((el) => el.setAttribute('aria-required', 'true'));
+      });
       oaFieldsEl.querySelectorAll('input[type="file"][data-file-field]').forEach((inp) => {
         inp.addEventListener('change', () => {
           const key = inp.dataset.fileField;
@@ -2779,12 +2890,19 @@
       }
       openPick();
     };
+    let oaSubmitting = false;
+    const oaSubmitBtn = oaForm.querySelector('button[type="submit"]');
+    const closeOaDialog = () => { if (!oaSubmitting) oaDialog.close(); };
     oaDialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
-      btn.addEventListener('click', () => oaDialog.close());
+      btn.addEventListener('click', closeOaDialog);
+    });
+    oaDialog.addEventListener('cancel', (event) => {
+      if (oaSubmitting) event.preventDefault();
     });
     oaDialog.addEventListener('close', () => closeAssetMenu());
     oaForm.addEventListener('submit', (event) => {
       event.preventDefault();
+      if (oaSubmitting) return;
       closeAssetMenu();
       const tpl = selectedTemplate || APPROVAL_TPLS[0] || { name: '资产借用申请', desc: '', category: '其他', fields: [] };
       const type = templateDisplayType(tpl);
@@ -2797,16 +2915,26 @@
         if (w.closest('.oa-cond-group[hidden]')) return;
         const key = w.dataset.fieldName;
         const ftype = w.dataset.fieldType;
-        const value = readOaFieldValue(w);
+        let value = readOaFieldValue(w);
+        let assetInvalid = false;
+        if (ftype === '资产选择' && w.dataset.oaMulti !== '1' && value) {
+          assetInvalid = !oaFormAssets().some((a) => a.id === value);
+          if (assetInvalid) value = '';
+        }
         if (ftype === '图片' || ftype === '附件' || ftype === '文字+图片') visibleFileKeys.push(w.dataset.oaField);
         fieldsObj[key] = value;
-        const invalid = w.dataset.oaRequired === '1' && !value;
-        w.classList.toggle('is-invalid', invalid);
-        if (invalid) errors.push({ w, key });
+        const invalid = assetInvalid || (w.dataset.oaRequired === '1' && !value);
+        if (invalid) {
+          const msg = assetInvalid ? '请从资产列表中选择有效资产' : '请填写必填项「' + key + '」';
+          setOaFieldError(w, msg);
+          errors.push({ w, key, msg });
+        } else {
+          clearOaFieldError(w);
+        }
       });
       if (errors.length) {
-        showToast('请填写必填项：「' + errors[0].key + '」');
-        const target = errors[0].w.querySelector('input,textarea,select');
+        showToast(errors[0].msg, { error: true });
+        const target = errors[0].w.querySelector('input:not([type="hidden"]),textarea,select');
         if (target && target.focus) target.focus();
         try { errors[0].w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
         return;
@@ -2825,13 +2953,26 @@
         if (rangeDef && fieldsObj[rangeDef.name]) date = fieldsObj[rangeDef.name];
       }
       const files = visibleFileKeys.reduce((all, k) => all.concat(oaFieldFiles[k] || []), []);
-      oaForm.reset();
-      oaFieldsEl.innerHTML = '';
-      oaFieldFiles = {};
-      currentOaFields = [];
-      selectedTemplate = null;
-      oaDialog.close();
+      const resetFormState = () => {
+        oaForm.reset();
+        oaFieldsEl.innerHTML = '';
+        oaFieldFiles = {};
+        currentOaFields = [];
+        selectedTemplate = null;
+        oaSubmitting = false;
+        if (oaSubmitBtn) {
+          oaSubmitBtn.disabled = false;
+          oaSubmitBtn.textContent = '提交申请';
+        }
+      };
+      oaSubmitting = true;
+      if (oaSubmitBtn) {
+        oaSubmitBtn.disabled = true;
+        oaSubmitBtn.textContent = '正在提交…';
+      }
       if (!(window.AMS && window.AMS.enabled)) {
+        resetFormState();
+        oaDialog.close();
         const attachmentNote = files.length ? '，附件 ' + files.length + ' 个' : '';
         showToast('原型演示：' + type + ' 申请已提交（未连接后端' + attachmentNote + '）');
         return;
@@ -2862,9 +3003,16 @@
           expandedTickets.add(ticket.id);
           applyTicketFilter('active');
         }
+        resetFormState();
+        oaDialog.close();
         showToast('已提交「' + type + '」申请 · 单号 ' + ticket.id);
       })).catch((err) => {
-        showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'));
+        oaSubmitting = false;
+        if (oaSubmitBtn) {
+          oaSubmitBtn.disabled = false;
+          oaSubmitBtn.textContent = '提交申请';
+        }
+        showToast('提交失败：' + (err && err.message ? err.message : '请检查后端服务'), { error: true });
       }).then(() => {
         ticketsPollBusy = false;
         refreshEmployeeState();
@@ -3184,7 +3332,7 @@
       renderHeroSummary();
     };
 
-    const applyTicketFilter = (status) => {
+    const applyTicketFilter = (status, restoreFocus) => {
       ticketFilter = status === 'ended' ? 'ended' : 'active';
       ticketFilterBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.ticketFilter === ticketFilter)));
       if (ticketsData) {
@@ -3193,6 +3341,10 @@
         Array.from(document.querySelectorAll('.ticket')).forEach((article) => {
           article.hidden = article.dataset.status !== ticketFilter;
         });
+      }
+      if (restoreFocus) {
+        const fb = ticketFilterBtns.find((btn) => btn.dataset.ticketFilter === ticketFilter);
+        if (fb && fb.focus) fb.focus();
       }
     };
     const markTicketRead = (id) => {
@@ -3215,7 +3367,7 @@
           });
         }
         expandedTickets.delete(id);
-        applyTicketFilter(ticketFilter);
+        applyTicketFilter(ticketFilter, true);
         showToast(ticketEffectiveStatus(t) === 'ended' ? '已标记已读，抄送已归入「已结束」' : '已标记已读，审批单仍在进行中');
       };
       if (window.AMS && window.AMS.enabled) {
@@ -3251,7 +3403,7 @@
           });
         }
         expandedTickets.delete(id);
-        applyTicketFilter(ticketFilter);
+        applyTicketFilter(ticketFilter, true);
         showToast('已撤销申请，记录已保留在审批日志');
       };
       if (window.AMS && window.AMS.enabled) {
@@ -3278,7 +3430,7 @@
           ticketsPollInflight = false;
           if (!data || !data.ok) return;
           if (data.authRequired && !data.session) {
-            window.location.replace('login.html?next=' + encodeURIComponent('/prototype/index.html'));
+            window.location.replace('../backend/index.php?action=auth.ip_entry&next=' + encodeURIComponent('/prototype/index.html'));
             return;
           }
           if (Array.isArray(data.employeeTemplates)) {
@@ -3326,6 +3478,7 @@
     };
     if (ticketCancelDialog) {
       ticketCancelDialog.querySelectorAll('[data-close-cancel]').forEach((btn) => btn.addEventListener('click', () => ticketCancelDialog.close()));
+      ticketCancelDialog.addEventListener('click', (event) => { if (event.target === ticketCancelDialog) ticketCancelDialog.close(); });
       if (ticketCancelConfirm) {
         ticketCancelConfirm.addEventListener('click', () => {
           const id = cancelTicketId;
@@ -3518,7 +3671,7 @@
           '<div><p class="device-name">' + esc(a.name || a.id) + '</p><p class="device-meta">' + meta.join(sep) + '</p></div>' +
           '<div class="device-side">' + side + '</div>' +
         '</li>';
-      }).join('') || '<li class="device"><div><p class="device-name">暂无在用设备</p><p class="device-meta"><span>当前没有登记在您名下的资产</span></p></div></li>';
+      }).join('') || '<li class="device"><span class="device-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + iconOf('') + '</svg></span><div><p class="device-name">暂无在用设备</p><p class="device-meta"><span>当前没有登记在您名下的资产</span></p></div></li>';
       const cardMeta = document.querySelector('.card[aria-labelledby="devices-title"] .card-meta');
       if (cardMeta) {
         const inUse = mine.filter((a) => a.status === '使用中').length;
