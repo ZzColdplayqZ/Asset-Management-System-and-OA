@@ -30,8 +30,11 @@
       --accent: light-dark(#bf4520, #f08a59);
       --accent-tint: light-dark(rgba(191, 69, 32, 0.08), rgba(240, 138, 89, 0.15));
       --on-accent: light-dark(#ffffff, #1c2029);
+      --ok: light-dark(#2f7d4f, #7fc49a);
+      --ok-tint: light-dark(rgba(47, 125, 79, 0.08), rgba(127, 196, 154, 0.14));
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html { -webkit-text-size-adjust: 100%; }
     body {
       margin: 0;
@@ -48,7 +51,7 @@
       -webkit-font-smoothing: antialiased;
     }
     .card {
-      width: min(440px, 100%);
+      width: min(460px, 100%);
       background: var(--surface);
       border: 1px solid var(--rule);
       border-radius: 12px;
@@ -56,16 +59,16 @@
     }
     .brand { font-family: var(--font-serif); font-size: 26px; line-height: 1; color: var(--ink); margin-bottom: 22px; }
     .brand span { color: var(--accent); margin: 0 2px; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; line-height: 1.35; }
+    p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
     .eyebrow {
       font-family: var(--font-mono);
       font-size: 10.5px;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--soft);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-    h1 { font-size: 20px; font-weight: 600; margin: 0 0 10px; line-height: 1.35; }
-    p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
     .msg {
       margin: 0 0 16px;
       padding: 10px 12px;
@@ -77,7 +80,57 @@
       line-height: 1.6;
     }
     .msg[hidden] { display: none; }
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .auth-form {
+      margin: 0 0 4px;
+      padding: 18px 16px 14px;
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+    .auth-form[hidden] { display: none; }
+    .form-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .form-head h2 { font-size: 15px; font-weight: 600; margin: 0; color: var(--ink); }
+    .portal-target {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--soft);
+      max-width: 60%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .portal-target[hidden] { display: none; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 5px; }
+    .field input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--rule-solid);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13.5px;
+      box-sizing: border-box;
+      transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .field input:hover { border-color: var(--muted); }
+    .field input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .field input::placeholder { color: var(--soft); }
+    .form-msg {
+      margin: 0 0 12px;
+      padding: 9px 11px;
+      border-left: 2px solid var(--accent);
+      background: var(--accent-tint);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    .form-msg[hidden] { display: none; }
+    .form-msg.is-ok { border-left-color: var(--ok); background: var(--ok-tint); }
+    .form-msg.is-info { border-left-color: var(--rule-solid); background: var(--surface); color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .btn {
       display: inline-flex;
       align-items: center;
@@ -94,77 +147,150 @@
       text-decoration: none;
       cursor: pointer;
       white-space: nowrap;
-      transition: border-color .15s ease, background-color .15s ease;
+      transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease, transform .12s ease;
     }
     .btn:hover { border-color: var(--ink); background: var(--surface); }
-    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-    .btn-primary:hover { border-color: var(--ink); color: var(--on-accent); }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 28%, transparent); }
+    .btn-primary:hover { background: color-mix(in srgb, var(--accent) 90%, #000); border-color: var(--accent); color: var(--on-accent); }
+    .btn-block { width: 100%; }
     .btn[hidden] { display: none; }
-    .foot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); }
-    .admin-login { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--rule-solid); }
-    .admin-login h2 { font-size: 14px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
-    .admin-login p { margin: 0 0 12px; font-size: 12.5px; color: var(--soft); }
-    .admin-login .field { margin-bottom: 10px; }
-    .admin-login label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .admin-login input {
-      width: 100%;
-      height: 38px;
-      padding: 0 12px;
-      border: 1px solid var(--rule-solid);
-      border-radius: 8px;
-      background: var(--surface);
-      color: var(--ink);
-      font-size: 13.5px;
-      box-sizing: border-box;
+    .auth-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .link-btn {
+      padding: 2px 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
     }
-    .admin-login input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .link-btn:hover { text-decoration: underline; }
+    .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); line-height: 1.6; }
+    .foot .mono { font-family: var(--font-mono); }
+    .admin-login { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule-solid); }
+    .admin-login summary { font-size: 12.5px; font-weight: 500; color: var(--soft); cursor: pointer; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 5px; }
+    .admin-login summary::-webkit-details-marker { display: none; }
+    .admin-login summary::before { content: '▸'; font-size: 10px; transition: transform .15s ease; }
+    .admin-login[open] summary::before { transform: rotate(90deg); }
+    .admin-login .admin-body { padding-top: 12px; }
     .admin-login .btn { width: 100%; margin-top: 6px; }
     .admin-login .err { margin: 8px 0 0; color: var(--accent); font-size: 12.5px; }
     .admin-login .err[hidden] { display: none; }
-    .foot .mono { font-family: var(--font-mono); }
   </style>
 </head>
 <body>
   <main class="card" aria-labelledby="login-title">
     <div class="brand">AMS<span>·</span>OA</div>
-    <h1 id="login-title">需要登录</h1>
-    <p>AMS·OA 会根据当前内网 IP 匹配 Portal 在线登录人并自动识别；未匹配到时请前往 Portal 完成网络认证，认证成功后会自动跳转回 <span class="mono">auth.qlcs.com</span> 并登录。</p>
+    <h1 id="login-title">登录</h1>
+    <p>请输入 Portal 账号和密码登录，系统会通过当前网段对应的 Portal 认证服务器完成认证并进入 AMS·OA；如需修改密码可切换到「修改 Portal 密码」。</p>
     <p class="msg" id="login-msg" hidden></p>
+
+    <!-- Portal 账号登录 -->
+    <form class="auth-form" id="portal-login-form" autocomplete="off" novalidate>
+      <div class="form-head">
+        <h2>Portal 账号登录</h2>
+        <span class="portal-target" id="portal-target" hidden></span>
+      </div>
+      <div class="field">
+        <label for="portal-username">Portal 账号</label>
+        <input id="portal-username" name="username" type="text" placeholder="请输入 Portal 账号" autocomplete="username" maxlength="253">
+      </div>
+      <div class="field">
+        <label for="portal-password">Portal 密码</label>
+        <input id="portal-password" name="password" type="password" placeholder="请输入 Portal 密码" autocomplete="current-password" maxlength="63">
+      </div>
+      <p class="form-msg" id="portal-msg" hidden></p>
+      <div class="actions">
+        <button class="btn btn-primary btn-block" type="submit" id="portal-login-btn">登录</button>
+      </div>
+      <div class="auth-links">
+        <button class="link-btn" type="button" id="to-change-pwd">修改 Portal 密码</button>
+        <span class="portal-target" id="portal-target-inline" hidden></span>
+      </div>
+    </form>
+
+    <!-- 修改 Portal 密码 -->
+    <form class="auth-form" id="portal-pwd-form" autocomplete="off" novalidate hidden>
+      <div class="form-head">
+        <h2>修改 Portal 密码</h2>
+        <span class="portal-target" id="portal-target-pwd" hidden></span>
+      </div>
+      <div class="field">
+        <label for="cp-username">Portal 账号</label>
+        <input id="cp-username" name="cp-username" type="text" placeholder="请输入 Portal 账号" autocomplete="username" maxlength="253">
+      </div>
+      <div class="field">
+        <label for="cp-old">原密码</label>
+        <input id="cp-old" type="password" placeholder="请输入原密码" autocomplete="current-password" maxlength="63">
+      </div>
+      <div class="field">
+        <label for="cp-new">新密码</label>
+        <input id="cp-new" type="password" placeholder="请输入新密码" autocomplete="new-password" maxlength="63">
+      </div>
+      <div class="field">
+        <label for="cp-confirm">确认新密码</label>
+        <input id="cp-confirm" type="password" placeholder="请再次输入新密码" autocomplete="new-password" maxlength="63">
+      </div>
+      <p class="form-msg" id="cp-msg" hidden></p>
+      <div class="actions">
+        <button class="btn btn-primary btn-block" type="submit" id="cp-submit">修改密码</button>
+        <button class="btn btn-block" type="button" id="cp-back">返回登录</button>
+      </div>
+    </form>
+
     <div class="actions">
-      <a class="btn btn-primary" id="portal-link" href="#" hidden>前往 Portal 认证</a>
       <button class="btn" type="button" id="recheck-btn">重新检测 Portal 登录</button>
       <button class="btn" type="button" id="retry-btn">重新加载</button>
     </div>
-    <form class="admin-login" id="admin-login-form" autocomplete="off">
-      <h2>超级管理员登录</h2>
-      <div class="field">
-        <label for="admin-username">账号</label>
-        <input id="admin-username" name="username" type="text" placeholder="admin" autocomplete="username">
+
+    <details class="admin-login" id="admin-login-details">
+      <summary>超级管理员登录</summary>
+      <div class="admin-body">
+        <form id="admin-login-form" autocomplete="off">
+          <div class="field">
+            <label for="admin-username">账号</label>
+            <input id="admin-username" name="username" type="text" placeholder="admin" autocomplete="username">
+          </div>
+          <div class="field">
+            <label for="admin-password">密码</label>
+            <input id="admin-password" name="password" type="password" placeholder="密码" autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary" type="submit" id="admin-login-btn">登录</button>
+          <p class="err" id="admin-login-err" hidden></p>
+        </form>
       </div>
-      <div class="field">
-        <label for="admin-password">密码</label>
-        <input id="admin-password" name="password" type="password" placeholder="密码" autocomplete="current-password">
-      </div>
-      <button class="btn btn-primary" type="submit" id="admin-login-btn">登录</button>
-      <p class="err" id="admin-login-err" hidden></p>
-    </form>
+    </details>
+
+    <div class="foot">
+      当前设备已通过 Portal 认证时，打开 AMS 会显示登录人确认页；也可以直接在此输入 Portal 账号和密码登录。
+    </div>
   </main>
 
   <script>
     (function () {
       'use strict';
+      var API = '../backend/index.php';
       var params = new URLSearchParams(location.search);
       var msgEl = document.getElementById('login-msg');
       var next = params.get('next') || '';
       var safeNext = function () {
         return next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 && next.indexOf('\\') < 0 ? next : 'index.html';
       };
+      var entryNext = next && next.indexOf('/') === 0 && next.indexOf('//') !== 0 && next.indexOf('\\') < 0 ? next : '/prototype/index.html';
+      var showLoginMsg = function (text, cls) {
+        msgEl.textContent = text || '';
+        msgEl.className = 'msg' + (cls ? ' ' + cls : '');
+        msgEl.hidden = !text;
+      };
 
       /* Portal 认证成功后跳到本页并携带一次性 ticket：自动换取会话后进入目标页，失败回到本页显示原因 */
       var ticket = params.get('ticket') || '';
       if (ticket) {
-        msgEl.textContent = 'Portal 认证成功，正在登录…';
-        msgEl.hidden = false;
+        showLoginMsg('Portal 认证成功，正在登录…');
         location.replace('../backend/index.php?action=auth.portal_login&ticket=' +
           encodeURIComponent(ticket) + '&next=' + encodeURIComponent(safeNext()));
         return;
@@ -174,8 +300,7 @@
       var portalUser = params.get('portal_user') || '';
       var portalPhone = params.get('portal_phone') || '';
       if (portalUser && portalPhone) {
-        msgEl.textContent = 'Portal 认证成功，正在登录…';
-        msgEl.hidden = false;
+        showLoginMsg('Portal 认证成功，正在登录…');
         fetch('../backend/index.php?action=auth.portal_ticket', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -187,33 +312,206 @@
               location.replace('../backend/index.php?action=auth.portal_login&ticket=' +
                 encodeURIComponent(data.ticket) + '&next=' + encodeURIComponent(safeNext()));
             } else {
-              msgEl.textContent = '登录失败：' + ((data && data.error) || '创建登录票据失败');
+              showLoginMsg('登录失败：' + ((data && data.error) || '创建登录票据失败'));
             }
           })
           .catch(function () {
-            msgEl.textContent = '登录失败：无法连接后端服务';
+            showLoginMsg('登录失败：无法连接后端服务');
           });
         return;
       }
 
       var reason = params.get('error');
       if (reason) {
-        msgEl.textContent = '登录失败：' + reason;
-        msgEl.hidden = false;
+        showLoginMsg('登录失败：' + reason);
+      } else if (params.get('portal_required') === '1') {
+        showLoginMsg('当前设备尚未通过 Portal 认证，请使用 Portal 账号和密码登录。');
       } else if (params.get('ipdenied') === '1') {
-        msgEl.textContent = '已选择「不是我」。请在 Portal 重新认证为本人账号，Portal 认证成功后会自动跳回并重新识别；也可以点击「重新检测 Portal 登录」。';
-        msgEl.hidden = false;
+        showLoginMsg('已选择「不是我」。请在下方输入本人 Portal 账号和密码重新登录。');
       } else if (params.get('suppressed') === '1' || params.get('logout') === '1') {
-        msgEl.textContent = '已退出登录。本浏览器本次会话不再自动免登；如需重新进入，请重新检测 Portal 登录或前往 Portal 认证。';
-        msgEl.hidden = false;
+        showLoginMsg('已退出登录。请输入 Portal 账号和密码登录，或点击「重新检测 Portal 登录」。');
       } else if (params.get('no_portal_rule') === '1') {
-        msgEl.textContent = '当前内网 IP 未配置对应的 Portal 登录页跳转地址，请联系管理员在「07 系统配置」中添加网段规则。';
-        msgEl.hidden = false;
+        showLoginMsg('当前内网 IP 未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
       }
-      var portalLink = document.getElementById('portal-link');
+
+      var portalLoginUrl = '';
+      var portalLogonUrl = '';
+      var portalTargetEls = [
+        document.getElementById('portal-target'),
+        document.getElementById('portal-target-inline'),
+        document.getElementById('portal-target-pwd')
+      ];
+      var portalLoginForm = document.getElementById('portal-login-form');
+      var portalPwdForm = document.getElementById('portal-pwd-form');
+      var portalUserInput = document.getElementById('portal-username');
+      var portalPassInput = document.getElementById('portal-password');
+      var portalMsgEl = document.getElementById('portal-msg');
+      var portalLoginBtn = document.getElementById('portal-login-btn');
+      var toChangePwdBtn = document.getElementById('to-change-pwd');
+      var cpUserInput = document.getElementById('cp-username');
+      var cpOldInput = document.getElementById('cp-old');
+      var cpNewInput = document.getElementById('cp-new');
+      var cpConfirmInput = document.getElementById('cp-confirm');
+      var cpMsgEl = document.getElementById('cp-msg');
+      var cpSubmitBtn = document.getElementById('cp-submit');
+      var cpBackBtn = document.getElementById('cp-back');
+      var portalBusy = false;
+
+      var showPortalMsg = function (text, kind) {
+        portalMsgEl.textContent = text || '';
+        portalMsgEl.className = 'form-msg' + (kind === 'ok' ? ' is-ok' : (kind === 'info' ? ' is-info' : ''));
+        portalMsgEl.hidden = !text;
+      };
+      var showCpMsg = function (text, kind) {
+        cpMsgEl.textContent = text || '';
+        cpMsgEl.className = 'form-msg' + (kind === 'ok' ? ' is-ok' : (kind === 'info' ? ' is-info' : ''));
+        cpMsgEl.hidden = !text;
+      };
+      var postAction = function (action, payload) {
+        return fetch(API + '?action=' + encodeURIComponent(action), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload || {})
+        }).then(function (res) {
+          return res.json().catch(function () { return { ok: false, error: 'HTTP ' + res.status }; });
+        }).then(function (data) {
+          if (!data || !data.ok) throw new Error((data && data.error) || '请求失败');
+          return data;
+        });
+      };
+      var hostOf = function (url) {
+        try { return new URL(url, location.href).host; } catch (e) { return ''; }
+      };
+      var setPortalServerHint = function () {
+        var host = hostOf(portalLoginUrl);
+        portalTargetEls.forEach(function (el) {
+          if (!el) return;
+          if (host) {
+            el.textContent = 'Portal 服务器：' + host;
+            el.hidden = false;
+          } else {
+            el.hidden = true;
+          }
+        });
+      };
+
+      /* 读取后端按当前客户端 IP 网段解析出的 Portal 服务器地址（portalLoginUrl / portalLogonUrl） */
+      fetch(API + '?action=state', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (res) { return res.json().catch(function () { return null; }); })
+        .then(function (data) {
+          if (data && data.session) {
+            // 已是登录状态（例如在另一标签页登录），直接回原页面
+            location.replace(safeNext());
+            return;
+          }
+          portalLoginUrl = data && data.portalLoginUrl ? String(data.portalLoginUrl) : '';
+          portalLogonUrl = data && data.portalLogonUrl ? String(data.portalLogonUrl) : '';
+          setPortalServerHint();
+          if (!portalLogonUrl) {
+            portalLoginBtn.disabled = true;
+            cpSubmitBtn.disabled = true;
+            showPortalMsg('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
+          }
+        })
+        .catch(function () {});
+
+      portalLoginForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (portalBusy) return;
+        var u = portalUserInput.value.trim();
+        var pw = portalPassInput.value;
+        if (!u || !pw) { showPortalMsg('请输入 Portal 账号和密码'); return; }
+        if (!portalLogonUrl) {
+          showPortalMsg('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
+          return;
+        }
+        portalBusy = true;
+        portalLoginBtn.disabled = true;
+        portalLoginBtn.textContent = '正在登录…';
+        showPortalMsg('正在通过当前网段的 Portal 服务器认证…', 'info');
+        var form = new URLSearchParams();
+        form.set('PtUser', u);
+        form.set('PtPwd', pw);
+        form.set('PtButton', 'Logon');
+        // 浏览器直接向当前网段对应的 Portal 服务器提交认证（防火墙按来源 IP 绑定 Portal 会话）
+        fetch(portalLogonUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          credentials: 'include',
+          body: form
+        }).then(function () {}, function () {}).then(function () {
+          return postAction('auth.portal_direct_login', { username: u, next: entryNext });
+        }).then(function (res) {
+          location.replace(res.next || '/prototype/index.html');
+        }).catch(function (err) {
+          portalBusy = false;
+          portalLoginBtn.disabled = false;
+          portalLoginBtn.textContent = '登录';
+          showPortalMsg('登录失败：' + (err && err.message ? err.message : '请检查 Portal 账号和密码'));
+        });
+      });
+
+      toChangePwdBtn.addEventListener('click', function () {
+        cpUserInput.value = portalUserInput.value.trim();
+        cpOldInput.value = '';
+        cpNewInput.value = '';
+        cpConfirmInput.value = '';
+        showCpMsg('');
+        portalLoginForm.hidden = true;
+        portalPwdForm.hidden = false;
+        (cpUserInput.value ? cpOldInput : cpUserInput).focus();
+      });
+      cpBackBtn.addEventListener('click', function () {
+        if (cpUserInput.value.trim()) portalUserInput.value = cpUserInput.value.trim();
+        portalPwdForm.hidden = true;
+        portalLoginForm.hidden = false;
+        portalPassInput.value = '';
+        portalPassInput.focus();
+      });
+      portalPwdForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (portalBusy) return;
+        var u = cpUserInput.value.trim();
+        var oldPwd = cpOldInput.value;
+        var newPwd = cpNewInput.value;
+        var confirmPwd = cpConfirmInput.value;
+        if (!u || !oldPwd || !newPwd || !confirmPwd) { showCpMsg('请填写完整的账号、原密码和新密码'); return; }
+        if (newPwd !== confirmPwd) { showCpMsg('两次输入的新密码不一致'); return; }
+        portalBusy = true;
+        cpSubmitBtn.disabled = true;
+        cpSubmitBtn.textContent = '正在修改…';
+        showCpMsg('正在提交到当前网段的 Portal 服务器…', 'info');
+        postAction('auth.portal_change_password', {
+          username: u,
+          oldPassword: oldPwd,
+          newPassword: newPwd,
+          confirmPassword: confirmPwd
+        }).then(function (res) {
+          portalBusy = false;
+          cpSubmitBtn.disabled = false;
+          cpSubmitBtn.textContent = '修改密码';
+          cpOldInput.value = '';
+          cpNewInput.value = '';
+          cpConfirmInput.value = '';
+          showCpMsg('');
+          portalPwdForm.hidden = true;
+          portalLoginForm.hidden = false;
+          portalUserInput.value = u;
+          portalPassInput.value = '';
+          portalLoginBtn.disabled = !portalLogonUrl;
+          showPortalMsg((res && res.message) || 'Portal 密码修改成功，请使用新密码登录', 'ok');
+          portalPassInput.focus();
+        }).catch(function (err) {
+          portalBusy = false;
+          cpSubmitBtn.disabled = false;
+          cpSubmitBtn.textContent = '修改密码';
+          showCpMsg('修改失败：' + (err && err.message ? err.message : '请检查原密码或新密码'));
+        });
+      });
+
       var retryBtn = document.getElementById('retry-btn');
       var recheckBtn = document.getElementById('recheck-btn');
-      var entryNext = next && next.indexOf('/') === 0 ? next : '/prototype/index.html';
       if (recheckBtn) {
         recheckBtn.addEventListener('click', function () {
           location.replace('../backend/index.php?action=auth.ip_entry&retry=1&next=' + encodeURIComponent(entryNext));
@@ -222,22 +520,6 @@
       retryBtn.addEventListener('click', function () {
         location.replace(safeNext());
       });
-      // 读取后端配置的 Portal 登录地址（未登录时 state 只返回登录跳转配置）
-      fetch('../backend/index.php?action=state', { credentials: 'same-origin' })
-        .then(function (res) { return res.json().catch(function () { return null; }); })
-        .then(function (data) {
-          if (data && data.session) {
-            // 已是登录状态（例如在另一标签页登录），直接回原页面
-            location.replace(safeNext());
-            return;
-          }
-          var url = data && data.portalLoginUrl ? String(data.portalLoginUrl) : '';
-          if (url) {
-            portalLink.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'next=' + encodeURIComponent(next || '/prototype/index.html');
-            portalLink.hidden = false;
-          }
-        })
-        .catch(function () {});
 
       /* 超级管理员登录：跳过 Portal 认证，直接调用后端 auth.local_login */
       var adminForm = document.getElementById('admin-login-form');

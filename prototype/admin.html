@@ -2106,6 +2106,8 @@
     .portal-rule-head { padding: 0 2px 6px; font-size: 11.5px; font-weight: 500; color: var(--soft); }
     .portal-rule-list { display: grid; gap: 8px; margin-bottom: 10px; }
     .portal-rule-row .input { width: 100%; min-width: 0; }
+    .portal-rule-preview { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 11px; color: var(--soft); margin-top: -3px; overflow-wrap: anywhere; }
+    .portal-rule-preview.is-missing { opacity: .7; }
     .portal-rule-empty { color: var(--soft); font-size: 12.5px; margin: 0; padding: 12px; border: 1px dashed var(--rule-solid); border-radius: 8px; background: var(--surface-2); text-align: center; }
     .portal-rule-actions { display: flex; gap: 8px; }
     .portal-fw-list { display: grid; gap: 10px; margin-bottom: 4px; }
@@ -3740,7 +3742,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.58</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.59</span>
       </div>
     </div>
   </header>
@@ -4253,15 +4255,16 @@
                 </div>
                 <span class="card-meta">按客户端 IP 匹配，未命中规则时使用默认地址</span>
               </div>
-              <p class="cfg-desc">当前内网 IP 不在 Portal 在线表中时，AMS 按以下 IP 网段匹配并跳转到对应 Portal 登录页；多个网段同时命中时取掩码最长（最精确）的规则。Portal 认证成功后会跳回本系统并直接进入主页，不再需要确认。</p>
-              <div class="portal-rule-head" aria-hidden="true"><span>IP 网段（CIDR）</span><span>Portal 登录页地址</span><span>备注（选填）</span><span></span></div>
+              <p class="cfg-desc">按当前客户端 IP 网段选择对应的 Portal 认证服务器：AMS 登录页的 Portal 账号登录与修改密码都会向该地址的 <span class="mono">logon.cgi</span> 提交（多个网段对应不同 Portal 服务器时取掩码最长、最精确的规则；未命中规则时使用默认地址）。已在线用户仍会进入登录人确认页。</p>
+              <div class="portal-rule-head" aria-hidden="true"><span>IP 网段（CIDR）</span><span>Portal 认证服务器地址</span><span>备注（选填）</span><span></span></div>
               <div class="portal-rule-list" id="portal-rule-list"></div>
               <div class="portal-rule-actions">
                 <button class="btn btn-sm" type="button" id="portal-rule-add">＋ 添加网段规则</button>
               </div>
               <div class="field cfg-field" style="margin-top: 12px; margin-bottom: 0;">
-                <label for="portal-default-url">默认跳转地址（无匹配网段时）</label>
-                <input class="input" id="portal-default-url" type="text" placeholder="例如 http://auth12.qlcs.com/portal；留空则回到登录页" autocomplete="off">
+                <label for="portal-default-url">默认 Portal 服务器地址（无匹配网段时）</label>
+                <input class="input" id="portal-default-url" type="text" placeholder="例如 http://auth12.qlcs.com/portal" autocomplete="off">
+                <p class="cfg-hint" id="portal-default-logon-preview"></p>
               </div>
             </div>
 
@@ -15696,21 +15699,44 @@
         }
       }
     };
+    const portalLogonPreview = (url) => {
+      const u = String(url || '').trim();
+      if (!u) return '';
+      try {
+        const p = new URL(u);
+        if (p.protocol !== 'http:' && p.protocol !== 'https:') return '';
+        let path = p.pathname || '/';
+        if (/\.(htm|html|cgi|jsp|php)$/i.test(path)) path = path.replace(/\/[^/]*$/, '/');
+        if (!path.endsWith('/')) path += '/';
+        return p.protocol + '//' + p.host + path + 'logon.cgi';
+      } catch (e) {
+        return '';
+      }
+    };
+    const updatePortalDefaultPreview = () => {
+      const el = document.getElementById('portal-default-logon-preview');
+      if (!el) return;
+      el.textContent = PORTAL_LOGIN_DEFAULT_URL
+        ? ('Portal 提交地址：' + (portalLogonPreview(PORTAL_LOGIN_DEFAULT_URL) || '地址格式无效'))
+        : '';
+    };
     const renderPortalRuleList = () => {
       const listEl = document.getElementById('portal-rule-list');
       if (!listEl) return;
       if (!PORTAL_LOGIN_RULES.length) {
-        listEl.innerHTML = '<p class="portal-rule-empty">暂未配置跳转规则，未匹配到 Portal 登录人时将使用下方默认跳转地址。</p>';
+        listEl.innerHTML = '<p class="portal-rule-empty">暂未配置网段规则，未匹配到网段的用户将使用下方默认 Portal 服务器地址。</p>';
         return;
       }
-      listEl.innerHTML = PORTAL_LOGIN_RULES.map((r, idx) =>
-        '<div class="portal-rule-row" data-portal-rule="' + idx + '">' +
+      listEl.innerHTML = PORTAL_LOGIN_RULES.map((r, idx) => {
+        const pv = portalLogonPreview(r.url);
+        return '<div class="portal-rule-row" data-portal-rule="' + idx + '">' +
           '<input class="input" type="text" data-portal-rule-field="cidr" value="' + escapeHtml(r.cidr) + '" placeholder="如 10.21.0.0/16" aria-label="IP 网段">' +
-          '<input class="input" type="text" data-portal-rule-field="url" value="' + escapeHtml(r.url) + '" placeholder="如 http://auth12.qlcs.com/portal" aria-label="跳转地址">' +
+          '<input class="input" type="text" data-portal-rule-field="url" value="' + escapeHtml(r.url) + '" placeholder="如 http://auth12.qlcs.com/portal" aria-label="Portal 认证服务器地址">' +
           '<input class="input" type="text" data-portal-rule-field="note" value="' + escapeHtml(r.note || '') + '" placeholder="备注（选填）" aria-label="备注">' +
           '<button class="btn btn-sm portal-rule-del" type="button" data-portal-rule-del="' + idx + '" aria-label="删除该网段规则">删除</button>' +
-        '</div>'
-      ).join('');
+          '<div class="portal-rule-preview' + (pv ? '' : ' is-missing') + '">Portal 提交地址：' + escapeHtml(pv || '未填写有效的 Portal 地址') + '</div>' +
+        '</div>';
+      }).join('');
     };
     const renderPortalFwList = () => {
       const listEl = document.getElementById('portal-fw-list');
@@ -15769,6 +15795,7 @@
       renderPortalRuleList();
       renderPortalFwList();
       renderPortalOnlineStatus();
+      updatePortalDefaultPreview();
     };
     const portalSshPayload = () => ({
       minInterval: PORTAL_SSH_MIN_INTERVAL,
@@ -15794,6 +15821,14 @@
         const idx = Number(row.dataset.portalRule);
         if (!PORTAL_LOGIN_RULES[idx]) return;
         PORTAL_LOGIN_RULES[idx][field] = t.value;
+        if (field === 'url') {
+          const pv = portalLogonPreview(t.value);
+          const pvEl = row.querySelector('.portal-rule-preview');
+          if (pvEl) {
+            pvEl.textContent = 'Portal 提交地址：' + (pv || '未填写有效的 Portal 地址');
+            pvEl.classList.toggle('is-missing', !pv);
+          }
+        }
       });
       portalRuleListEl.addEventListener('click', (event) => {
         const del = event.target && event.target.closest ? event.target.closest('[data-portal-rule-del]') : null;
@@ -15821,7 +15856,7 @@
       const el = document.getElementById(id);
       if (el) el.addEventListener('input', () => handler(el.value));
     };
-    bindPortalInput('portal-default-url', (v) => { PORTAL_LOGIN_DEFAULT_URL = v.trim(); });
+    bindPortalInput('portal-default-url', (v) => { PORTAL_LOGIN_DEFAULT_URL = v.trim(); updatePortalDefaultPreview(); });
     bindPortalInput('portal-refresh-interval', (v) => {
       const n = Number(v);
       PORTAL_REFRESH_INTERVAL = (Number.isFinite(n) && n > 0) ? Math.min(1440, Math.round(n)) : 60;

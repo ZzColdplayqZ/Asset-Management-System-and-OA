@@ -104,6 +104,70 @@ function ams_effective_portal_login_url($store, $cfg)
     return $url;
 }
 
+/** 由当前网段对应的 Portal 服务器基地址推导登录/改密提交地址（logon.cgi）。 */
+function ams_portal_logon_url($portalUrl)
+{
+    $url = trim((string) $portalUrl);
+    if ($url === '' || !preg_match('#^https?://#i', $url)) {
+        return '';
+    }
+    $p = @parse_url($url);
+    if (!is_array($p) || empty($p['host'])) {
+        return '';
+    }
+    $scheme = isset($p['scheme']) ? strtolower((string) $p['scheme']) : 'http';
+    $base = $scheme . '://' . $p['host'] . (isset($p['port']) ? ':' . (int) $p['port'] : '');
+    $path = isset($p['path']) ? (string) $p['path'] : '/';
+    if (preg_match('/\.(?:htm|html|cgi|jsp|php)$/i', $path)) {
+        $path = preg_replace('#/[^/]*$#', '/', $path);
+    }
+    if ($path === '' || substr($path, -1) !== '/') {
+        $path .= '/';
+    }
+    return $base . $path . 'logon.cgi';
+}
+
+/** 后端访问目标 Portal 服务器（POST application/x-www-form-urlencoded）。 */
+function ams_http_post_form($url, $postData, $timeout = 10)
+{
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $postData,
+            CURLOPT_HTTPHEADER => array('Content-Type: application/x-www-form-urlencoded'),
+            CURLOPT_CONNECTTIMEOUT => min(5, (int) $timeout),
+            CURLOPT_TIMEOUT => (int) $timeout,
+            CURLOPT_SSL_VERIFYPEER => false,
+            CURLOPT_SSL_VERIFYHOST => 0,
+            CURLOPT_FOLLOWLOCATION => false,
+        ));
+        $body = curl_exec($ch);
+        $err = curl_error($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($body === false) {
+            return array('ok' => false, 'error' => $err !== '' ? $err : 'curl 请求失败');
+        }
+        return array('ok' => true, 'status' => $code, 'body' => (string) $body);
+    }
+    $ctx = stream_context_create(array(
+        'http' => array(
+            'method' => 'POST',
+            'header' => "Content-Type: application/x-www-form-urlencoded\r\n",
+            'content' => $postData,
+            'timeout' => (int) $timeout,
+            'ignore_errors' => true,
+        ),
+        'ssl' => array('verify_peer' => false, 'verify_peer_name' => false),
+    ));
+    $body = @file_get_contents($url, false, $ctx);
+    if ($body === false) {
+        return array('ok' => false, 'error' => '无法连接目标服务器');
+    }
+    return array('ok' => true, 'status' => 0, 'body' => (string) $body);
+}
+
 /** 强制登录（auth_required 开启时）。 */
 function ams_require_login($store)
 {
@@ -190,17 +254,21 @@ try {
                 // 自动刷新失败不影响页面状态读取
             }
             $member = ams_current_member($store);
+            $portalLoginUrl = ams_effective_portal_login_url($store, $amsCfg);
+            $portalLogonUrl = ams_portal_logon_url($portalLoginUrl);
             if ($authRequired && !$member) {
                 // 未登录时不返回业务数据，只告知前端去登录页
                 ams_json_out(array(
                     'ok' => true,
                     'authRequired' => true,
                     'session' => null,
-                    'portalLoginUrl' => ams_effective_portal_login_url($store, $amsCfg),
+                    'portalLoginUrl' => $portalLoginUrl,
+                    'portalLogonUrl' => $portalLogonUrl,
                 ));
             }
             $state = $store->state($member, $authRequired, isset($_GET['view']) && $_GET['view'] === 'employee');
-            $state['portalLoginUrl'] = ams_effective_portal_login_url($store, $amsCfg);
+            $state['portalLoginUrl'] = $portalLoginUrl;
+            $state['portalLogonUrl'] = $portalLogonUrl;
             ams_json_out($state);
             break;
 
@@ -317,8 +385,9 @@ try {
             $store->portalAutoRefreshIfDue();
             $online = $store->portalOnlineUserByIp($clientIp, true);
             if (!$online) {
-                $redirect = $store->portalLoginRedirectUrlForIp($clientIp);
-                if ($redirect === '') {
+                // 不再跳转外部 Portal 页面：统一回到 AMS 登录页使用集成 Portal 登录表单
+                $redirect = '../prototype/login.html?portal_required=1&next=' . rawurlencode($next);
+                if (ams_effective_portal_login_url($store, $amsCfg) === '') {
                     $redirect = '../prototype/login.html?no_portal_rule=1&next=' . rawurlencode($next);
                 }
                 header('Cache-Control: no-store');
@@ -417,12 +486,137 @@ try {
             $row = $store->consumeIpLoginToken($token, $clientIp);
             ams_set_flag_cookie('ams_ip_deny_user', rawurlencode((string) $row['portal_user']));
             ams_clear_flag_cookie('ams_ip_suppress');
-            $redirect = $store->portalLoginRedirectUrlForIp($clientIp);
-            if ($redirect === '') {
-                $next = ams_safe_next(isset($row['next_url']) ? (string) $row['next_url'] : '', '/prototype/index.html');
-                $redirect = '../prototype/login.html?ipdenied=1&next=' . rawurlencode($next);
-            }
+            $next = ams_safe_next(isset($row['next_url']) ? (string) $row['next_url'] : '', '/prototype/index.html');
+            $redirect = '../prototype/login.html?ipdenied=1&next=' . rawurlencode($next);
             ams_json_out(array('ok' => true, 'redirect' => $redirect, 'portalAccount' => (string) $row['portal_user']));
+            break;
+
+        case 'auth.portal_direct_login':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 登录', 405);
+            }
+            $body = ams_read_json_body();
+            $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            if ($username === '') {
+                throw new ApiError('请输入 Portal 账号', 400);
+            }
+            $next = ams_safe_next(isset($body['next']) ? (string) $body['next'] : '', '/prototype/index.html');
+            $clientIp = ams_client_ip();
+            // 浏览器已向当前网段对应的 Portal 服务器提交认证，这里强制刷新在线表并核验本机 IP 是否在线
+            $refresh = $store->refreshPortalOnlineTable(true);
+            if (empty($refresh['ok'])) {
+                $errMsg = isset($refresh['error']) ? (string) $refresh['error'] : 'SSH 采集失败';
+                throw new ApiError('无法刷新 Portal 在线表：' . $errMsg, 502);
+            }
+            $online = $store->portalOnlineUserByIp($clientIp, true);
+            if (!$online) {
+                throw new ApiError('Portal 认证失败：请检查 Portal 账号和密码是否正确', 401);
+            }
+            $onlineUser = trim((string) $online['user']);
+            if (strcasecmp($onlineUser, $username) !== 0) {
+                throw new ApiError('当前设备已通过 Portal 账号「' . $onlineUser . '」在线，请使用该账号登录或先在防火墙断开原 Portal 认证', 409);
+            }
+            $lookup = $store->findExistingMemberByPortalUsername($username);
+            $member = $lookup['member'];
+            if (!$member) {
+                if ($lookup['matchedBy'] === 'ambiguous') {
+                    throw new ApiError('Portal 账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定 Portal 账号', 403);
+                }
+                throw new ApiError('Portal 账号「' . $username . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录', 403);
+            }
+            if ($member['status'] === '离职') {
+                throw new ApiError('账号「' . $username . '」对应成员已离职，无法登录', 403);
+            }
+            $sid = $store->createSession($member, $username, $clientIp);
+            ams_set_session_cookie($sid, (int) $amsCfg['session_ttl']);
+            ams_clear_flag_cookie('ams_ip_deny_user');
+            ams_clear_flag_cookie('ams_ip_suppress');
+            ams_json_out(array('ok' => true, 'next' => $next, 'user' => $member));
+            break;
+
+        case 'auth.portal_change_password':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 提交', 405);
+            }
+            $body = ams_read_json_body();
+            $username = isset($body['username']) ? trim((string) $body['username']) : '';
+            $oldPassword = isset($body['oldPassword']) ? (string) $body['oldPassword'] : '';
+            $newPassword = isset($body['newPassword']) ? (string) $body['newPassword'] : '';
+            $confirmPassword = isset($body['confirmPassword']) ? (string) $body['confirmPassword'] : '';
+            if ($username === '' || $oldPassword === '' || $newPassword === '' || $confirmPassword === '') {
+                throw new ApiError('请填写完整的账号、原密码和新密码', 400);
+            }
+            if ($newPassword !== $confirmPassword) {
+                throw new ApiError('两次输入的新密码不一致', 400);
+            }
+            if (strlen($username) > 253 || strlen($oldPassword) > 63 || strlen($newPassword) > 63 || strlen($confirmPassword) > 63) {
+                throw new ApiError('账号或密码长度超出防火墙限制', 400);
+            }
+            $clientIp = ams_client_ip();
+            $portalUrl = ams_effective_portal_login_url($store, $amsCfg);
+            $logonUrl = ams_portal_logon_url($portalUrl);
+            if ($logonUrl === '') {
+                throw new ApiError('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址', 400);
+            }
+            $toGbk = function ($v) {
+                if (preg_match('/[^\x00-\x7F]/', $v)) {
+                    if (function_exists('mb_convert_encoding')) {
+                        $conv = @mb_convert_encoding($v, 'GBK', 'UTF-8');
+                        if (is_string($conv)) {
+                            return $conv;
+                        }
+                    } elseif (function_exists('iconv')) {
+                        $conv = @iconv('UTF-8', 'GBK//IGNORE', $v);
+                        if (is_string($conv)) {
+                            return $conv;
+                        }
+                    }
+                }
+                return $v;
+            };
+            $postData = http_build_query(array(
+                'PtUser' => $toGbk($username),
+                'PtOldPwd' => $toGbk($oldPassword),
+                'PtNewPwd' => $toGbk($newPassword),
+                'PtReNewPwd' => $toGbk($confirmPassword),
+                'PtButton' => 'Modify',
+                'PtIsJson' => 'True',
+            ));
+            $resp = ams_http_post_form($logonUrl, $postData, 10);
+            if (empty($resp['ok'])) {
+                throw new ApiError('无法连接目标 Portal 认证服务器：' . (isset($resp['error']) ? $resp['error'] : '请求失败'), 502);
+            }
+            $raw = isset($resp['body']) ? (string) $resp['body'] : '';
+            $data = json_decode($raw, true);
+            if (!is_array($data)) {
+                $conv = false;
+                if (function_exists('mb_convert_encoding')) {
+                    $conv = @mb_convert_encoding($raw, 'UTF-8', 'GBK');
+                } elseif (function_exists('iconv')) {
+                    $conv = @iconv('GBK', 'UTF-8//IGNORE', $raw);
+                }
+                if (is_string($conv)) {
+                    $data = json_decode($conv, true);
+                }
+            }
+            if (!is_array($data)) {
+                if ((strpos($raw, 'modifyFail') === false) && (strpos($raw, 'modifySuccess') !== false || strpos($raw, '修改成功') !== false)) {
+                    ams_json_out(array('ok' => true, 'message' => 'Portal 密码修改成功，请使用新密码登录'));
+                }
+                throw new ApiError('Portal 密码修改失败（目标 Portal 服务器未返回可识别的结果，请到 Portal 页面确认）', 400);
+            }
+            $errCode = isset($data['errCode']) ? (string) $data['errCode'] : '0';
+            $redirect = isset($data['redirect']) ? (string) $data['redirect'] : '';
+            $errInfo = isset($data['errInfo']) ? trim((string) $data['errInfo']) : '';
+            $success = ($errCode === '0' || $errCode === '') || (stripos($redirect, 'modifySuccess') !== false);
+            if (!$success && $redirect !== '' && stripos($redirect, 'modifyFail') === false && $errInfo === '') {
+                $success = true;
+            }
+            if (!$success) {
+                $msg = $errInfo !== '' ? $errInfo : 'Portal 密码修改失败，请检查原密码或新密码是否符合防火墙密码策略';
+                throw new ApiError($msg, 400);
+            }
+            ams_json_out(array('ok' => true, 'message' => 'Portal 密码修改成功，请使用新密码登录'));
             break;
 
         case 'portal.refresh':
