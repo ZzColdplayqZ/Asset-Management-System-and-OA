@@ -234,7 +234,7 @@
             metaEl.textContent = '未绑定 AMS 成员';
             enterBtn.hidden = true;
             rejectBtn.textContent = '前往 Portal 切换账号';
-            showMsg(data.notice || '请联系管理员在「组织管理」中绑定 Portal 账号后再登录。');
+            showMsg(data.notice || '网络成功登录，账号「' + (data.portalAccount || '') + '」未绑定 AMS 成员，如需绑定请联系网络管理员。');
           }
         })
         .catch(function (err) {

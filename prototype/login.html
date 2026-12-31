@@ -366,7 +366,11 @@
         }).then(function (res) {
           return res.json().catch(function () { return { ok: false, error: 'HTTP ' + res.status }; });
         }).then(function (data) {
-          if (!data || !data.ok) throw new Error((data && data.error) || '请求失败');
+          if (!data || !data.ok) {
+            var err = new Error((data && data.error) || '请求失败');
+            err.data = data || {};
+            throw err;
+          }
           return data;
         });
       };
@@ -488,6 +492,11 @@
             portalLoginBtn.disabled = false;
             portalLoginBtn.textContent = '登录';
             var errText = err && err.message ? err.message : '请检查网络账号和密码';
+            // 网络认证已成功但网络账号未绑定 AMS 成员：提示联系网络管理员，此时设备可正常使用网络
+            if (err && err.data && err.data.unbound) {
+              showPortalMsg(errText, 'info');
+              return;
+            }
             if (reauthLoggedOff) {
               errText += '（当前设备原网络认证已断开，请输入正确密码重试或前往防火墙认证页面重新认证）';
             }

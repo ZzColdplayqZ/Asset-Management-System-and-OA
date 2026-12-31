@@ -436,7 +436,7 @@ try {
                 } elseif ($member && $member['status'] === '离职') {
                     $notice = '网络账号「' . $row['portal_user'] . '」绑定的成员已离职，请联系管理员';
                 } else {
-                    $notice = '网络账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录';
+                    $notice = '网络成功登录，账号「' . $row['portal_user'] . '」未绑定 AMS 成员，如需绑定请联系网络管理员。';
                 }
             }
             ams_json_out(array(
@@ -469,7 +469,7 @@ try {
                 if ($lookup['matchedBy'] === 'ambiguous' || $lookup['matchedBy'] === 'password_mismatch') {
                     throw new ApiError('网络账号「' . $row['portal_user'] . '」对应多个 AMS 成员，请返回登录页输入网络账号和密码登录以区分；如仍无法登录请联系管理员在「组织管理」中配置密码', 403);
                 }
-                throw new ApiError('网络账号「' . $row['portal_user'] . '」未绑定 AMS 成员，请联系管理员', 403);
+                throw new ApiError('网络成功登录，账号「' . $row['portal_user'] . '」未绑定 AMS 成员，如需绑定请联系网络管理员。', 403);
             }
             if ($member['status'] === '离职') {
                 throw new ApiError('账号「' . $row['portal_user'] . '」对应成员已离职，无法登录', 403);
@@ -572,7 +572,14 @@ try {
                 if ($lookup['matchedBy'] === 'ambiguous') {
                     throw new ApiError('网络账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中配置密码以区分', 403);
                 }
-                throw new ApiError('网络账号「' . $username . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录', 403);
+                // 网络认证已成功（设备已上线可使用网络），仅未绑定 AMS 成员：不建立 AMS 会话、不退出网络认证，前端据此提示联系网络管理员
+                ams_json_out(array(
+                    'ok' => false,
+                    'unbound' => true,
+                    'networkLoggedIn' => true,
+                    'portalAccount' => $username,
+                    'error' => '网络成功登录，账号「' . $username . '」未绑定 AMS 成员，如需绑定请联系网络管理员。',
+                ));
             }
             if ($member['status'] === '离职') {
                 throw new ApiError('账号「' . $username . '」对应成员已离职，无法登录', 403);
