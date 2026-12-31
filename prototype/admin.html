@@ -2102,14 +2102,24 @@
     .cfg-target-result.is-fail .dot { background: var(--accent); }
     .cfg-target-result .name { color: var(--ink); font-weight: 500; flex: none; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cfg-target-result .detail { min-width: 0; overflow-wrap: anywhere; }
-    .portal-rule-head, .portal-rule-row { display: grid; grid-template-columns: 170px minmax(0, 1.5fr) minmax(0, 0.9fr) auto; gap: 8px; align-items: center; }
-    .portal-rule-head { padding: 0 2px 6px; font-size: 11.5px; font-weight: 500; color: var(--soft); }
-    .portal-rule-list { display: grid; gap: 8px; margin-bottom: 10px; }
+    .portal-map-head, .portal-rule-row { display: grid; grid-template-columns: minmax(0, 0.95fr) 26px minmax(0, 1.7fr) minmax(0, 0.75fr) auto; gap: 8px; align-items: center; }
+    .portal-map-head { padding: 0 12px 4px; font-size: 11.5px; font-weight: 500; color: var(--soft); }
+    .portal-map-head .is-arrow { visibility: hidden; }
+    .portal-rule-list { display: grid; gap: 8px; margin-bottom: 8px; }
+    .portal-rule-row { padding: 10px 12px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); transition: border-color .15s ease; }
+    .portal-rule-row:hover { border-color: var(--rule-solid); }
     .portal-rule-row .input { width: 100%; min-width: 0; }
-    .portal-rule-preview { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 11px; color: var(--soft); margin-top: -3px; overflow-wrap: anywhere; }
-    .portal-rule-preview.is-missing { opacity: .7; }
+    .portal-rule-field { min-width: 0; }
+    .portal-rule-cidr .input { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+    .portal-map-arrow { text-align: center; color: var(--accent); font-family: var(--font-mono); font-size: 15px; font-weight: 600; line-height: 1; user-select: none; }
+    .portal-rule-default { border-style: dashed; }
+    .portal-default-tag { display: block; font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: text; padding: 0 2px; line-height: 1.45; }
+    .portal-default-tag.is-static { cursor: default; }
+    .portal-rule-preview { grid-column: 3 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 11.5px; color: var(--soft); margin-top: -3px; overflow-wrap: anywhere; }
+    .portal-rule-preview .mono { color: var(--ink); font-size: 11px; }
+    .portal-rule-preview.is-missing { color: var(--accent); }
     .portal-rule-empty { color: var(--soft); font-size: 12.5px; margin: 0; padding: 12px; border: 1px dashed var(--rule-solid); border-radius: 8px; background: var(--surface-2); text-align: center; }
-    .portal-rule-actions { display: flex; gap: 8px; }
+    .portal-rule-actions { display: flex; gap: 8px; margin-top: 10px; }
     .portal-fw-list { display: grid; gap: 10px; margin-bottom: 4px; }
     .fw-empty { color: var(--soft); font-size: 12.5px; margin: 0; padding: 18px 16px; border: 1px dashed var(--rule-solid); border-radius: 10px; background: var(--surface-2); text-align: center; }
     .fw-card { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); padding: 14px 16px 12px; transition: border-color .15s ease, opacity .15s ease; }
@@ -2139,8 +2149,10 @@
       .fw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 720px) {
-      .portal-rule-head { display: none; }
+      .portal-map-head { display: none; }
+      .portal-map-arrow { display: none; }
       .portal-rule-row { grid-template-columns: 1fr; }
+      .portal-rule-preview { grid-column: 1 / -1; }
       .fw-grid { grid-template-columns: 1fr; }
       .fw-grid .span-2 { grid-column: auto; }
     }
@@ -3742,7 +3754,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.62</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.63</span>
       </div>
     </div>
   </header>
@@ -4250,21 +4262,24 @@
             <div class="card cfg-card">
               <div class="card-head">
                 <div>
-                  <div class="eyebrow">Portal Redirect</div>
-                  <h2>登录跳转规则</h2>
+                  <div class="eyebrow">Portal Server Mapping</div>
+                  <h2>IP 网段与 Portal 服务器对应关系</h2>
                 </div>
-                <span class="card-meta">按客户端 IP 匹配，未命中规则时使用默认地址</span>
+                <span class="card-meta">按客户端 IP 网段（最长前缀优先）匹配 Portal 认证服务器</span>
               </div>
-              <p class="cfg-desc">按当前客户端 IP 网段选择对应的 Portal 认证服务器：AMS 登录页的 Portal 账号登录与修改密码都会向该地址的 <span class="mono">logon.cgi</span> 提交（多个网段对应不同 Portal 服务器时取掩码最长、最精确的规则；未命中规则时使用默认地址）。已在线用户仍会进入登录人确认页。</p>
-              <div class="portal-rule-head" aria-hidden="true"><span>IP 网段（CIDR）</span><span>Portal 认证服务器地址</span><span>备注（选填）</span><span></span></div>
+              <p class="cfg-desc">下方展示 IP 网段与对应 Portal 认证服务器地址的映射关系：命中网段的客户端在 AMS 登录页登录或修改密码时，会向对应服务器地址的 <span class="mono">logon.cgi</span> 提交；未命中任何网段时使用默认服务器地址。</p>
+              <div class="portal-map-head" aria-hidden="true"><span>IP 网段（CIDR）</span><span class="is-arrow">→</span><span>Portal 服务器地址</span><span>备注（选填）</span><span></span></div>
               <div class="portal-rule-list" id="portal-rule-list"></div>
+              <div class="portal-rule-row portal-rule-default">
+                <div class="portal-rule-field"><label class="portal-default-tag" for="portal-default-url">未匹配以上网段（默认）</label></div>
+                <div class="portal-map-arrow" aria-hidden="true">→</div>
+                <div class="portal-rule-field"><input class="input" id="portal-default-url" type="text" placeholder="例如 http://auth12.qlcs.com/portal" autocomplete="off" aria-label="默认 Portal 服务器地址"></div>
+                <div class="portal-rule-field"><span class="portal-default-tag is-static">默认地址</span></div>
+                <span></span>
+                <div class="portal-rule-preview" id="portal-default-logon-preview"></div>
+              </div>
               <div class="portal-rule-actions">
                 <button class="btn btn-sm" type="button" id="portal-rule-add">＋ 添加网段规则</button>
-              </div>
-              <div class="field cfg-field" style="margin-top: 12px; margin-bottom: 0;">
-                <label for="portal-default-url">默认 Portal 服务器地址（无匹配网段时）</label>
-                <input class="input" id="portal-default-url" type="text" placeholder="例如 http://auth12.qlcs.com/portal" autocomplete="off">
-                <p class="cfg-hint" id="portal-default-logon-preview"></p>
               </div>
             </div>
 
@@ -15713,28 +15728,70 @@
         return '';
       }
     };
+    const portalCidrLooksValid = (cidr) => {
+      const s = String(cidr || '').trim();
+      if (!s) return false;
+      const m = s.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?:\/(\d{1,2}))?$/);
+      if (!m) return false;
+      for (let i = 1; i <= 4; i++) {
+        const n = Number(m[i]);
+        if (n < 0 || n > 255) return false;
+      }
+      const bits = m[5] === undefined ? 32 : Number(m[5]);
+      return bits >= 0 && bits <= 32;
+    };
+    const portalRulePreviewView = (rule) => {
+      const cidr = String(rule && rule.cidr || '').trim();
+      const url = String(rule && rule.url || '').trim();
+      const pv = portalLogonPreview(url);
+      if (!cidr && !url) return { text: '请填写 IP 网段和 Portal 服务器地址', ok: false, mono: '' };
+      if (!portalCidrLooksValid(cidr)) return { text: 'IP 网段格式无效（示例：10.21.0.0/16）', ok: false, mono: '' };
+      if (!pv) return { text: 'Portal 服务器地址格式无效（需以 http:// 或 https:// 开头）', ok: false, mono: '' };
+      return { text: '对应 Portal 提交地址：', ok: true, mono: pv };
+    };
+    const portalRulePreviewHtml = (view) => escapeHtml(view.text) + (view.mono ? '<span class="mono">' + escapeHtml(view.mono) + '</span>' : '');
+    const updatePortalRulePreview = (row, rule) => {
+      if (!row) return;
+      const pvEl = row.querySelector('.portal-rule-preview');
+      if (!pvEl) return;
+      const view = portalRulePreviewView(rule);
+      pvEl.innerHTML = portalRulePreviewHtml(view);
+      pvEl.classList.toggle('is-missing', !view.ok);
+    };
     const updatePortalDefaultPreview = () => {
       const el = document.getElementById('portal-default-logon-preview');
       if (!el) return;
-      el.textContent = PORTAL_LOGIN_DEFAULT_URL
-        ? ('Portal 提交地址：' + (portalLogonPreview(PORTAL_LOGIN_DEFAULT_URL) || '地址格式无效'))
-        : '';
+      const u = String(PORTAL_LOGIN_DEFAULT_URL || '').trim();
+      if (!u) {
+        el.innerHTML = '';
+        el.classList.remove('is-missing');
+        return;
+      }
+      const pv = portalLogonPreview(u);
+      if (!pv) {
+        el.innerHTML = 'Portal 服务器地址格式无效（需以 http:// 或 https:// 开头）';
+        el.classList.add('is-missing');
+        return;
+      }
+      el.innerHTML = '对应 Portal 提交地址：<span class="mono">' + escapeHtml(pv) + '</span>';
+      el.classList.remove('is-missing');
     };
     const renderPortalRuleList = () => {
       const listEl = document.getElementById('portal-rule-list');
       if (!listEl) return;
       if (!PORTAL_LOGIN_RULES.length) {
-        listEl.innerHTML = '<p class="portal-rule-empty">暂未配置网段规则，未匹配到网段的用户将使用下方默认 Portal 服务器地址。</p>';
+        listEl.innerHTML = '<p class="portal-rule-empty">暂未配置 IP 网段与 Portal 服务器映射，未匹配到网段的用户将使用下方默认服务器地址。</p>';
         return;
       }
       listEl.innerHTML = PORTAL_LOGIN_RULES.map((r, idx) => {
-        const pv = portalLogonPreview(r.url);
+        const view = portalRulePreviewView(r);
         return '<div class="portal-rule-row" data-portal-rule="' + idx + '">' +
-          '<input class="input" type="text" data-portal-rule-field="cidr" value="' + escapeHtml(r.cidr) + '" placeholder="如 10.21.0.0/16" aria-label="IP 网段">' +
-          '<input class="input" type="text" data-portal-rule-field="url" value="' + escapeHtml(r.url) + '" placeholder="如 http://auth12.qlcs.com/portal" aria-label="Portal 认证服务器地址">' +
-          '<input class="input" type="text" data-portal-rule-field="note" value="' + escapeHtml(r.note || '') + '" placeholder="备注（选填）" aria-label="备注">' +
+          '<div class="portal-rule-field portal-rule-cidr"><input class="input" type="text" data-portal-rule-field="cidr" value="' + escapeHtml(r.cidr) + '" placeholder="如 10.21.0.0/16" aria-label="IP 网段"></div>' +
+          '<div class="portal-map-arrow" aria-hidden="true">→</div>' +
+          '<div class="portal-rule-field"><input class="input" type="text" data-portal-rule-field="url" value="' + escapeHtml(r.url) + '" placeholder="如 http://auth12.qlcs.com/portal" aria-label="Portal 服务器地址"></div>' +
+          '<div class="portal-rule-field"><input class="input" type="text" data-portal-rule-field="note" value="' + escapeHtml(r.note || '') + '" placeholder="备注（选填）" aria-label="备注"></div>' +
           '<button class="btn btn-sm portal-rule-del" type="button" data-portal-rule-del="' + idx + '" aria-label="删除该网段规则">删除</button>' +
-          '<div class="portal-rule-preview' + (pv ? '' : ' is-missing') + '">Portal 提交地址：' + escapeHtml(pv || '未填写有效的 Portal 地址') + '</div>' +
+          '<div class="portal-rule-preview' + (view.ok ? '' : ' is-missing') + '">' + portalRulePreviewHtml(view) + '</div>' +
         '</div>';
       }).join('');
     };
@@ -15821,13 +15878,8 @@
         const idx = Number(row.dataset.portalRule);
         if (!PORTAL_LOGIN_RULES[idx]) return;
         PORTAL_LOGIN_RULES[idx][field] = t.value;
-        if (field === 'url') {
-          const pv = portalLogonPreview(t.value);
-          const pvEl = row.querySelector('.portal-rule-preview');
-          if (pvEl) {
-            pvEl.textContent = 'Portal 提交地址：' + (pv || '未填写有效的 Portal 地址');
-            pvEl.classList.toggle('is-missing', !pv);
-          }
+        if (field === 'cidr' || field === 'url') {
+          updatePortalRulePreview(row, PORTAL_LOGIN_RULES[idx]);
         }
       });
       portalRuleListEl.addEventListener('click', (event) => {
