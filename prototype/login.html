@@ -169,8 +169,6 @@
     }
     .link-btn:hover { text-decoration: underline; }
     .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-    .foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12px; color: var(--soft); line-height: 1.6; }
-    .foot .mono { font-family: var(--font-mono); }
     .admin-login { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--rule-solid); }
     .admin-login summary { font-size: 12.5px; font-weight: 500; color: var(--soft); cursor: pointer; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 5px; }
     .admin-login summary::-webkit-details-marker { display: none; }
@@ -186,42 +184,41 @@
   <main class="card" aria-labelledby="login-title">
     <div class="brand">AMS<span>·</span>OA</div>
     <h1 id="login-title">登录</h1>
-    <p>请输入 Portal 账号和密码登录，系统会通过当前网段对应的 Portal 认证服务器完成认证并进入 AMS·OA；如需修改密码可切换到「修改 Portal 密码」。</p>
     <p class="msg" id="login-msg" hidden></p>
 
-    <!-- Portal 账号登录 -->
+    <!-- 网络账号登录 -->
     <form class="auth-form" id="portal-login-form" autocomplete="off" novalidate>
       <div class="form-head">
-        <h2>Portal 账号登录</h2>
+        <h2>网络账号登录</h2>
         <span class="portal-target" id="portal-target" hidden></span>
       </div>
       <div class="field">
-        <label for="portal-username">Portal 账号</label>
-        <input id="portal-username" name="username" type="text" placeholder="请输入 Portal 账号" autocomplete="username" maxlength="253">
+        <label for="portal-username">网络账号</label>
+        <input id="portal-username" name="username" type="text" placeholder="默认为姓名拼音" autocomplete="username" maxlength="253">
       </div>
       <div class="field">
-        <label for="portal-password">Portal 密码</label>
-        <input id="portal-password" name="password" type="password" placeholder="请输入 Portal 密码" autocomplete="current-password" maxlength="63">
+        <label for="portal-password">网络密码</label>
+        <input id="portal-password" name="password" type="password" placeholder="默认为入职手机号码" autocomplete="current-password" maxlength="63">
       </div>
       <p class="form-msg" id="portal-msg" hidden></p>
       <div class="actions">
         <button class="btn btn-primary btn-block" type="submit" id="portal-login-btn">登录</button>
       </div>
       <div class="auth-links">
-        <button class="link-btn" type="button" id="to-change-pwd">修改 Portal 密码</button>
+        <button class="link-btn" type="button" id="to-change-pwd">修改网络密码</button>
         <span class="portal-target" id="portal-target-inline" hidden></span>
       </div>
     </form>
 
-    <!-- 修改 Portal 密码 -->
+    <!-- 修改网络密码 -->
     <form class="auth-form" id="portal-pwd-form" autocomplete="off" novalidate hidden>
       <div class="form-head">
-        <h2>修改 Portal 密码</h2>
+        <h2>修改网络密码</h2>
         <span class="portal-target" id="portal-target-pwd" hidden></span>
       </div>
       <div class="field">
-        <label for="cp-username">Portal 账号</label>
-        <input id="cp-username" name="cp-username" type="text" placeholder="请输入 Portal 账号" autocomplete="username" maxlength="253">
+        <label for="cp-username">网络账号</label>
+        <input id="cp-username" name="cp-username" type="text" placeholder="默认为姓名拼音" autocomplete="username" maxlength="253">
       </div>
       <div class="field">
         <label for="cp-old">原密码</label>
@@ -242,11 +239,6 @@
       </div>
     </form>
 
-    <div class="actions">
-      <button class="btn" type="button" id="recheck-btn">重新检测 Portal 登录</button>
-      <button class="btn" type="button" id="retry-btn">重新加载</button>
-    </div>
-
     <details class="admin-login" id="admin-login-details">
       <summary>超级管理员登录</summary>
       <div class="admin-body">
@@ -264,10 +256,6 @@
         </form>
       </div>
     </details>
-
-    <div class="foot">
-      当前设备已通过 Portal 认证时，打开 AMS 会显示登录人确认页；也可以直接在此输入 Portal 账号和密码登录。
-    </div>
   </main>
 
   <script>
@@ -325,11 +313,11 @@
       if (reason) {
         showLoginMsg('登录失败：' + reason);
       } else if (params.get('portal_required') === '1') {
-        showLoginMsg('当前设备尚未通过 Portal 认证，请使用 Portal 账号和密码登录。');
+        showLoginMsg('当前设备尚未通过 Portal 认证，请使用网络账号和密码登录。');
       } else if (params.get('ipdenied') === '1') {
-        showLoginMsg('已选择「不是我」。请在下方输入本人 Portal 账号和密码重新登录。');
+        showLoginMsg('已选择「不是我」。请在下方输入本人网络账号和密码重新登录。');
       } else if (params.get('suppressed') === '1' || params.get('logout') === '1') {
-        showLoginMsg('已退出登录。请输入 Portal 账号和密码登录，或点击「重新检测 Portal 登录」。');
+        showLoginMsg('已退出登录。请输入网络账号和密码登录。');
       } else if (params.get('no_portal_rule') === '1') {
         showLoginMsg('当前内网 IP 未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
       }
@@ -421,7 +409,7 @@
         if (portalBusy) return;
         var u = portalUserInput.value.trim();
         var pw = portalPassInput.value;
-        if (!u || !pw) { showPortalMsg('请输入 Portal 账号和密码'); return; }
+        if (!u || !pw) { showPortalMsg('请输入网络账号和密码'); return; }
         if (!portalLogonUrl) {
           showPortalMsg('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址。');
           return;
@@ -448,7 +436,7 @@
           portalBusy = false;
           portalLoginBtn.disabled = false;
           portalLoginBtn.textContent = '登录';
-          showPortalMsg('登录失败：' + (err && err.message ? err.message : '请检查 Portal 账号和密码'));
+          showPortalMsg('登录失败：' + (err && err.message ? err.message : '请检查网络账号和密码'));
         });
       });
 
@@ -500,7 +488,7 @@
           portalUserInput.value = u;
           portalPassInput.value = '';
           portalLoginBtn.disabled = !portalLogonUrl;
-          showPortalMsg((res && res.message) || 'Portal 密码修改成功，请使用新密码登录', 'ok');
+          showPortalMsg((res && res.message) || '密码修改成功，请使用新密码登录', 'ok');
           portalPassInput.focus();
         }).catch(function (err) {
           portalBusy = false;
@@ -508,17 +496,6 @@
           cpSubmitBtn.textContent = '修改密码';
           showCpMsg('修改失败：' + (err && err.message ? err.message : '请检查原密码或新密码'));
         });
-      });
-
-      var retryBtn = document.getElementById('retry-btn');
-      var recheckBtn = document.getElementById('recheck-btn');
-      if (recheckBtn) {
-        recheckBtn.addEventListener('click', function () {
-          location.replace('../backend/index.php?action=auth.ip_entry&retry=1&next=' + encodeURIComponent(entryNext));
-        });
-      }
-      retryBtn.addEventListener('click', function () {
-        location.replace(safeNext());
       });
 
       /* 超级管理员登录：跳过 Portal 认证，直接调用后端 auth.local_login */

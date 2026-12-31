@@ -498,7 +498,7 @@ try {
             $body = ams_read_json_body();
             $username = isset($body['username']) ? trim((string) $body['username']) : '';
             if ($username === '') {
-                throw new ApiError('请输入 Portal 账号', 400);
+                throw new ApiError('请输入网络账号', 400);
             }
             $next = ams_safe_next(isset($body['next']) ? (string) $body['next'] : '', '/prototype/index.html');
             $clientIp = ams_client_ip();
@@ -510,19 +510,19 @@ try {
             }
             $online = $store->portalOnlineUserByIp($clientIp, true);
             if (!$online) {
-                throw new ApiError('Portal 认证失败：请检查 Portal 账号和密码是否正确', 401);
+                throw new ApiError('网络认证失败：请检查网络账号和密码是否正确', 401);
             }
             $onlineUser = trim((string) $online['user']);
             if (strcasecmp($onlineUser, $username) !== 0) {
-                throw new ApiError('当前设备已通过 Portal 账号「' . $onlineUser . '」在线，请使用该账号登录或先在防火墙断开原 Portal 认证', 409);
+                throw new ApiError('当前设备已通过网络账号「' . $onlineUser . '」在线，请使用该账号登录或先在防火墙断开原网络认证', 409);
             }
             $lookup = $store->findExistingMemberByPortalUsername($username);
             $member = $lookup['member'];
             if (!$member) {
                 if ($lookup['matchedBy'] === 'ambiguous') {
-                    throw new ApiError('Portal 账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定 Portal 账号', 403);
+                    throw new ApiError('网络账号「' . $username . '」匹配到多个 AMS 成员，请联系管理员在「组织管理」中绑定网络账号', 403);
                 }
-                throw new ApiError('Portal 账号「' . $username . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录', 403);
+                throw new ApiError('网络账号「' . $username . '」未绑定 AMS 成员，请联系管理员在「组织管理」中绑定后再登录', 403);
             }
             if ($member['status'] === '离职') {
                 throw new ApiError('账号「' . $username . '」对应成员已离职，无法登录', 403);
@@ -601,9 +601,9 @@ try {
             }
             if (!is_array($data)) {
                 if ((strpos($raw, 'modifyFail') === false) && (strpos($raw, 'modifySuccess') !== false || strpos($raw, '修改成功') !== false)) {
-                    ams_json_out(array('ok' => true, 'message' => 'Portal 密码修改成功，请使用新密码登录'));
+                    ams_json_out(array('ok' => true, 'message' => '密码修改成功，请使用新密码登录'));
                 }
-                throw new ApiError('Portal 密码修改失败（目标 Portal 服务器未返回可识别的结果，请到 Portal 页面确认）', 400);
+                throw new ApiError('密码修改失败（目标 Portal 服务器未返回可识别的结果，请到 Portal 页面确认）', 400);
             }
             $errCode = isset($data['errCode']) ? (string) $data['errCode'] : '0';
             $redirect = isset($data['redirect']) ? (string) $data['redirect'] : '';
@@ -613,10 +613,10 @@ try {
                 $success = true;
             }
             if (!$success) {
-                $msg = $errInfo !== '' ? $errInfo : 'Portal 密码修改失败，请检查原密码或新密码是否符合防火墙密码策略';
+                $msg = $errInfo !== '' ? $errInfo : '密码修改失败，请检查原密码或新密码是否符合防火墙密码策略';
                 throw new ApiError($msg, 400);
             }
-            ams_json_out(array('ok' => true, 'message' => 'Portal 密码修改成功，请使用新密码登录'));
+            ams_json_out(array('ok' => true, 'message' => '密码修改成功，请使用新密码登录'));
             break;
 
         case 'portal.refresh':
