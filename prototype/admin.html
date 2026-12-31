@@ -2144,8 +2144,24 @@
     .fw-adv[open] summary::before { transform: rotate(90deg); }
     .fw-adv .fw-grid { margin-top: 10px; grid-template-columns: minmax(0, 1fr); }
     .portal-ssh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rule); }
+    .cfg-ops-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .cfg-op-block { border: 1px solid var(--rule); border-radius: 10px; background: var(--surface-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .cfg-op-block.is-danger { border-color: color-mix(in srgb, var(--accent) 30%, var(--rule)); background: color-mix(in srgb, var(--accent-tint) 35%, var(--surface-2)); }
+    .cfg-op-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+    .cfg-op-block .cfg-desc { margin: 0; }
+    .cfg-op-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+    .cfg-op-block .cfg-hint { margin-top: 0; }
+    .cfg-data-note { margin: 12px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+    .cfg-data-note.is-err { color: var(--accent); }
+    .cfg-import-summary { display: grid; gap: 6px; margin: 10px 0 8px; }
+    .cfg-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface-2); font-size: 12.5px; color: var(--muted); }
+    .cfg-summary-row strong { color: var(--ink); font-weight: 600; }
+    .cfg-clear-list { margin: 8px 0 10px; padding: 10px 12px 10px 28px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--rule)); border-radius: 8px; background: color-mix(in srgb, var(--accent-tint) 45%, var(--surface)); font-size: 12.5px; line-height: 1.75; color: var(--muted); }
+    .cfg-clear-ack { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 2px; font-size: 12.5px; color: var(--ink); cursor: pointer; user-select: none; line-height: 1.55; }
+    .cfg-clear-ack input { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--accent); flex: none; }
     @media (max-width: 900px) {
       .cfg-grid-2 { grid-template-columns: 1fr; }
+      .cfg-ops-grid { grid-template-columns: 1fr; }
       .fw-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 720px) {
@@ -3754,7 +3770,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.67</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.68</span>
       </div>
     </div>
   </header>
@@ -4298,6 +4314,37 @@
                 <span class="card-meta" id="portal-refresh-note">尚未刷新</span>
               </div>
             </div>
+
+            <div class="card cfg-card" id="cfg-data-card">
+              <div class="card-head">
+                <div>
+                  <div class="eyebrow">Configuration &amp; Data</div>
+                  <h2>配置导出导入与数据管理</h2>
+                </div>
+                <span class="card-meta">导出 / 导入配置 · 备份 / 清除所有数据</span>
+              </div>
+              <div class="cfg-ops-grid">
+                <section class="cfg-op-block">
+                  <h3 class="cfg-op-title">配置导出 / 导入</h3>
+                  <p class="cfg-desc">导出所有配置为 JSON：审批配置（审批模板与流程）、数据表单配置、资产管理字段与可见性配置、组织部门/自定义角色、Portal 登录与防火墙采集配置、组织成员。导入配置将覆盖当前对应配置；导出文件包含成员密码与 Portal 防火墙密码，请妥善保管。</p>
+                  <div class="cfg-op-actions">
+                    <button class="btn btn-sm btn-primary" type="button" id="config-export-btn">导出所有配置</button>
+                    <button class="btn btn-sm" type="button" id="config-import-btn">导入配置</button>
+                    <input type="file" id="config-import-file" accept=".json,application/json" hidden>
+                  </div>
+                </section>
+                <section class="cfg-op-block is-danger">
+                  <h3 class="cfg-op-title">数据备份 / 清除</h3>
+                  <p class="cfg-desc">备份所有数据会导出全部业务与配置数据（成员、审批单与记录、资产台账与历史、数据表单、权限/借用记录、系统配置等）的 JSON 文件；清除所有数据将删除全部业务数据与配置（保留超级管理员登录账号），操作不可恢复，请先备份。</p>
+                  <div class="cfg-op-actions">
+                    <button class="btn btn-sm" type="button" id="backup-export-btn">备份所有数据</button>
+                    <button class="btn btn-sm btn-danger" type="button" id="data-clear-btn">清除所有数据</button>
+                  </div>
+                  <p class="cfg-hint">备份文件包含成员密码、Portal 防火墙密码等敏感信息，请妥善保管；附件文件不包含在 JSON 中，请另行备份 <span class="mono">backend/storage/uploads</span>。</p>
+                </section>
+              </div>
+              <p class="cfg-data-note" id="cfg-data-note" hidden></p>
+            </div>
           </div>
         </section>
       </div>
@@ -4344,6 +4391,58 @@
       <div class="log-detail-foot">
         <span class="log-detail-foot-note">审批日志存档 · 完整展示申请信息、附件与审批记录</span>
         <button class="btn btn-sm btn-primary" type="button" data-close-log-detail>关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 导入配置确认对话框 -->
+  <dialog class="dialog dialog-sm" id="config-import-dialog" aria-labelledby="config-import-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <h2 id="config-import-title">导入配置</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-config-import aria-label="关闭导入配置">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">导入后将覆盖当前配置文件中的对应项（审批配置、数据表单配置、资产字段/组织/Portal 配置及组织成员），请确认文件内容正确。</p>
+      <div class="cfg-import-summary" id="config-import-summary"></div>
+      <p class="cfg-hint" id="config-import-file-name"></p>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-config-import>取消</button>
+        <button class="btn btn-sm btn-primary" type="button" id="config-import-confirm">确认导入</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 清除所有数据确认对话框 -->
+  <dialog class="dialog" id="data-clear-dialog" aria-labelledby="data-clear-title" closedby="any">
+    <div class="dialog-body">
+      <div class="dialog-head">
+        <div>
+          <div class="eyebrow">Danger Zone</div>
+          <h2 id="data-clear-title">清除所有数据</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-data-clear aria-label="关闭清除数据">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="dialog-intro">此操作将永久删除系统内的全部业务数据与配置，操作不可恢复，请确认已完成数据备份。</p>
+      <ul class="cfg-clear-list">
+        <li>全部组织成员与角色、审批模板与审批单、资产台账与历史记录</li>
+        <li>数据表单配置与数据、权限记录、资产借用记录、附件记录与附件文件</li>
+        <li>全部系统配置（资产字段/可见性配置、组织配置、Portal 规则与防火墙采集配置等）</li>
+        <li>除当前超级管理员外的登录会话、Portal 票据与 IP 免登令牌</li>
+      </ul>
+      <p class="cfg-hint">超级管理员登录账号会保留；清除完成后可重新登录，或导入此前导出的配置文件恢复配置。</p>
+      <label class="cfg-clear-ack" for="data-clear-ack">
+        <input type="checkbox" id="data-clear-ack">
+        <span>我已知晓将永久删除全部数据，并已通过「备份所有数据」完成备份，确认清除所有数据</span>
+      </label>
+      <div class="dialog-foot">
+        <button class="btn btn-sm" type="button" data-close-data-clear>取消</button>
+        <button class="btn btn-sm btn-danger-solid" type="button" id="data-clear-confirm" disabled>确认清除</button>
       </div>
     </div>
   </dialog>
@@ -16070,6 +16169,268 @@
     if (portalSshTestBtn) portalSshTestBtn.addEventListener('click', () => saveAndRefreshPortal(portalSshTestBtn));
     const portalOnlineRefreshBtn = document.getElementById('portal-online-refresh');
     if (portalOnlineRefreshBtn) portalOnlineRefreshBtn.addEventListener('click', () => saveAndRefreshPortal(portalOnlineRefreshBtn));
+
+    /* ---------- 配置导出 / 导入、数据备份 / 清除 ---------- */
+    const cfgDataNote = document.getElementById('cfg-data-note');
+    const setCfgDataNote = (text, isErr) => {
+      if (!cfgDataNote) return;
+      cfgDataNote.textContent = text || '';
+      cfgDataNote.className = 'cfg-data-note' + (isErr ? ' is-err' : '');
+      cfgDataNote.hidden = !text;
+    };
+    const cfgStamp = () => {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    };
+    const downloadJsonFile = (filename, obj) => {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+    };
+    const cfgGet = (action) => fetch('../backend/index.php?action=' + encodeURIComponent(action), {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then((res) => res.json().catch(() => ({ ok: false, error: 'HTTP ' + res.status }))).then((data) => {
+      if (!data || !data.ok) throw new Error((data && data.error) || '请求失败');
+      return data;
+    });
+    const cfgRequireBackend = () => {
+      if (!(window.AMS && window.AMS.enabled)) {
+        showToast('原型演示：未连接后端，无法执行此操作');
+        return false;
+      }
+      return true;
+    };
+    const configExportBtn = document.getElementById('config-export-btn');
+    if (configExportBtn) {
+      configExportBtn.addEventListener('click', () => {
+        if (!cfgRequireBackend() || configExportBtn.disabled) return;
+        const old = configExportBtn.textContent;
+        configExportBtn.disabled = true;
+        configExportBtn.textContent = '正在导出…';
+        setCfgDataNote('');
+        cfgGet('config.export').then((res) => {
+          const payload = {
+            format: res.format || 'ams-config',
+            version: res.version || 1,
+            exportedAt: res.exportedAt || '',
+            data: res.data || {}
+          };
+          const data = payload.data || {};
+          const cfg = data.config || {};
+          const tplCount = Array.isArray(data.templates) ? data.templates.length : 0;
+          const dfCount = Array.isArray(data.dataForms) ? data.dataForms.length : 0;
+          const memCount = Array.isArray(data.members) ? data.members.length : 0;
+          const cfCount = Array.isArray(cfg.customFields) ? cfg.customFields.length : 0;
+          const foCount = cfg.fieldOverrides && typeof cfg.fieldOverrides === 'object' ? Object.keys(cfg.fieldOverrides).length : 0;
+          const filename = 'AMS_配置_' + cfgStamp() + '.json';
+          downloadJsonFile(filename, payload);
+          setCfgDataNote('已导出所有配置：审批模板 ' + tplCount + ' 个、数据表单 ' + dfCount + ' 个、资产字段配置 ' + (cfCount + foCount) + ' 项、成员 ' + memCount + ' 人（' + filename + '）');
+          showToast('已导出所有配置');
+        }).catch((err) => {
+          const msg = err && err.message ? err.message : '请求失败';
+          setCfgDataNote('导出配置失败：' + msg, true);
+          showToast('导出配置失败：' + msg);
+        }).then(() => {
+          configExportBtn.disabled = false;
+          configExportBtn.textContent = old;
+        });
+      });
+    }
+    const backupExportBtn = document.getElementById('backup-export-btn');
+    if (backupExportBtn) {
+      backupExportBtn.addEventListener('click', () => {
+        if (!cfgRequireBackend() || backupExportBtn.disabled) return;
+        const old = backupExportBtn.textContent;
+        backupExportBtn.disabled = true;
+        backupExportBtn.textContent = '正在备份…';
+        setCfgDataNote('');
+        cfgGet('backup.export').then((res) => {
+          const payload = {
+            format: res.format || 'ams-backup',
+            version: res.version || 1,
+            exportedAt: res.exportedAt || '',
+            data: res.data || {},
+            counts: res.counts || {},
+            missingTables: res.missingTables || []
+          };
+          const counts = payload.counts || {};
+          let total = 0;
+          Object.keys(counts).forEach((k) => { total += Number(counts[k]) || 0; });
+          const filename = 'AMS_数据备份_' + cfgStamp() + '.json';
+          downloadJsonFile(filename, payload);
+          setCfgDataNote('已备份所有数据：共 ' + Object.keys(counts).length + ' 张表 / ' + total + ' 条记录（' + filename + '）');
+          showToast('已备份所有数据');
+        }).catch((err) => {
+          const msg = err && err.message ? err.message : '请求失败';
+          setCfgDataNote('备份数据失败：' + msg, true);
+          showToast('备份数据失败：' + msg);
+        }).then(() => {
+          backupExportBtn.disabled = false;
+          backupExportBtn.textContent = old;
+        });
+      });
+    }
+
+    /* 导入配置：选择 JSON 文件 → 预览摘要 → 确认导入（覆盖对应配置） */
+    const configImportDialog = document.getElementById('config-import-dialog');
+    const configImportInput = document.getElementById('config-import-file');
+    const configImportBtn = document.getElementById('config-import-btn');
+    const configImportSummary = document.getElementById('config-import-summary');
+    const configImportFileName = document.getElementById('config-import-file-name');
+    const configImportConfirm = document.getElementById('config-import-confirm');
+    let pendingImportPayload = null;
+    let configImportBusy = false;
+    if (configImportBtn && configImportInput) {
+      configImportBtn.addEventListener('click', () => {
+        if (!cfgRequireBackend() || configImportBtn.disabled) return;
+        configImportInput.value = '';
+        configImportInput.click();
+      });
+      configImportInput.addEventListener('change', () => {
+        const file = configImportInput.files && configImportInput.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          let parsed = null;
+          try {
+            parsed = JSON.parse(String(reader.result || ''));
+          } catch (e) {
+            showToast('导入失败：文件不是有效的 JSON');
+            return;
+          }
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+            showToast('导入失败：配置文件内容格式不正确');
+            return;
+          }
+          if (parsed.format && String(parsed.format).indexOf('ams-config') !== 0) {
+            showToast('导入失败：不是 AMS·OA 配置导出文件（format=ams-config）');
+            return;
+          }
+          const data = (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) ? parsed.data : parsed;
+          const hasAny = ['templates', 'dataForms', 'config', 'members'].some((k) => Object.prototype.hasOwnProperty.call(data, k));
+          if (!hasAny) {
+            showToast('导入失败：配置文件中未找到可导入的配置项');
+            return;
+          }
+          pendingImportPayload = parsed;
+          configImportBusy = false;
+          const rows = [
+            ['导出时间', parsed.exportedAt || '—'],
+            ['审批配置（模板）', Array.isArray(data.templates) ? data.templates.length + ' 个' : '未包含（保留当前）'],
+            ['数据表单配置', Array.isArray(data.dataForms) ? data.dataForms.length + ' 个' : '未包含（保留当前）'],
+            ['资产字段 / 组织 / Portal 配置', data.config ? '包含（覆盖当前）' : '未包含（保留当前）'],
+            ['组织成员', Array.isArray(data.members) ? data.members.length + ' 人' : '未包含（保留当前）']
+          ];
+          if (configImportSummary) {
+            configImportSummary.innerHTML = rows.map((r) => '<div class="cfg-summary-row"><span>' + escapeHtml(r[0]) + '</span><strong>' + escapeHtml(r[1]) + '</strong></div>').join('');
+          }
+          if (configImportFileName) configImportFileName.textContent = '文件：' + file.name;
+          if (configImportConfirm) {
+            configImportConfirm.disabled = false;
+            configImportConfirm.textContent = '确认导入';
+          }
+          if (configImportDialog) configImportDialog.showModal();
+        };
+        reader.onerror = () => showToast('读取配置文件失败');
+        reader.readAsText(file, 'utf-8');
+        configImportInput.value = '';
+      });
+    }
+    if (configImportDialog) {
+      configImportDialog.querySelectorAll('[data-close-config-import]').forEach((btn) => {
+        btn.addEventListener('click', () => { if (!configImportBusy && configImportDialog.open) configImportDialog.close(); });
+      });
+      configImportDialog.addEventListener('close', () => {
+        if (!configImportBusy) pendingImportPayload = null;
+      });
+    }
+    if (configImportConfirm) {
+      configImportConfirm.addEventListener('click', () => {
+        if (configImportBusy || !pendingImportPayload || !(window.AMS && window.AMS.enabled)) return;
+        configImportBusy = true;
+        configImportConfirm.disabled = true;
+        configImportConfirm.textContent = '正在导入…';
+        if (typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+        window.AMS.post('config.import', { config: pendingImportPayload }).then((res) => {
+          const imported = (res && res.imported) || {};
+          setCfgDataNote('配置导入成功：审批模板 ' + (imported.templates || 0) + ' 个、数据表单 ' + (imported.dataForms || 0) + ' 个、成员 ' + (imported.members || 0) + ' 人' + (imported.config ? '、资产/组织/Portal 配置已更新' : ''));
+          showToast('配置导入成功，正在刷新页面…');
+          pendingImportPayload = null;
+          setTimeout(() => { window.location.reload(); }, 450);
+        }).catch((err) => {
+          configImportBusy = false;
+          configImportConfirm.disabled = false;
+          configImportConfirm.textContent = '确认导入';
+          const msg = err && err.message ? err.message : '请求失败';
+          setCfgDataNote('导入配置失败：' + msg, true);
+          showToast('导入配置失败：' + msg);
+        });
+      });
+    }
+
+    /* 清除所有数据：二次确认对话框（必须勾选确认） */
+    const dataClearDialog = document.getElementById('data-clear-dialog');
+    const dataClearAck = document.getElementById('data-clear-ack');
+    const dataClearConfirm = document.getElementById('data-clear-confirm');
+    const dataClearBtn = document.getElementById('data-clear-btn');
+    let dataClearBusy = false;
+    const resetDataClearDialog = () => {
+      if (dataClearAck) dataClearAck.checked = false;
+      if (dataClearConfirm) {
+        dataClearConfirm.disabled = true;
+        dataClearConfirm.textContent = '确认清除';
+      }
+      dataClearBusy = false;
+    };
+    if (dataClearBtn && dataClearDialog) {
+      dataClearBtn.addEventListener('click', () => {
+        if (!cfgRequireBackend()) return;
+        resetDataClearDialog();
+        dataClearDialog.showModal();
+      });
+      dataClearDialog.querySelectorAll('[data-close-data-clear]').forEach((btn) => {
+        btn.addEventListener('click', () => { if (!dataClearBusy && dataClearDialog.open) dataClearDialog.close(); });
+      });
+      dataClearDialog.addEventListener('close', () => {
+        if (!dataClearBusy) resetDataClearDialog();
+      });
+    }
+    if (dataClearAck && dataClearConfirm) {
+      dataClearAck.addEventListener('change', () => {
+        if (!dataClearBusy) dataClearConfirm.disabled = !dataClearAck.checked;
+      });
+      dataClearConfirm.addEventListener('click', () => {
+        if (dataClearBusy || !dataClearAck.checked || !(window.AMS && window.AMS.enabled)) return;
+        dataClearBusy = true;
+        dataClearConfirm.disabled = true;
+        dataClearConfirm.textContent = '正在清除…';
+        if (typeof window.AMS.refreshSnapshots === 'function') window.AMS.refreshSnapshots();
+        window.AMS.post('data.clear', { confirm: 'CLEAR_ALL' }).then((res) => {
+          const cleared = (res && res.cleared) || {};
+          let total = 0;
+          Object.keys(cleared).forEach((k) => { total += Number(cleared[k]) || 0; });
+          setCfgDataNote('已清除所有数据（共删除 ' + total + ' 条记录），正在刷新页面…');
+          showToast('所有数据已清除');
+          dataClearBusy = false;
+          if (dataClearDialog && dataClearDialog.open) dataClearDialog.close();
+          setTimeout(() => { window.location.reload(); }, 450);
+        }).catch((err) => {
+          dataClearBusy = false;
+          dataClearConfirm.disabled = !dataClearAck.checked;
+          dataClearConfirm.textContent = '确认清除';
+          const msg = err && err.message ? err.message : '请求失败';
+          setCfgDataNote('清除数据失败：' + msg, true);
+          showToast('清除数据失败：' + msg);
+        });
+      });
+    }
 
     /* ---------- Init ---------- */
     renderOrgAll();

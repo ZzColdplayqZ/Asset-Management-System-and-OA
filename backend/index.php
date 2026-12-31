@@ -749,6 +749,45 @@ try {
             ams_json_out(array('ok' => true) + $store->saveDataForms(isset($body['dataForms']) ? $body['dataForms'] : array()));
             break;
 
+        case 'config.export':
+            // 导出所有配置（审批配置、数据表单配置、资产字段/可见性/组织/角色/Portal 配置、组织成员）
+            ams_require_permission($store, 'config.manage');
+            ams_json_out(array('ok' => true) + $store->exportAllConfig());
+            break;
+
+        case 'config.import':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 导入配置', 405);
+            }
+            ams_require_permission($store, 'config.manage');
+            $body = ams_read_json_body();
+            $payload = (isset($body['config']) && is_array($body['config'])) ? $body['config'] : $body;
+            ams_json_out(array('ok' => true) + $store->importAllConfig($payload));
+            break;
+
+        case 'backup.export':
+            // 备份所有数据（全部业务与配置表原始行）
+            ams_require_permission($store, 'config.manage');
+            ams_json_out(array('ok' => true) + $store->exportAllData());
+            break;
+
+        case 'data.clear':
+            if ($method !== 'POST') {
+                throw new ApiError('请使用 POST 清除数据', 405);
+            }
+            ams_require_permission($store, 'config.manage');
+            $body = ams_read_json_body();
+            if (!isset($body['confirm']) || (string) $body['confirm'] !== 'CLEAR_ALL') {
+                throw new ApiError('请确认清除所有数据操作', 400);
+            }
+            $clearMember = ams_current_member($store);
+            $keepSid = '';
+            if ($clearMember && !empty($clearMember['superAdmin']) && isset($_COOKIE[$amsCfg['session_cookie']])) {
+                $keepSid = (string) $_COOKIE[$amsCfg['session_cookie']];
+            }
+            ams_json_out(array('ok' => true) + $store->clearAllData($keepSid));
+            break;
+
         case 'requests.create':
             $createMember = ams_require_login($store);
             $body = ams_read_json_body();

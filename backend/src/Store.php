@@ -1946,6 +1946,222 @@ class Store
         return array('saved' => true);
     }
 
+    /* ==================== 配置导出 / 导入、数据备份 / 清除 ==================== */
+
+    /** 导出所有配置：审批配置、数据表单配置、资产字段/可见性/组织/角色/Portal 配置、组织成员。 */
+    public function exportAllConfig()
+    {
+        $config = $this->fetchConfig();
+        unset($config['portalOnlineStatus']);
+        // Portal SSH 使用完整配置（含 SSH 密码）以便导入后还原；导出文件含敏感信息
+        $config['portalSsh'] = $this->portalSshSettings();
+        return array(
+            'format' => 'ams-config',
+            'version' => 1,
+            'exportedAt' => date('Y-m-d H:i:s'),
+            'data' => array(
+                'templates' => $this->fetchTemplates(),
+                'dataForms' => $this->fetchDataForms(),
+                'config' => $config,
+                'members' => $this->fetchMembers(),
+            ),
+        );
+    }
+
+    /** 导入配置文件：接受导出接口返回的完整对象，或仅含 templates/dataForms/config/members 的数据对象。 */
+    public function importAllConfig($payload)
+    {
+        if (!is_array($payload)) {
+            throw new ApiError('配置文件内容格式不正确', 400);
+        }
+        $format = isset($payload['format']) ? (string) $payload['format'] : '';
+        if ($format !== '' && strpos($format, 'ams-config') !== 0) {
+            throw new ApiError('配置文件格式不正确：请选择 AMS·OA 导出的配置文件（format=ams-config）', 400);
+        }
+        $data = (isset($payload['data']) && is_array($payload['data'])) ? $payload['data'] : $payload;
+        $known = array('templates', 'dataForms', 'config', 'members');
+        $hasKnown = false;
+        foreach ($known as $k) {
+            if (array_key_exists($k, $data)) {
+                $hasKnown = true;
+                break;
+            }
+        }
+        if (!$hasKnown) {
+            $configKeys = array('customFields', 'fieldOverrides', 'visibleFields', 'hiddenValues', 'colWidths', 'deletedFields', 'customRoles', 'oaTemplates', 'orgDepts', 'orgDeptOverrides', 'orgHiddenDepts', 'portalLoginRules', 'portalLoginDefaultUrl', 'portalSsh');
+            $isConfigOnly = false;
+            foreach ($configKeys as $k) {
+                if (array_key_exists($k, $data)) {
+                    $isConfigOnly = true;
+                    break;
+                }
+            }
+            if ($isConfigOnly) {
+                $data = array('config' => $data);
+            } else {
+                throw new ApiError('配置文件中未找到可导入的配置项（templates / dataForms / config / members）', 400);
+            }
+        }
+        foreach ($known as $k) {
+            if (array_key_exists($k, $data) && !is_array($data[$k])) {
+                throw new ApiError('配置文件字段类型不正确：' . $k . ' 必须是数组/对象', 400);
+            }
+        }
+        // 预校验，避免写入部分数据后失败
+        if (array_key_exists('templates', $data)) {
+            foreach ($data['templates'] as $t) {
+                if (!is_array($t)) {
+                    continue;
+                }
+                $tid = isset($t['id']) ? trim((string) $t['id']) : '';
+                if ($tid === '' || !preg_match('/^[A-Za-z0-9_\-]{1,64}$/', $tid)) {
+                    throw new ApiError('审批模板 ID 不合法：' . $tid, 400);
+                }
+                $tname = isset($t['name']) ? trim((string) $t['name']) : '';
+                if ($tname === '') {
+                    throw new ApiError('审批模板名称不能为空：' . $tid, 400);
+                }
+            }
+        }
+        if (array_key_exists('members', $data)) {
+            foreach ($data['members'] as $m) {
+                if (!is_array($m)) {
+                    continue;
+                }
+                $uid = isset($m['uid']) ? trim((string) $m['uid']) : '';
+                $mname = isset($m['name']) ? trim((string) $m['name']) : '';
+                if ($uid === '' || $mname === '') {
+                    throw new ApiError('成员缺少姓名或 UID', 400);
+                }
+            }
+        }
+        $result = array('templates' => 0, 'dataForms' => 0, 'members' => 0, 'config' => false);
+        if (array_key_exists('templates', $data)) {
+            $r = $this->saveTemplates($data['templates']);
+            $result['templates'] = isset($r['saved']) ? (int) $r['saved'] : count($data['templates']);
+        }
+        if (array_key_exists('dataForms', $data)) {
+            $r = $this->saveDataForms($data['dataForms']);
+            $result['dataForms'] = isset($r['saved']) ? (int) $r['saved'] : count($data['dataForms']);
+        }
+        if (array_key_exists('config', $data)) {
+            $this->saveConfig($data['config']);
+            $result['config'] = true;
+        }
+        if (array_key_exists('members', $data)) {
+            $r = $this->saveMembers($data['members']);
+            $result['members'] = isset($r['saved']) ? (int) $r['saved'] : count($data['members']);
+        }
+        return array('imported' => $result, 'importedAt' => date('Y-m-d H:i:s'));
+    }
+
+    /** 备份所有数据：导出全部业务与配置表的原始行（附件仅记录元数据，附件文件需另行备份 storage/uploads）。 */
+    public function exportAllData()
+    {
+        $tables = array(
+            'members', 'member_roles',
+            'oa_templates', 'oa_template_versions',
+            'oa_requests', 'oa_request_logs', 'oa_cc_receipts',
+            'assets', 'asset_history',
+            'asset_custom_fields', 'asset_field_overrides',
+            'permission_records', 'asset_loan_records',
+            'app_settings', 'attachments',
+        );
+        $data = array();
+        $counts = array();
+        $missing = array();
+        foreach ($tables as $table) {
+            try {
+                $rows = $this->pdo->query('SELECT * FROM `' . $table . '`')->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Exception $e) {
+                $rows = array();
+                $missing[] = $table;
+            }
+            $data[$table] = $rows;
+            $counts[$table] = count($rows);
+        }
+        return array(
+            'format' => 'ams-backup',
+            'version' => 1,
+            'exportedAt' => date('Y-m-d H:i:s'),
+            'data' => $data,
+            'counts' => $counts,
+            'missingTables' => $missing,
+        );
+    }
+
+    /** 清除所有数据：清空业务数据与配置（保留超级管理员登录凭据 super_admin），返回各表清除行数。 */
+    public function clearAllData($keepSessionId = '')
+    {
+        $pdo = $this->pdo;
+        $keepSessionId = trim((string) $keepSessionId);
+        $tables = array(
+            'oa_cc_receipts', 'oa_request_logs', 'oa_requests',
+            'oa_template_versions', 'oa_templates',
+            'permission_records', 'asset_loan_records',
+            'asset_history', 'assets',
+            'asset_custom_fields', 'asset_field_overrides',
+            'member_roles', 'members',
+            'portal_tickets', 'ip_login_tokens',
+        );
+        $uploadFiles = array();
+        $pdo->beginTransaction();
+        try {
+            try {
+                $uploadFiles = $pdo->query('SELECT stored_name FROM attachments')->fetchAll(PDO::FETCH_COLUMN);
+            } catch (Exception $e) {
+                $uploadFiles = array();
+            }
+            $cleared = array();
+            foreach ($tables as $table) {
+                try {
+                    $cleared[$table] = (int) $pdo->exec('DELETE FROM `' . $table . '`');
+                } catch (Exception $e) {
+                    $cleared[$table] = 0;
+                }
+            }
+            try {
+                $cleared['attachments'] = (int) $pdo->exec('DELETE FROM `attachments`');
+            } catch (Exception $e) {
+                $cleared['attachments'] = 0;
+            }
+            // 配置全部清空，但保留超级管理员登录账号
+            try {
+                $cleared['app_settings'] = (int) $pdo->exec("DELETE FROM `app_settings` WHERE setting_key <> 'super_admin'");
+            } catch (Exception $e) {
+                $cleared['app_settings'] = 0;
+            }
+            if ($keepSessionId !== '') {
+                $stmt = $pdo->prepare('DELETE FROM `sessions` WHERE session_id <> ?');
+                $stmt->execute(array($keepSessionId));
+                $cleared['sessions'] = (int) $stmt->rowCount();
+            } else {
+                $cleared['sessions'] = (int) $pdo->exec('DELETE FROM `sessions`');
+            }
+            $pdo->commit();
+        } catch (Exception $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+        // 事务提交后删除附件实际文件（仅 storage/uploads 下的普通文件名）
+        if (count($uploadFiles) > 0) {
+            $cfg = ams_config();
+            $dir = isset($cfg['upload_dir']) ? rtrim((string) $cfg['upload_dir'], '/\\') : (AMS_BACKEND_DIR . '/storage/uploads');
+            foreach ($uploadFiles as $fn) {
+                $fn = basename((string) $fn);
+                if ($fn !== '' && $fn !== '.' && $fn !== '..') {
+                    $path = $dir . DIRECTORY_SEPARATOR . $fn;
+                    if (is_file($path)) {
+                        @unlink($path);
+                    }
+                }
+            }
+        }
+        return array('cleared' => $cleared, 'clearedAt' => date('Y-m-d H:i:s'));
+    }
+
     /* ==================== OA 流程引擎（节点式流程图：提交 → 节点 → 结束） ==================== */
 
     /** 抄送目标规范化：支持申请人（默认）、任意角色、部门、指定人（可同时存在）；兼容旧版 recipients 字符串。 */
