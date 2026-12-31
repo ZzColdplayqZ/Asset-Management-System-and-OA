@@ -45,6 +45,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 function ams_client_ip()
 {
     $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    $cfg = ams_config();
+    // 本地开发/测试：config.php 设置 dev_test_ip=true 时，本机请求可通过 ams_dev_ip Cookie 模拟客户端 IP
+    if (!empty($cfg['dev_test_ip']) && in_array($ip, array('127.0.0.1', '::1'), true)) {
+        $fake = isset($_COOKIE['ams_dev_ip']) ? (string) $_COOKIE['ams_dev_ip'] : '';
+        if (filter_var($fake, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ip = $fake;
+        }
+    }
     return Store::normalizeClientIp($ip);
 }
 

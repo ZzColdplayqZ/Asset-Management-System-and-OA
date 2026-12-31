@@ -5013,6 +5013,7 @@ class Store
         $t = $this->loadPortalOnlineTable();
         $fresh = $t['updated_ts'] > 0 && (time() - (int) $t['updated_ts']) <= self::PORTAL_ONLINE_TTL;
         $ssh = $this->portalSshSettings();
+        $mock = $this->portalSshMockFile();
         return array(
             'updatedAt' => $t['updated_at'],
             'updatedTs' => (int) $t['updated_ts'],
@@ -5022,7 +5023,8 @@ class Store
             'ttl' => self::PORTAL_ONLINE_TTL,
             'fileExists' => $t['file_exists'],
             'source' => $t['source'],
-            'sshConfigured' => ($ssh['host'] !== '' && $ssh['user'] !== ''),
+            'sshConfigured' => ($mock !== '' || ($ssh['host'] !== '' && $ssh['user'] !== '')),
+            'mock' => ($mock !== ''),
             'refreshMinInterval' => $ssh['minInterval'],
         );
     }
@@ -5077,10 +5079,26 @@ class Store
         return array('users' => $users, 'total' => $total);
     }
 
+    /** 本地开发/测试用：config.php 配置 portal_ssh_mock_file 时用该文件内容模拟 H3C SSH 采集输出。 */
+    private function portalSshMockFile()
+    {
+        $cfg = ams_config();
+        $file = isset($cfg['portal_ssh_mock_file']) ? (string) $cfg['portal_ssh_mock_file'] : '';
+        return ($file !== '' && is_file($file) && is_readable($file)) ? $file : '';
+    }
+
     /** 通过 SSH 登录 H3C 防火墙执行 `display portal user all`（带超时与 pty 输入）。 */
     private function runPortalSshFetch($settings)
     {
         $start = microtime(true);
+        $mockFile = $this->portalSshMockFile();
+        if ($mockFile !== '') {
+            $content = @file_get_contents($mockFile);
+            if ($content === false) {
+                return array('ok' => false, 'error' => '读取模拟在线表文件失败：' . $mockFile);
+            }
+            return array('ok' => true, 'output' => $content, 'stderr' => '', 'exit' => 0, 'ms' => (int) round((microtime(true) - $start) * 1000), 'mock' => true);
+        }
         if (!function_exists('proc_open')) {
             return array('ok' => false, 'error' => 'PHP 未启用 proc_open，无法执行 SSH 采集');
         }
@@ -5188,7 +5206,7 @@ class Store
         if (!$force && $before['updatedTs'] > 0 && $settings['minInterval'] > 0 && (time() - (int) $before['updatedTs']) < $settings['minInterval']) {
             return array('ok' => true, 'cached' => true, 'count' => $before['count'], 'updatedAt' => $before['updatedAt'], 'status' => $before);
         }
-        if ($settings['host'] === '' || $settings['user'] === '') {
+        if ($this->portalSshMockFile() === '' && ($settings['host'] === '' || $settings['user'] === '')) {
             return array('ok' => false, 'error' => '未配置 H3C 防火墙 SSH 连接信息（请在管理员「07 系统配置」中填写）', 'status' => $before);
         }
         $dir = dirname($file);
