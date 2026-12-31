@@ -130,6 +130,42 @@
     .form-msg[hidden] { display: none; }
     .form-msg.is-ok { border-left-color: var(--ok); background: var(--ok-tint); }
     .form-msg.is-info { border-left-color: var(--rule-solid); background: var(--surface); color: var(--muted); }
+    .portal-result {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 14px 6px 6px;
+    }
+    .portal-result[hidden] { display: none; }
+    .portal-result-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ok);
+      background: var(--ok-tint);
+      border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+    }
+    .portal-result-icon svg { width: 28px; height: 28px; display: block; }
+    .portal-result-title {
+      display: block;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+      color: var(--ok);
+    }
+    .portal-result-desc {
+      margin: 0;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+    .portal-result-back { margin-top: 10px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .btn {
       display: inline-flex;
@@ -185,6 +221,16 @@
     <div class="brand">AMS<span>·</span>OA</div>
     <h1 id="login-title">登录</h1>
     <p class="msg" id="login-msg" hidden></p>
+
+    <!-- 网络成功登录但未绑定 AMS 成员：隐藏网络账号登录卡片，突出成功提示 -->
+    <div class="portal-result" id="portal-result" hidden role="status" aria-live="polite">
+      <div class="portal-result-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.2 4.2L19 7"/></svg>
+      </div>
+      <strong class="portal-result-title" id="portal-result-title">网络成功登录</strong>
+      <p class="portal-result-desc" id="portal-result-desc"></p>
+      <button class="btn btn-block portal-result-back" type="button" id="portal-result-back">返回登录</button>
+    </div>
 
     <!-- 网络账号登录 -->
     <form class="auth-form" id="portal-login-form" autocomplete="off" novalidate>
@@ -333,6 +379,11 @@
       ];
       var portalLoginForm = document.getElementById('portal-login-form');
       var portalPwdForm = document.getElementById('portal-pwd-form');
+      var portalResultEl = document.getElementById('portal-result');
+      var portalResultDesc = document.getElementById('portal-result-desc');
+      var portalResultBack = document.getElementById('portal-result-back');
+      var loginTitleEl = document.getElementById('login-title');
+      var adminLoginDetails = document.getElementById('admin-login-details');
       var portalUserInput = document.getElementById('portal-username');
       var portalPassInput = document.getElementById('portal-password');
       var portalMsgEl = document.getElementById('portal-msg');
@@ -492,9 +543,19 @@
             portalLoginBtn.disabled = false;
             portalLoginBtn.textContent = '登录';
             var errText = err && err.message ? err.message : '请检查网络账号和密码';
-            // 网络认证已成功但网络账号未绑定 AMS 成员：提示联系网络管理员，此时设备可正常使用网络
+            // 网络认证已成功但网络账号未绑定 AMS 成员：隐藏网络账号登录卡片，突出展示成功提示，此时设备可正常使用网络
             if (err && err.data && err.data.unbound) {
-              showPortalMsg(errText, 'info');
+              var unboundDesc = errText.indexOf('网络成功登录') === 0
+                ? errText.replace(/^网络成功登录[，,]?\s*/, '')
+                : errText;
+              showPortalMsg('');
+              portalLoginForm.hidden = true;
+              portalPwdForm.hidden = true;
+              if (loginTitleEl) loginTitleEl.hidden = true;
+              if (adminLoginDetails) adminLoginDetails.hidden = true;
+              if (portalResultDesc) portalResultDesc.textContent = unboundDesc;
+              if (portalResultEl) portalResultEl.hidden = false;
+              if (portalResultBack) portalResultBack.focus();
               return;
             }
             if (reauthLoggedOff) {
@@ -503,6 +564,20 @@
             showPortalMsg('登录失败：' + errText);
           });
       });
+
+      if (portalResultBack) {
+        portalResultBack.addEventListener('click', function () {
+          if (portalResultEl) portalResultEl.hidden = true;
+          if (portalResultDesc) portalResultDesc.textContent = '';
+          portalPwdForm.hidden = true;
+          portalLoginForm.hidden = false;
+          if (loginTitleEl) loginTitleEl.hidden = false;
+          if (adminLoginDetails) adminLoginDetails.hidden = false;
+          showPortalMsg('');
+          portalPassInput.value = '';
+          portalUserInput.focus();
+        });
+      }
 
       toChangePwdBtn.addEventListener('click', function () {
         cpUserInput.value = portalUserInput.value.trim();
