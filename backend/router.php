@@ -8,6 +8,13 @@
 $uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $path = urldecode($uri === null ? '/' : $uri);
 
+// 与 Nginx 部署一致：根路径统一进入内网 IP 免登入口
+if ($path === '/' || $path === '/index.html') {
+    header('Cache-Control: no-store');
+    header('Location: /backend/index.php?action=auth.ip_entry');
+    return true;
+}
+
 if ($path === '/backend/index.php') {
     require __DIR__ . '/index.php';
     return true;
