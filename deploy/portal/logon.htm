@@ -1,163 +1,23 @@
-<!DOCTYPE HTML>
-<html>
-    <head>
-        <title></title>
-        <meta http-equiv=Content-Type content="text/html; charset=gbk">
-        <meta name="viewport" content="width=device-width,initial-scale=1.0">
-        <link href="common.css" type="text/css" rel=stylesheet>
-        <style type="text/css">
-            /* AMS·OA: 登录 / 修改密码 两个按钮纵向排列，避免与版权信息重叠 */
-            .login .form-action#logonTrue { float: none !important; width: auto !important; height: auto !important; margin: 0 10px !important; padding-bottom: 18px; overflow: hidden; }
-            .login .form-action#logonTrue .btn { display: block; width: 100%; margin-top: 14px; }
-            .login .form-action#logonTrue .btn:first-of-type { margin-top: 0; }
-            .login-block .log { padding-bottom: 14px; }
-        </style>
-        <script type="text/javascript" language="javascript" src="pt_private.js"></script>
-        <script language="JavaScript">
-            function checkvalue()
-            {
-                var oPtUser = document.getElementById('PtUser');
-                if(oPtUser.value =="")
-                {
-                    alert("请输入您的用户名。");
-                    oPtUser.focus();
-                    return false;
-                 }
-                var oPtPhone = document.getElementById('PtPhone');
-                if (oPtPhone) {
-                    var phoneDigits = String(oPtPhone.value || '').replace(/\D/g, '');
-                    if (phoneDigits.length === 13 && phoneDigits.indexOf('86') === 0) { phoneDigits = phoneDigits.slice(2); }
-                    if (phoneDigits === "") {
-                        alert("请输入入职手机号。");
-                        oPtPhone.focus();
-                        return false;
-                    }
-                    if (!/^1\d{10}$/.test(phoneDigits)) {
-                        alert("入职手机号格式不正确，请输入 11 位手机号。");
-                        oPtPhone.focus();
-                        return false;
-                    }
-                 }
-                 return true;
-            }
-            function onUserClick(){
-                var oPtUser = document.getElementById('PtUser');
-                oPtUser.focus();
-            }
-            function onPhoneClick(){
-                var oPtPhone = document.getElementById('PtPhone');
-                if (oPtPhone) { oPtPhone.focus(); }
-            }
-            function onPwClick(){
-                var oPtPwd = document.getElementById('PtPwd');
-                oPtPwd.focus();
-            }
-
-            /* AMS·OA Portal SSO：提交认证前记住 Portal 账号，认证成功后由 logonSuccess.htm 换取一次性登录票据 */
-            function savePortalUser(){
-                try {
-                    var el = document.getElementById('PtUser');
-                    if (el) { sessionStorage.setItem('ams_portal_user', String(el.value || '').trim()); }
-                    var ph = document.getElementById('PtPhone');
-                    if (ph) {
-                        var digits = String(ph.value || '').replace(/\D/g, '');
-                        if (digits.length === 13 && digits.indexOf('86') === 0) { digits = digits.slice(2); }
-                        sessionStorage.setItem('ams_portal_phone', digits);
-                    }
-                } catch (e) {}
-                return true;
-            }
-
-            window.onload = function()
-            {
-				var LogonTrue = document.getElementById("logonTrue");
-                LogonTrue.style.width="80%";
-                LogonTrue.style.height="auto";
-
-                var xmlHttpReq = new XMLHttpRequest();
-                xmlHttpReq.onreadystatechange = function()
-                {
-                    if(xmlHttpReq.readyState == "4" && xmlHttpReq.status == "200")
-                    {
-                        var oPageInfo = JSON.parse(xmlHttpReq.responseText);
-                        var oBodyStyle = document.body.style;
-                        if(oPageInfo.Title)
-                        {
-                            document.title = oPageInfo.Title;
-                        }
-                        else
-                        {
-                            document.title = "欢迎登录H3C PORTAL认证页面";
-                        }
-                        if(oPageInfo.Tip)
-                        {
-                            document.getElementById("tip").innerHTML = oPageInfo.Tip;
-                        }
-                    }
-                };
-                xmlHttpReq.open("get", "portal_pageinfo.txt", true);
-                xmlHttpReq.send(null);
-            };
-        </script>
-    </head>
-
-    <body class="bg">
-        <div class="login-block">
-            <div class="log">
-                <div class="content">
-                    <div class="logo">
-                        <span class="logo-icon"></span>
-                        <div id="tip"></div>
-                    </div>
-
-                    <form  class="login"  name="loginForm" onsubmit="return checkvalue() &amp;&amp; savePortalUser();" action='logon.cgi' method="post">
-                    <div class="table">
-                        <table class="contain">
-                            <tbody>
-                                <tr class="form-group">
-                                    <td class="input-group td1" onclick="onPhoneClick()">
-                                        <span class="text-title"><nobr>入职手机号</nobr></span>
-                                    </td>
-                                    <td class="input-group td2">
-                                        <input type="text" maxLength=33 id="PtPhone" name="PtPhone" inputmode="numeric" autocomplete="off"/>
-                                    </td>
-                                </tr>
-                                <tr class="form-group">
-                                    <td class="input-group td1" onclick="onUserClick()">
-                                        <span class="text-title"><nobr>账户</nobr></span>
-                                    </td>
-                                    <td class="input-group td2">
-                                        <input type="text" maxLength=253 id="PtUser" name="PtUser"/>
-                                    </td>
-                                </tr>
-                                <tr class="form-group">
-                                    <td class="input-group td1" onclick="onPwClick()">
-                                        <span class="text-title"><nobr>密码</nobr></span>
-                                    </td>
-                                    <td class="input-group td2">
-                                        <input type="password" maxLength=63 id="PtPwd" name="PtPwd"/>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="form-action" id="logonTrue">
-                        <input type="hidden" name="PtButton" value="Logon">
-                        <button type="submit" class="btn">
-                            <span>登录</span>
-                        </button>
-                        <button type="button" class="btn" id="btnToModify" onclick="location.href='modify.htm'">
-                            <span>修改密码</span>
-                        </button>
-                    </div>
-                    </form>				
-                </div>
-                <div class="copy-right">
-                  <script type="text/javascript">
-                    document.write('<p>版权所有&copy;&nbsp;2004-' + new Date().getFullYear() + '&nbsp;新华三技术有限公司，保留一切权利。'+'</p>');
-                  </script>
-                </div>
-            </div>
-        </div>
-    </body>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="gbk">
+<meta http-equiv="Content-Type" content="text/html; charset=gbk">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta http-equiv="refresh" content="0;url=http://auth.qlcs.com/">
+<title>正在跳转到 AMS·OA</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f5f5f5; color: #2d3142; font-size: 14px; }
+  .box { text-align: center; padding: 28px 32px; background: #fff; border: 1px solid rgba(45, 49, 66, 0.12); border-radius: 12px; }
+  a { color: #bf4520; }
+</style>
+</head>
+<body>
+<div class="box">
+  <p>正在跳转到 AMS·OA …</p>
+  <p><a href="http://auth.qlcs.com/">如果没有自动跳转，请点击这里进入 AMS·OA</a></p>
+</div>
+<script>window.location.replace('http://auth.qlcs.com/');</script>
+</body>
 </html>

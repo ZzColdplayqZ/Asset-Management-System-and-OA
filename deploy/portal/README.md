@@ -1,29 +1,22 @@
-# H3C Portal 自定义页面（Portal 认证 → AMS·OA 自动登录）
+# H3C Portal 自定义页面（仅跳转 → auth.qlcs.com）
 
-基于新华三 H3C Portal 默认模板（`PortalWebServer`，中文页面）改造，文件编码保持 **GBK**。
-把本目录的页面覆盖到 H3C 设备的自定义 Portal 页面上传包中（或按设备型号在「Portal → 自定义页面」上传）。
+基于新华三 H3C Portal 默认模板（`PortalWebServer`）改造，文件编码保持 **GBK**。
+所有页面均为**纯跳转页**：不做 Portal 登录或修改密码，仅自动跳转到 `http://auth.qlcs.com/`，由 AMS 登录页统一完成网络账号登录与修改密码。把 `H3C_Portal_AMSOA.zip` 上传/覆盖到 H3C 设备的自定义 Portal 页面即可（「Portal → 自定义页面」）。
 
 ## 改动点
 
-| 文件 | 改动 |
-|---|---|
-| `logon.htm` | 在「账户」上方新增「入职手机号」输入框 `PtPhone`（必填、11 位校验）；登录按钮下方新增「修改密码」按钮（与登录按钮同一样式，点击跳转 `modify.htm` 修改 Portal 密码页），并调整两按钮纵向排列避免与版权信息重叠；表单提交前把 `PtPhone` 与 `PtUser` 写入 `sessionStorage.ams_portal_phone / ams_portal_user`（`savePortalUser()`），认证仍提交给设备 `logon.cgi` |
-| `logonFail.htm` | 同上，保证失败页重试时记住最新手机号与用户名，并修正 `action="logon.cgi "` 多余空格 |
-| `logonSuccess.htm` | 认证成功后读取 `ams_portal_user` 与 `ams_portal_phone`，**直接**跳转到 `http://auth.qlcs.com/prototype/login.html?portal_user=...&portal_phone=...&next=/prototype/index.html`（不做任何内网连通性检查）；`login.html` 收到后向后端 `auth.portal_ticket` 申请一次性票据，再跳 `auth.portal_login` 核验在线记录、匹配成员、建立会话并进入 `/prototype/index.html` |
-| `online.htm` | Portal 已在线页面同样读取 `ams_portal_user` 与 `ams_portal_phone`，跳转到 `http://auth.qlcs.com/prototype/login.html?...` 直达主页 |
+- `logon.htm`、`logonFail.htm`、`logonSuccess.htm`、`modify.htm`、`online.htm`（以及压缩包内其余 `.htm` 页面）全部替换为同一跳转页：`<meta http-equiv="refresh" content="0;url=http://auth.qlcs.com/">` + `window.location.replace('http://auth.qlcs.com/')`，并保留手动点击链接兜底。
+- 页面不再包含登录表单、`logon.cgi` 提交、`PtPhone` 手机号输入与修改密码表单；原有 CSS/JS/图片等模板资源文件保留在压缩包内以保持上传包结构完整。
 
-其余文件（`common.css`、`background-logon.jpg`、`logo-red-small.png`、`js/`、`logoffSuccess.htm`、`modify*.htm`、`Busy.htm`、`portal_pageinfo.txt`）沿用 H3C 默认模板，未改动。
+## 跳转地址（固定）
 
-## 跳转地址（已固定）
-
-`logonSuccess.htm` 与 `online.htm` 中的登录落地页地址已固定为生产域名，无需再逐台修改：
-
-```js
-var AMS_LOGIN_URL = 'http://auth.qlcs.com/prototype/login.html'; // 固定跳转域名 auth.qlcs.com
-var AMS_NEXT = '/prototype/index.html';                          // 登录成功后跳转的站内路径
+```text
+http://auth.qlcs.com/
 ```
 
-对应的 AMS 需部署在 `auth.qlcs.com` 上（Nginx 将 `/` 与 `/index.html` 跳转到 `/backend/index.php?action=auth.ip_entry`，`/prototype/login.html` 为 Portal 认证成功后的登录落地页）。`H3C_Portal_AMSOA.zip` 是包含全部 H3C 模板文件与本目录改动页面的完整上传包，可直接上传到 H3C 设备的自定义 Portal 页面。
+AMS 根路径 `/` 会跳转到 `/backend/index.php?action=auth.ip_entry`（确认页/登录页）。`H3C_Portal_AMSOA.zip` 为完整上传包（15 个文件）。
+
+> 注意：防火墙必须对未认证终端放行 `auth.qlcs.com`（Portal 免认证/白名单），否则未认证浏览器会被防火墙再次拦截回 Portal 页造成循环跳转。
 
 AMS 侧 `backend/config.php`（或环境变量）需配置：
 
