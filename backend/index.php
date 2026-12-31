@@ -492,12 +492,20 @@ try {
             break;
 
         case 'auth.portal_login_precheck':
-            // 登录页提交密码前先检测当前设备是否已通过 Portal 在线：已在线时无法用密码校验身份（任意密码都能通过），需拒绝并提示
+            // 登录页提交密码前先检测当前设备是否已通过 Portal 在线；force=1 时强制刷新在线表（用于确认已断开原网络认证）
             $clientIp = ams_client_ip();
-            try {
-                $store->portalAutoRefreshIfDue();
-            } catch (Exception $e) {
-                // 自动刷新失败时仍按现有在线表判断
+            $forceCheck = isset($_GET['force']) && (string) $_GET['force'] === '1';
+            if ($forceCheck) {
+                $refreshCheck = $store->refreshPortalOnlineTable(true);
+                if (empty($refreshCheck['ok'])) {
+                    ams_json_out(array('ok' => false, 'error' => '无法刷新 Portal 在线表：' . (isset($refreshCheck['error']) ? (string) $refreshCheck['error'] : 'SSH 采集失败')), 502);
+                }
+            } else {
+                try {
+                    $store->portalAutoRefreshIfDue();
+                } catch (Exception $e) {
+                    // 自动刷新失败时仍按现有在线表判断
+                }
             }
             $onlinePre = $store->portalOnlineUserByIp($clientIp, true);
             $portalLoginUrl = ams_effective_portal_login_url($store, $amsCfg);

@@ -371,6 +371,18 @@
       var hostOf = function (url) {
         try { return new URL(url, location.href).host; } catch (e) { return ''; }
       };
+      var waitPortalOffline = function (attemptsLeft) {
+        return fetch(API + '?action=auth.portal_login_precheck&force=1', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (res) { return res.json().catch(function () { return null; }); })
+          .then(function (pre) {
+            if (!pre || !pre.ok) throw new Error((pre && pre.error) || '无法检测当前设备网络认证状态');
+            if (!pre.online) return true;
+            if (attemptsLeft <= 1) throw new Error('无法断开当前设备的原网络认证，请稍后重试或先在防火墙断开网络认证后再登录');
+            return new Promise(function (resolve) { setTimeout(resolve, 900); }).then(function () {
+              return waitPortalOffline(attemptsLeft - 1);
+            });
+          });
+      };
       var setPortalServerHint = function () {
         var host = hostOf(portalLoginUrl);
         portalTargetEls.forEach(function (el) {
@@ -418,7 +430,8 @@
         portalLoginBtn.disabled = true;
         portalLoginBtn.textContent = '正在登录…';
         showPortalMsg('正在核验当前设备网络认证状态…', 'info');
-        // 先检测当前设备是否已在 Portal 在线表中：已在线时防火墙无法用密码二次校验，直接提示，避免任意密码都能登录
+        var reauthLoggedOff = false;
+        // 先检测当前设备是否已在 Portal 在线表中：已在线时防火墙对任何密码提交都保持在线，需先断开原网络认证再用本次输入的账号密码重新认证
         fetch(API + '?action=auth.portal_login_precheck', { credentials: 'same-origin', cache: 'no-store' })
           .then(function (res) { return res.json().catch(function () { return null; }); })
           .then(function (pre) {
@@ -426,25 +439,44 @@
             if (pre.portalLoginUrl) portalLoginUrl = String(pre.portalLoginUrl);
             if (pre.portalLogonUrl) portalLogonUrl = String(pre.portalLogonUrl);
             setPortalServerHint();
-            if (pre.online) {
-              var who = pre.portalAccount ? '「' + pre.portalAccount + '」' : '';
-              throw new Error('当前设备已通过网络账号' + who + '在线，无需输入密码登录；请重新打开 AMS 入口在登录人确认页进入，或先在防火墙断开网络认证后再使用密码登录');
-            }
             if (!portalLogonUrl) {
               throw new Error('当前 IP 网段未配置对应的 Portal 认证服务器，请联系管理员在「07 系统配置」中添加网段规则或默认地址');
             }
-            showPortalMsg('正在通过当前网段的 Portal 服务器认证…', 'info');
             var form = new URLSearchParams();
             form.set('PtUser', u);
             form.set('PtPwd', pw);
             form.set('PtButton', 'Logon');
-            // 浏览器直接向当前网段对应的 Portal 服务器提交认证（防火墙按来源 IP 绑定 Portal 会话）
-            return fetch(portalLogonUrl, {
-              method: 'POST',
-              mode: 'no-cors',
-              credentials: 'include',
-              body: form
-            }).then(function () {}, function () {}).then(function () {
+            var prep;
+            if (pre.online) {
+              // 已在线：先向防火墙提交 Logoff 断开当前网络认证，确认离线后再用本次账号密码重新登录以真正校验密码
+              showPortalMsg('当前设备已在线，正在重新验证网络账号密码…', 'info');
+              var offForm = new URLSearchParams();
+              offForm.set('PtButton', 'Logoff');
+              prep = fetch(portalLogonUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                credentials: 'include',
+                body: offForm
+              }).then(function () {}, function () {}).then(function () {
+                return new Promise(function (resolve) { setTimeout(resolve, 800); });
+              }).then(function () {
+                return waitPortalOffline(3);
+              }).then(function () {
+                reauthLoggedOff = true;
+              });
+            } else {
+              prep = Promise.resolve();
+            }
+            return prep.then(function () {
+              showPortalMsg('正在通过当前网段的 Portal 服务器认证…', 'info');
+              // 浏览器直接向当前网段对应的 Portal 服务器提交认证（防火墙按来源 IP 绑定 Portal 会话）
+              return fetch(portalLogonUrl, {
+                method: 'POST',
+                mode: 'no-cors',
+                credentials: 'include',
+                body: form
+              }).then(function () {}, function () {});
+            }).then(function () {
               return postAction('auth.portal_direct_login', { username: u, next: entryNext });
             });
           }).then(function (res) {
@@ -453,7 +485,11 @@
             portalBusy = false;
             portalLoginBtn.disabled = false;
             portalLoginBtn.textContent = '登录';
-            showPortalMsg('登录失败：' + (err && err.message ? err.message : '请检查网络账号和密码'));
+            var errText = err && err.message ? err.message : '请检查网络账号和密码';
+            if (reauthLoggedOff) {
+              errText += '（当前设备原网络认证已断开，请输入正确密码重试或前往防火墙认证页面重新认证）';
+            }
+            showPortalMsg('登录失败：' + errText);
           });
       });
 
