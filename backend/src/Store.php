@@ -344,8 +344,17 @@ class Store
                 created_at DATETIME NOT NULL,
                 expires_at DATETIME NOT NULL,
                 PRIMARY KEY (session_id),
-                KEY idx_sessions_expires (expires_at)
+                KEY idx_sessions_expires (expires_at),
+                KEY idx_sessions_client_ip (client_ip)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+            try {
+                $sessIpIdx = $this->pdo->query("SHOW INDEX FROM sessions WHERE Key_name = 'idx_sessions_client_ip'")->fetch();
+                if (!$sessIpIdx) {
+                    $this->pdo->exec('ALTER TABLE sessions ADD INDEX idx_sessions_client_ip (client_ip)');
+                }
+            } catch (Exception $e) {
+                // 忽略索引补齐失败
+            }
             $this->pdo->exec("CREATE TABLE IF NOT EXISTS permission_records (
                 id INT UNSIGNED NOT NULL AUTO_INCREMENT,
                 request_id VARCHAR(64) NOT NULL,
@@ -5918,19 +5927,39 @@ class Store
         $sid = bin2hex(random_bytes(24));
         $now = time();
         $ttl = (int) $cfg['session_ttl'];
-        $ins = $this->pdo->prepare('INSERT INTO sessions (session_id, member_uid, portal_account, client_ip, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)');
-        $ins->execute(array(
-            $sid,
-            $member['uid'],
-            (string) $portalAccount,
-            (string) $clientIp,
-            date('Y-m-d H:i:s', $now),
-            date('Y-m-d H:i:s', $now + $ttl),
-        ));
+        $clientIp = trim((string) $clientIp);
+        $ownTx = !$this->pdo->inTransaction();
+        if ($ownTx) {
+            $this->pdo->beginTransaction();
+        }
         try {
-            $this->pdo->prepare('DELETE FROM sessions WHERE expires_at < ?')->execute(array(date('Y-m-d H:i:s', $now)));
+            // 单设备单账号（按客户端 IP）：同一 IP 再次登录其他账号时，旧账号会话立即失效
+            if ($clientIp !== '') {
+                $del = $this->pdo->prepare('DELETE FROM sessions WHERE client_ip = ? AND member_uid <> ?');
+                $del->execute(array($clientIp, (string) $member['uid']));
+            }
+            $ins = $this->pdo->prepare('INSERT INTO sessions (session_id, member_uid, portal_account, client_ip, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)');
+            $ins->execute(array(
+                $sid,
+                $member['uid'],
+                (string) $portalAccount,
+                $clientIp,
+                date('Y-m-d H:i:s', $now),
+                date('Y-m-d H:i:s', $now + $ttl),
+            ));
+            try {
+                $this->pdo->prepare('DELETE FROM sessions WHERE expires_at < ?')->execute(array(date('Y-m-d H:i:s', $now)));
+            } catch (Exception $e) {
+                // 忽略过期会话清理失败
+            }
+            if ($ownTx) {
+                $this->pdo->commit();
+            }
         } catch (Exception $e) {
-            // 忽略过期会话清理失败
+            if ($ownTx && $this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
         }
         return $sid;
     }

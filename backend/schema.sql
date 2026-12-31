@@ -282,7 +282,8 @@ CREATE TABLE `sessions` (
   `created_at` DATETIME NOT NULL,
   `expires_at` DATETIME NOT NULL,
   PRIMARY KEY (`session_id`),
-  KEY `idx_sessions_expires` (`expires_at`)
+  KEY `idx_sessions_expires` (`expires_at`),
+  KEY `idx_sessions_client_ip` (`client_ip`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

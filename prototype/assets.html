@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script src="canonical-host.js"></script>
   <script>
     try {
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') || 'light dark';
@@ -2273,6 +2274,37 @@
     if (sheetHintEl) sheetHintEl.textContent = '点击表头排序 · 点击漏斗筛选列值 · 点击单元格选择区域 · ' + COPY_SHORTCUT + ' 复制';
     if (empSelStatusEl) empSelStatusEl.textContent = '点击 / 拖动选择单元格区域 · ' + COPY_SHORTCUT + ' 复制选中内容 · ' + SELECT_ALL_SHORTCUT + ' 全选';
     renderAll();
+
+    /* ---------- 会话监视：同一设备切换登录账号或会话失效时自动刷新/重新进入 ---------- */
+    if (window.AMS && window.AMS.enabled && SESSION_USER) {
+      let sessionWatchInFlight = false;
+      const sessionBackToEntry = () => {
+        const nextPath = location.pathname + location.search + location.hash;
+        window.location.replace('../backend/index.php?action=auth.ip_entry&next=' + encodeURIComponent(nextPath));
+      };
+      const watchSession = () => {
+        if (sessionWatchInFlight || document.visibilityState === 'hidden') return;
+        sessionWatchInFlight = true;
+        fetch('../backend/index.php?action=auth.me', { credentials: 'same-origin', cache: 'no-store' })
+          .then((res) => res.json().catch(() => null).then((json) => ({ status: res.status, json: json })))
+          .then((r) => {
+            sessionWatchInFlight = false;
+            if (r.status === 401 || (r.json && r.json.ok === false && r.json.authRequired)) {
+              sessionBackToEntry();
+              return;
+            }
+            if (!r.json || !r.json.ok || !r.json.user) return;
+            if (String(r.json.user.uid || '') !== String(SESSION_USER.uid || '')) {
+              window.location.reload();
+            }
+          })
+          .catch(() => { sessionWatchInFlight = false; });
+      };
+      setInterval(watchSession, 5000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') watchSession(); });
+      window.addEventListener('focus', watchSession);
+      window.addEventListener('pageshow', (event) => { if (event.persisted) watchSession(); });
+    }
 
     /* ---------- 卡片高度适应一屏，表格在卡片内滚动 ---------- */
     function fitSheetCard() {

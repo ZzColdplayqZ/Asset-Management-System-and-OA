@@ -45,6 +45,8 @@ function ams_config()
         'portal_ticket_ttl' => 60,
         'session_cookie' => 'ams_session',
         'session_ttl' => 28800,
+        // 统一访问主机名（如 auth.qlcs.com）：访问 IP 等其他主机名时由后端/静态页跳转到该主机名，保证登录 Cookie 共用；留空不限制
+        'canonical_host' => getenv('AMS_CANONICAL_HOST') !== false ? getenv('AMS_CANONICAL_HOST') : '',
         // 超级管理员（跳过 Portal 认证直接登录，不在组织成员中显示；首次请求自动写入 app_settings.super_admin）
         'super_admin_username' => getenv('AMS_SUPER_ADMIN') !== false ? getenv('AMS_SUPER_ADMIN') : 'admin',
         'super_admin_password' => getenv('AMS_SUPER_ADMIN_PASSWORD') !== false ? getenv('AMS_SUPER_ADMIN_PASSWORD') : 'admin123',

@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
+  <script src="canonical-host.js"></script>
   <script>
     try {
       document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') || 'light dark';
@@ -3796,7 +3797,7 @@
           <a class="logout-btn" id="logout-btn" href="../backend/index.php?action=auth.logout" hidden>退出登录</a>
         </div>
         <!-- 当前版本号：每次更新 +0.01（1.00 → 1.01 → 1.02 …） -->
-        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.69</span>
+        <span class="version-badge" id="app-version" title="当前版本"><span class="version-dot" aria-hidden="true"></span>v1.70</span>
       </div>
     </div>
   </header>
@@ -5142,6 +5143,7 @@
 
     const __AMS_S = window.__AMS_STATE__ || null;
     const currentSession = (__AMS_S && __AMS_S.session) ? __AMS_S.session : null;
+    const initialSessionUid = currentSession ? String(currentSession.uid || '') : '';
     const ADMIN_PAGE_ROLES = ['超级管理员', '管理员', '系统管理员', '资产管理员'];
     const __AUTH = (__AMS_S && __AMS_S.auth && typeof __AMS_S.auth === 'object') ? __AMS_S.auth : null;
     const ROLE_PERMISSIONS = (__AUTH && Array.isArray(__AUTH.permissions)) ? __AUTH.permissions : null;
@@ -12972,8 +12974,25 @@
       approvalPollInFlight = true;
       const base = window.AMS.apiBase || '../backend/index.php';
       fetch(base + '?action=requests.poll', { credentials: 'same-origin', cache: 'no-store' })
-        .then((res) => res.json().catch(() => null))
-        .then((data) => { if (data && data.ok) applyApprovalPoll(data); })
+        .then((res) => {
+          if (res.status === 401) return { ok: false, authLost: true };
+          return res.json().catch(() => null);
+        })
+        .then((data) => {
+          if (data && data.authLost) {
+            // 会话已失效（例如同设备登录了其他账号后被顶下线）：跳到登录入口
+            const nextPath = location.pathname + location.search + location.hash;
+            window.location.replace('login.html?next=' + encodeURIComponent(nextPath));
+            return;
+          }
+          if (!data || !data.ok) return;
+          if (data.session && initialSessionUid && String(data.session.uid || '') !== initialSessionUid) {
+            // 同一设备切换了登录账号：刷新页面，由启动脚本按新账号重新校验角色与权限
+            window.location.reload();
+            return;
+          }
+          applyApprovalPoll(data);
+        })
         .catch(() => {})
         .then(() => { approvalPollInFlight = false; });
     };

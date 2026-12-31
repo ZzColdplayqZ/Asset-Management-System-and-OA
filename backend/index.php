@@ -26,6 +26,26 @@ require_once __DIR__ . '/src/Store.php';
 
 $amsCfg = ams_config();
 
+/* ---- 统一登录入口：直接访问服务器 IP 等非规范主机名时跳转到 canonical_host，保证同一浏览器共用登录 Cookie ---- */
+$amsCanonicalHost = strtolower(trim((string) (isset($amsCfg['canonical_host']) ? $amsCfg['canonical_host'] : '')));
+if ($amsCanonicalHost !== '' && !empty($_SERVER['HTTP_HOST'])) {
+    $amsReqHostRaw = strtolower(trim((string) $_SERVER['HTTP_HOST']));
+    $amsReqHostOnly = preg_replace('/:\d+$/', '', $amsReqHostRaw);
+    $amsReqPort = '';
+    if (preg_match('/:(\d+)$/', $amsReqHostRaw, $amsPortMatch)) {
+        $amsReqPort = (string) $amsPortMatch[1];
+    }
+    $amsIsLoopback = in_array($amsReqHostOnly, array('127.0.0.1', 'localhost', '::1', '[::1]'), true);
+    if ($amsReqHostOnly !== '' && !$amsIsLoopback && $amsReqHostOnly !== $amsCanonicalHost) {
+        $amsReqScheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $amsPortPart = ($amsReqPort !== '' && $amsReqPort !== '80' && $amsReqPort !== '443') ? (':' . $amsReqPort) : '';
+        $amsReqUri = isset($_SERVER['REQUEST_URI']) ? (string) $_SERVER['REQUEST_URI'] : '/';
+        header('Cache-Control: no-store');
+        header('Location: ' . $amsReqScheme . '://' . $amsCanonicalHost . $amsPortPart . $amsReqUri, true, 302);
+        exit;
+    }
+}
+
 /* ---- CORS（Portal 页面可能位于设备域名或独立 Portal 站点，与 AMS 不同源） ---- */
 $amsOrigin = isset($_SERVER['HTTP_ORIGIN']) ? (string) $_SERVER['HTTP_ORIGIN'] : '';
 $allowOrigins = array_filter(array_map('trim', explode(',', (string) $amsCfg['portal_origin'])));
@@ -809,6 +829,7 @@ try {
                 'permissions' => $pollIsAdmin ? $store->fetchPermissionRecords() : array(),
                 'assetLoans' => $pollIsAdmin ? $store->fetchAssetLoanRecords() : array(),
                 'dataForms' => $pollIsAdmin ? $store->fetchDataForms() : array(),
+                'session' => Store::stripMemberSecret($pollMember),
                 'serverTime' => date('Y-m-d H:i:s'),
             ));
             break;

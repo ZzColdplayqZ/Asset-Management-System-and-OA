@@ -25,6 +25,8 @@ return array(
     'portal_ticket_ttl' => 60,
     'session_cookie' => 'ams_session',
     'session_ttl' => 28800,
+    // 统一访问主机名（如 'auth.qlcs.com'）：访问服务器 IP 等其他主机名时自动跳转到该主机名，两个地址共用同一登录状态；留空关闭（本地开发/回环地址始终不跳转）
+    'canonical_host' => '',
     // 本地无 Portal 设备模拟时可设为 true 跳过在线表核验（生产必须保持 false）
     'portal_skip_online_check' => false,
 );
