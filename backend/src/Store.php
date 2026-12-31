@@ -5289,18 +5289,59 @@ class Store
         }
         $useKey = ($settings['keyPath'] !== '' && is_file($settings['keyPath']));
         $pass = (string) $settings['password'];
-        $sshBin = trim((string) @shell_exec('command -v ssh 2>/dev/null'));
-        if ($sshBin === '') {
-            $sshBin = 'ssh';
+        $isWin = (stripos(PHP_OS, 'WIN') === 0);
+        $cfg = ams_config();
+        $findExe = function ($list) {
+            foreach ($list as $p) {
+                $p = trim((string) $p);
+                if ($p !== '' && is_file($p)) {
+                    return $p;
+                }
+            }
+            return '';
+        };
+        if ($isWin) {
+            $sshBin = $findExe(array(
+                isset($cfg['portal_ssh_bin']) ? $cfg['portal_ssh_bin'] : '',
+                getenv('WINDIR') . '\\System32\\OpenSSH\\ssh.exe',
+                'C:\\Windows\\System32\\OpenSSH\\ssh.exe',
+            ));
+            if ($sshBin === '') {
+                $whereSsh = trim((string) @shell_exec('where ssh 2>NUL'));
+                $sshBin = $findExe(preg_split('/\r?\n/', $whereSsh));
+            }
+            if ($sshBin === '') {
+                $sshBin = 'ssh';
+            }
+        } else {
+            $sshBin = trim((string) @shell_exec('command -v ssh 2>/dev/null'));
+            if ($sshBin === '') {
+                $sshBin = 'ssh';
+            }
         }
         $parts = array();
         if (!$useKey) {
             if ($pass === '') {
                 return array('ok' => false, 'error' => '未配置 H3C SSH 密码或私钥路径');
             }
-            $sshpass = trim((string) @shell_exec('command -v sshpass 2>/dev/null'));
-            if ($sshpass === '') {
-                return array('ok' => false, 'error' => '服务器未安装 sshpass，请执行 apt-get install -y sshpass');
+            if ($isWin) {
+                $sshpass = $findExe(array(
+                    isset($cfg['portal_ssh_sshpass']) ? $cfg['portal_ssh_sshpass'] : '',
+                    'C:\\Users\\Public\\ams-bin\\sshpass.exe',
+                    dirname(__DIR__, 2) . '\\.devtools\\bin\\sshpass.exe',
+                ));
+                if ($sshpass === '') {
+                    $whereSp = trim((string) @shell_exec('where sshpass 2>NUL'));
+                    $sshpass = $findExe(preg_split('/\r?\n/', $whereSp));
+                }
+                if ($sshpass === '') {
+                    return array('ok' => false, 'error' => '本机未安装 sshpass（请将 sshpass.exe 放到 C:\\Users\\Public\\ams-bin 或加入 PATH）');
+                }
+            } else {
+                $sshpass = trim((string) @shell_exec('command -v sshpass 2>/dev/null'));
+                if ($sshpass === '') {
+                    return array('ok' => false, 'error' => '服务器未安装 sshpass，请执行 apt-get install -y sshpass');
+                }
             }
             $parts[] = escapeshellarg($sshpass) . ' -p ' . escapeshellarg($pass);
         }
@@ -5308,7 +5349,7 @@ class Store
         $parts[] = '-tt';
         $parts[] = '-p ' . (int) $settings['port'];
         $parts[] = '-o ' . escapeshellarg('StrictHostKeyChecking=no');
-        $parts[] = '-o ' . escapeshellarg('UserKnownHostsFile=/dev/null');
+        $parts[] = '-o ' . escapeshellarg('UserKnownHostsFile=' . ($isWin ? 'NUL' : '/dev/null'));
         $parts[] = '-o ' . escapeshellarg('LogLevel=ERROR');
         $parts[] = '-o ' . escapeshellarg('ConnectTimeout=' . min(5, (int) $settings['timeout']));
         if ($useKey) {
